@@ -519,6 +519,14 @@ input[type="date"],input[type="month"],input[type="time"]{color-scheme:light}
 .counter-reference-table{width:100%;min-width:1040px;border-collapse:collapse;font-size:14px;color:#101828}.counter-reference-table th{background:#4b4b4d;color:#fff;text-align:center;font-size:10px;letter-spacing:0;padding:9px 7px;border:1px solid #ddd;white-space:normal}
 .counter-reference-table td{text-align:center;white-space:normal;padding:7px 6px;border:1px solid #ddd;line-height:1.45;vertical-align:middle}.counter-reference-table tbody tr:hover{background:#fff}
 .counter-reference-table td.counter-route-cell{min-width:190px;max-width:270px;padding:7px 9px;white-space:normal}
+/* BUS OFF: force the complete schedule row red, overriding table cell and hover backgrounds */
+.counter-reference-table tbody tr.bus-off-schedule-row,
+.counter-reference-table tbody tr.bus-off-schedule-row > td{background:#b00000 !important;color:#ffffff !important;}
+.counter-reference-table tbody tr.bus-off-schedule-row:hover,
+.counter-reference-table tbody tr.bus-off-schedule-row:hover > td{background:#b00000 !important;color:#ffffff !important;}
+.counter-reference-table tbody tr.bus-off-schedule-row > td *:not(button){color:#ffffff !important;}
+.counter-reference-table tbody tr.bus-off-schedule-row .counter-route-dot{background:#ffffff !important;border-color:#650000 !important;}
+
 .counter-route-line{display:flex;align-items:center;justify-content:center;gap:5px;flex-wrap:wrap;width:100%;white-space:normal;overflow-wrap:anywhere;word-break:normal;line-height:1.5}
 .counter-route-names{display:inline;white-space:normal;overflow-wrap:anywhere;font-family:"Noto Sans Bengali",Arial,sans-serif;font-size:13px;font-weight:600;color:#18212b}
 .counter-route-dot{display:inline-block;flex:0 0 15px;width:15px;height:15px;border:1px solid #111;border-radius:50%;background:#ed1c24}
