@@ -3069,7 +3069,9 @@ async function showDashboard(profile) {
   if (currentProfile.role !== "super_admin") {
     try{
       const {data:access,error:accessError}=await supabase.rpc("busnex_get_my_company_access_status");
-      if(accessError||!Array.isArray(access)||!access.length||access[0].is_active!==true){
+      if(accessError){
+        console.warn("COMPANY ACCESS CHECK TEMPORARY ERROR:",accessError);
+      } else if(!Array.isArray(access)||!access.length||access[0].is_active!==true){
         await supabase.auth.signOut();showCompanyOffScreen();return;
       }
     }catch(error){console.error("COMPANY ACCESS CHECK:",error);showCompanyOffScreen();return;}
@@ -3080,17 +3082,13 @@ async function showDashboard(profile) {
         .eq("id",1)
         .maybeSingle();
       if (maintenanceError || !maintenance) {
-        showMaintenanceScreen("BUSNEX-এর নিরাপত্তার কারণে Maintenance Status যাচাই করা যাচ্ছে না। অনুগ্রহ করে কিছুক্ষণ পর আবার চেষ্টা করুন।");
-        return;
-      }
-      if (maintenance.maintenance_enabled === true) {
+        console.warn("MAINTENANCE STATUS TEMPORARY CHECK ERROR:",maintenanceError||"No row returned");
+      } else if (maintenance.maintenance_enabled === true) {
         showMaintenanceScreen(maintenance.maintenance_message);
         return;
       }
     } catch(error) {
-      console.error("MAINTENANCE CHECK ERROR:",error);
-      showMaintenanceScreen("BUSNEX-এর Maintenance Status যাচাই করা যাচ্ছে না। অনুগ্রহ করে কিছুক্ষণ পর আবার চেষ্টা করুন।");
-      return;
+      console.warn("MAINTENANCE CHECK TEMPORARY ERROR:",error);
     }
 
     if (maintenanceWatchTimer) clearInterval(maintenanceWatchTimer);
@@ -3098,7 +3096,9 @@ async function showDashboard(profile) {
       if (!currentProfile || currentProfile.role === "super_admin") return;
       try {
         const {data:companyAccess,error:companyAccessError}=await supabase.rpc("busnex_get_my_company_access_status");
-        if(companyAccessError||!Array.isArray(companyAccess)||!companyAccess.length||companyAccess[0].is_active!==true){
+        if(companyAccessError){
+          console.warn("COMPANY ACCESS POLLING TEMPORARY ERROR:",companyAccessError);
+        } else if(!Array.isArray(companyAccess)||!companyAccess.length||companyAccess[0].is_active!==true){
           await supabase.auth.signOut();showCompanyOffScreen();return;
         }
         const {data,error} = await supabase
@@ -3107,12 +3107,15 @@ async function showDashboard(profile) {
           .eq("id",1)
           .maybeSingle();
         if (error || !data) {
-          showMaintenanceScreen("BUSNEX-এর নিরাপত্তার কারণে Maintenance Status যাচাই করা যাচ্ছে না।");
+          console.warn("MAINTENANCE POLLING TEMPORARY ERROR:",error||"No row returned");
         } else if (data.maintenance_enabled === true) {
           showMaintenanceScreen(data.maintenance_message);
+        } else if ($("maintenanceScreen") && !$("maintenanceScreen").classList.contains("hidden")) {
+          $("maintenanceScreen").classList.add("hidden");
+          $("appScreen").classList.remove("hidden");
         }
       } catch(error) {
-        showMaintenanceScreen("BUSNEX-এর Maintenance Status যাচাই করা যাচ্ছে না।");
+        console.warn("MAINTENANCE POLLING EXCEPTION:",error);
       }
     },10000);
   } else if (maintenanceWatchTimer) {
