@@ -154,7 +154,7 @@ Deno.serve(async (req: Request) => {
     const { data: profile, error: profileError } = await admin
       .from("profiles")
       .select(
-        "id, login_id, full_name, role, company_id, counter_id, region, id_type, default_boarding_point, is_active",
+        "id, login_id, full_name, role, company_id, counter_id, region, schedule_regions, id_type, default_boarding_point, is_active",
       )
       .eq("login_id", loginId)
       .maybeSingle();
@@ -266,6 +266,7 @@ Deno.serve(async (req: Request) => {
         company_id: profile.company_id,
         counter_id: profile.counter_id,
         region: profile.region,
+        schedule_regions: Array.isArray(profile.schedule_regions) ? profile.schedule_regions : (profile.region ? [profile.region] : []),
         id_type: profile.id_type,
         is_active: profile.is_active,
       },
