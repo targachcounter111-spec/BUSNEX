@@ -10052,6 +10052,26 @@ body{
  #appScreen>.topbar .profile-avatar{width:32px!important;height:32px!important}
  #appScreen>.topbar #logoutButton{font-size:10px!important;padding:7px 8px!important}
 }
+
+/* FINAL OVERRIDE: BUS OMIT row must stay fully red after all theme/table rules */
+#appScreen #page-booking .counter-reference-table tbody tr.bus-off-schedule-row,
+#appScreen #page-booking .counter-reference-table tbody tr.bus-off-schedule-row > td,
+#appScreen #page-booking .counter-reference-table tbody tr.bus-off-schedule-row:nth-child(even) > td,
+#appScreen #page-booking .counter-reference-table tbody tr.bus-off-schedule-row:hover > td {
+  background: #b00000 !important;
+  background-color: #b00000 !important;
+  color: #ffffff !important;
+  border-color: #8b0000 !important;
+}
+#appScreen #page-booking .counter-reference-table tbody tr.bus-off-schedule-row > td :not(button):not(svg):not(path),
+#appScreen #page-booking .counter-reference-table tbody tr.bus-off-schedule-row:hover > td :not(button):not(svg):not(path) {
+  color: #ffffff !important;
+}
+#appScreen #page-booking .counter-reference-table tbody tr.bus-off-schedule-row .counter-route-dot {
+  background: #ffffff !important;
+  border-color: #650000 !important;
+}
+
 </style>
 
 </body>
