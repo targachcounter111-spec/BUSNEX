@@ -8801,7 +8801,8 @@ async function appendBookingSeatPicker(trip,card,confirmPastDate,readOnly = fals
       // their detailed ticket/seller popup below; other states get a status popup.
       if (state !== "sold") {
         let statusTip = null;
-        div.addEventListener("mouseenter",() => {
+        const showStatusTip = () => {
+          if (statusTip) statusTip.remove();
           statusTip = document.createElement("div");
           statusTip.className = "busnex-seat-status-tooltip";
           const statusText = isReservation ? "Reserved / সংরক্ষিত" :
@@ -8827,11 +8828,21 @@ async function appendBookingSeatPicker(trip,card,confirmPastDate,readOnly = fals
           statusTip.style.width = width + "px";
           statusTip.style.left = Math.max(8,Math.min(window.innerWidth-width-8,left)) + "px";
           statusTip.style.top = Math.max(8,Math.min(window.innerHeight-70,rect.top + rect.height/2 - 22)) + "px";
-        });
-        div.addEventListener("mouseleave",() => {
+        };
+        const hideStatusTip = () => {
           if (statusTip) statusTip.remove();
           statusTip = null;
-        });
+        };
+        div.addEventListener("mouseenter",showStatusTip);
+        div.addEventListener("mouseleave",hideStatusTip);
+        // On phones/tablets, tap an actively held seat to reveal its holder details.
+        if (activeTemporaryHold) {
+          div.addEventListener("click",event => {
+            event.stopPropagation();
+            if (statusTip) hideStatusTip();
+            else showStatusTip();
+          });
+        }
       }
       div.title = state === "sold"
         ? "বিক্রিত Ticket-এর বিস্তারিত দেখতে ক্লিক করুন"
