@@ -7574,6 +7574,18 @@ async function appendBookingSeatPicker(trip,card,confirmPastDate,readOnly = fals
     const layout = (tripLayoutResult.data && tripLayoutResult.data.length)
       ? tripLayoutResult.data : (layoutResult.data || []);
     const inventory = inventoryResult.data || [];
+    // Resolve holder identities so every authorized schedule viewer can see who temporarily holds a seat.
+    const activeHeldRecords = inventory.filter(item => String(item.status || "").toLowerCase() === "held" && !item.reservation_id && item.hold_until && Date.parse(item.hold_until) > Date.now());
+    const holderIds = [...new Set(activeHeldRecords.map(item => item.held_by).filter(Boolean))];
+    const heldCounterIds = [...new Set(activeHeldRecords.map(item => item.held_counter_id).filter(Boolean))];
+    const [holderProfilesResult,heldCountersResult] = await Promise.all([
+      holderIds.length ? supabase.from("profiles").select("id,full_name,login_id").in("id",holderIds) : Promise.resolve({data:[],error:null}),
+      heldCounterIds.length ? supabase.from("counters").select("id,name").in("id",heldCounterIds) : Promise.resolve({data:[],error:null})
+    ]);
+    if (holderProfilesResult.error) console.warn("Held seat holder names unavailable:",holderProfilesResult.error);
+    if (heldCountersResult.error) console.warn("Held seat counter names unavailable:",heldCountersResult.error);
+    const heldProfileById = new Map((holderProfilesResult.data || []).map(profile => [profile.id,profile]));
+    const heldCounterById = new Map((heldCountersResult.data || []).map(counter => [counter.id,counter]));
     const normalizeSeatKey = value => String(value || "").trim().toUpperCase();
     const normalizePassengerGender = value => {
       const gender = String(value || "").trim().toLowerCase();
@@ -8789,14 +8801,24 @@ async function appendBookingSeatPicker(trip,card,confirmPastDate,readOnly = fals
       // their detailed ticket/seller popup below; other states get a status popup.
       if (state !== "sold") {
         let statusTip = null;
-        div.addEventListener("mouseenter",() => {
+        const showStatusTip = () => {
+          if (statusTip) statusTip.remove();
           statusTip = document.createElement("div");
           statusTip.className = "busnex-seat-status-tooltip";
           const statusText = isReservation ? "Reserved / সংরক্ষিত" :
             activeTemporaryHold ? "Temporary Hold / সাময়িকভাবে Hold" :
             isAvailable ? "Available / খালি" :
             state === "blocked" ? "Blocked / বন্ধ" : "Seat status / সিটের অবস্থা";
-          statusTip.textContent = "Seat " + seat.seat_number + " · " + statusText;
+          if (activeTemporaryHold && record) {
+            const holder = heldProfileById.get(record.held_by);
+            const heldCounter = heldCounterById.get(record.held_counter_id);
+            const holderName = holder?.full_name || holder?.login_id || record.held_by || "তথ্য নেই";
+            const counterName = heldCounter?.name || record.held_counter_id || "তথ্য নেই";
+            const expiry = record.hold_until ? formatDhakaTime(record.hold_until,{second:"2-digit"}) : "সময় পাওয়া যায়নি";
+            statusTip.textContent = "Seat " + seat.seat_number + " · " + statusText + " · Counter: " + counterName + " · Operator: " + holderName + " · Hold শেষ: " + expiry;
+          } else {
+            statusTip.textContent = "Seat " + seat.seat_number + " · " + statusText;
+          }
           statusTip.style.cssText = "position:fixed;z-index:2147483000;max-width:280px;padding:10px 13px;border:1px solid #cbd5e1;border-radius:10px;background:#142b22;color:#fff;box-shadow:0 10px 28px rgba(0,0,0,.24);font:700 13px/1.5 Arial,sans-serif;pointer-events:none;white-space:normal;";
           document.body.appendChild(statusTip);
           const rect = div.getBoundingClientRect();
@@ -8806,11 +8828,21 @@ async function appendBookingSeatPicker(trip,card,confirmPastDate,readOnly = fals
           statusTip.style.width = width + "px";
           statusTip.style.left = Math.max(8,Math.min(window.innerWidth-width-8,left)) + "px";
           statusTip.style.top = Math.max(8,Math.min(window.innerHeight-70,rect.top + rect.height/2 - 22)) + "px";
-        });
-        div.addEventListener("mouseleave",() => {
+        };
+        const hideStatusTip = () => {
           if (statusTip) statusTip.remove();
           statusTip = null;
-        });
+        };
+        div.addEventListener("mouseenter",showStatusTip);
+        div.addEventListener("mouseleave",hideStatusTip);
+        // On phones/tablets, tap an actively held seat to reveal its holder details.
+        if (activeTemporaryHold) {
+          div.addEventListener("click",event => {
+            event.stopPropagation();
+            if (statusTip) hideStatusTip();
+            else showStatusTip();
+          });
+        }
       }
       div.title = state === "sold"
         ? "বিক্রিত Ticket-এর বিস্তারিত দেখতে ক্লিক করুন"
