@@ -3071,7 +3071,6 @@ async function showDashboard(profile) {
       const {data:access,error:accessError}=await supabase.rpc("busnex_get_my_company_access_status");
       if(accessError){
         console.warn("COMPANY ACCESS CHECK TEMPORARY ERROR:",accessError);
-        // A transient network/RPC failure is not proof that the company is disabled.
       } else if(!Array.isArray(access)||!access.length||access[0].is_active!==true){
         await supabase.auth.signOut();showCompanyOffScreen();return;
       }
@@ -3084,14 +3083,12 @@ async function showDashboard(profile) {
         .maybeSingle();
       if (maintenanceError || !maintenance) {
         console.warn("MAINTENANCE STATUS TEMPORARY CHECK ERROR:",maintenanceError||"No row returned");
-        // Keep the app running; an unsuccessful status fetch must not falsely block users.
       } else if (maintenance.maintenance_enabled === true) {
         showMaintenanceScreen(maintenance.maintenance_message);
         return;
       }
     } catch(error) {
       console.warn("MAINTENANCE CHECK TEMPORARY ERROR:",error);
-      // A network exception alone does not mean maintenance is enabled.
     }
 
     if (maintenanceWatchTimer) clearInterval(maintenanceWatchTimer);
@@ -9004,3 +9001,1050 @@ async function appendBookingSeatPicker(trip,card,confirmPastDate,readOnly = fals
               p_confirm_past_date:confirmPastDate
             });
             if (holdError) throw holdError;
+
+            selectedSeats.add(seat.seat_number);
+            div.classList.remove("available");
+            div.classList.add("selected");
+            div.title = "আপনার Counter-এর জন্য ১ মিনিট ৪৫ সেকেন্ড Hold করা হয়েছে";
+            div.textContent = seat.seat_number;
+            selectedInfo.textContent =
+              "নির্বাচিত Seat (" + selectedSeats.size + "/8): " +
+              [...selectedSeats].join(", ") +
+              " — Hold ১ মিনিট ৪৫ সেকেন্ডের জন্য।";
+            renderPassengerFields();
+
+            localHoldTimer = setTimeout(async () => {
+              if (!selectedSeats.has(seat.seat_number)) return;
+              try {
+                const {error:expireError} = await supabase.rpc("busnex_expire_trip_seat_holds",{
+                  p_trip_id:trip.id
+                });
+                if (expireError) throw expireError;
+                selectedSeats.delete(seat.seat_number);
+                div.classList.remove("selected","held");
+                div.classList.add("available");
+                div.title = "Hold-এর সময় শেষ। Seat এখন Available।";
+                selectedInfo.textContent = "Seat " + seat.seat_number + "-এর Hold শেষ হয়েছে এবং Seat Available।";
+                renderPassengerFields();
+              } catch(error) {
+                console.error("SEAT HOLD EXPIRY ERROR:",error);
+              }
+            },Math.max(0,Date.parse(holdResult?.hold_until)-Date.now()) || 105000);
+          } catch(error) {
+            alert("Seat Hold করা যায়নি: " + error.message);
+            div.textContent = seat.seat_number;
+          } finally {
+            holdRequestRunning = false;
+            div.style.pointerEvents = "";
+          }
+        };
+        div.addEventListener("click",chooseSeat);
+        div.addEventListener("keydown",event => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            chooseSeat();
+          }
+        });
+      }
+
+      grid.appendChild(div);
+    });
+
+    window.addEventListener("pagehide",() => {
+      for (const seatNumber of selectedSeats) {
+        void supabase.rpc("busnex_release_own_seat_hold",{
+          p_trip_id:trip.id,
+          p_seat_number:seatNumber
+        });
+      }
+    },{once:true});
+
+    const holdExpiryPoll = window.setInterval(async () => {
+      try {
+        const {error:expireError} = await supabase.rpc("busnex_expire_trip_seat_holds",{
+          p_trip_id:trip.id
+        });
+        if (expireError) throw expireError;
+        const {data:latestSeats,error:latestSeatsError} = await supabase
+          .from("trip_seats")
+          .select("seat_number,status,reservation_id")
+          .eq("trip_id",trip.id);
+        if (latestSeatsError) throw latestSeatsError;
+        (latestSeats || []).forEach(item => {
+          if (item.status !== "available" || item.reservation_id) return;
+          const button = seatButtons.get(item.seat_number);
+          if (!button || button.classList.contains("selected")) return;
+          if (button.classList.contains("held")) {
+            button.classList.remove("held");
+            button.classList.add("available");
+            button.title = "Hold-এর সময় শেষ। Seat এখন Available।";
+          }
+        });
+      } catch(error) {
+        console.warn("SEAT HOLD EXPIRY CHECK:",error);
+      }
+    },10000);
+    window.addEventListener("pagehide",() => window.clearInterval(holdExpiryPoll),{once:true});
+
+    summary.textContent =
+      "মোট Seat: " + layout.length +
+      " | খালি: " + availableCount +
+      " | বিক্রিত: " + soldCount +
+      " | অন্যান্য/তথ্য নেই: " + unavailableCount;
+    renderPassengerFields();
+  } catch(error) {
+    console.error("BOOKING SEAT LOAD ERROR:",error);
+    summary.textContent = "Seat লোড হয়নি: " + error.message;
+    grid.remove();
+  }
+  if (readOnly) {
+    card.style.pointerEvents = "auto";
+    const notice = document.createElement("div");
+    notice.className = "message error";
+    notice.style.cssText = "background:#fff1f2;color:#991b1b;border:1px solid #fecaca;padding:14px;border-radius:10px;margin:0 0 12px";
+    notice.innerHTML = "<strong>BUS OMIT করা হয়েছে</strong><br>এই Schedule-এর সব Available Seat Blocked। Sold Seat Sold-ই আছে। এটি শুধু দেখার জন্য—কোনো Ticket Sale, Hold বা Reservation করা যাবে না।";
+    card.prepend(notice);
+    const passengerPanel = card.querySelector(".booking-passenger-panel");
+    if (passengerPanel) passengerPanel.hidden = true;
+    const seatPanel = card.querySelector(".booking-seat-panel");
+    if (seatPanel) seatPanel.style.pointerEvents = "none";
+    card.querySelectorAll("button,input,select,textarea").forEach(control => { control.disabled = true; });
+    card.querySelectorAll(".seat").forEach(seat => { seat.style.pointerEvents = "none"; seat.setAttribute("aria-disabled","true"); seat.tabIndex = -1; });
+  }
+}
+
+
+function bookingCanManageSchedule(){return ["super_admin","company_manager","nb_sub_manager","dhaka_sub_manager"].includes(currentProfile?.role);}
+function toDhakaIso(dateText,timeText){return new Date(dateText+"T"+timeText+":00+06:00").toISOString();}
+async function quickEditBookingTrip(trip){
+ if(!bookingCanManageSchedule())return;
+ const date=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Dhaka",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(trip.departure_time));
+ const dep24=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Dhaka",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(new Date(trip.departure_time));
+ const arr24=trip.arrival_time?new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Dhaka",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(new Date(trip.arrival_time)):"";
+ const overlay=document.createElement("div");
+ overlay.className="busnex-edit-schedule-overlay";
+ overlay.style.cssText="position:fixed;inset:0;z-index:10050;background:rgba(10,28,22,.58);display:flex;align-items:center;justify-content:center;padding:16px;backdrop-filter:blur(4px)";
+ const modal=document.createElement("div");
+ modal.style.cssText="width:min(560px,100%);max-height:90vh;overflow:auto;background:#fff;border:1px solid #e1ebe4;border-radius:20px;box-shadow:0 24px 80px rgba(0,0,0,.25);padding:22px;color:#183d32";
+ modal.innerHTML=`
+  <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:18px">
+   <div><div style="font-size:10px;letter-spacing:1.5px;font-weight:900;color:#b1844f">BUSNEX • SCHEDULE CONTROL</div><h2 style="margin:5px 0;font-size:21px;color:#183d32">Edit Schedule</h2><div style="font-size:12px;color:#738178">${escapeHtml(trip.coach_number||"Coach")} • ${escapeHtml(date)} • ${escapeHtml(trip.from_city||trip.from||"")} ${trip.to_city||trip.to?"→ "+escapeHtml(trip.to_city||trip.to):""}</div></div>
+   <button type="button" class="secondary" data-close style="min-width:36px;padding:7px 10px">✕</button>
+  </div>
+  <div style="display:grid;gap:13px">
+   <div>
+    <label style="display:block;font-size:12px;font-weight:800;margin-bottom:6px">Saved Supervisor List</label>
+    <select data-supervisor-list style="width:100%;padding:12px;border:1px solid #d8e4dc;border-radius:11px;background:#fbfdfb;color:#24483b"><option value="">List থেকে Supervisor নির্বাচন করুন (ঐচ্ছিক)</option></select>
+    <div style="font-size:11px;color:#819087;margin-top:5px">List থেকে নিলে নাম ও নম্বর অটো বসবে, অথবা নিচে নিজে লিখতে পারবেন।</div>
+   </div>
+   <div class="form-row" style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+    <div><label style="display:block;font-size:12px;font-weight:800;margin-bottom:6px">Supervisor Name</label><input data-supervisor-name maxlength="120" placeholder="নাম লিখুন" style="width:100%;box-sizing:border-box;padding:12px;border:1px solid #d8e4dc;border-radius:11px"></div>
+    <div><label style="display:block;font-size:12px;font-weight:800;margin-bottom:6px">Supervisor Number</label><input data-supervisor-phone type="tel" maxlength="20" placeholder="01XXXXXXXXX" style="width:100%;box-sizing:border-box;padding:12px;border:1px solid #d8e4dc;border-radius:11px"></div>
+   </div>
+   <div style="height:1px;background:#e8eee9;margin:2px 0"></div>
+   <div style="font-size:13px;font-weight:900;color:#24483b">Journey Time</div>
+   <div class="form-row" style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+    <div><label style="display:block;font-size:12px;font-weight:800;margin-bottom:6px">Departure Time</label><input data-departure-time type="time" required style="width:100%;box-sizing:border-box;padding:12px;border:1px solid #d8e4dc;border-radius:11px;background:#fff;color:#183d32"></div>
+    <div><label style="display:block;font-size:12px;font-weight:800;margin-bottom:6px">Arrival Time</label><input data-arrival-time type="time" style="width:100%;box-sizing:border-box;padding:12px;border:1px solid #d8e4dc;border-radius:11px;background:#fff;color:#183d32"><div style="font-size:10px;color:#819087;margin-top:4px">পরের দিন পৌঁছালে সময়টি Departure-এর চেয়ে আগে দিন</div></div>
+   </div>
+   <div data-edit-message role="status" style="display:none;padding:10px 12px;border-radius:10px;font-size:12px"></div>
+   <div style="display:flex;justify-content:flex-end;gap:9px;padding-top:5px"><button type="button" class="secondary" data-cancel>Cancel</button><button type="button" class="primary" data-save style="min-width:125px">Save Changes</button></div>
+  </div>`;
+ overlay.appendChild(modal);document.body.appendChild(overlay);
+ const $m=selector=>modal.querySelector(selector);
+ $m("[data-supervisor-name]").value=trip.supervisor_name||trip.supervisor||"";
+ $m("[data-supervisor-phone]").value=trip.supervisor_phone||"";
+ $m("[data-departure-time]").value=dep24;$m("[data-arrival-time]").value=arr24;
+ const close=()=>overlay.remove();
+ $m("[data-close]").addEventListener("click",close);$m("[data-cancel]").addEventListener("click",close);
+ overlay.addEventListener("click",event=>{if(event.target===overlay)close();});
+ const showMessage=(message,isError=false)=>{const el=$m("[data-edit-message]");el.style.display="block";el.style.background=isError?"#fff1f2":"#edf7ef";el.style.color=isError?"#991b1b":"#236044";el.textContent=message;};
+ const supervisorSelect=$m("[data-supervisor-list]");
+ try{
+  const {data,error}=await supabase.from("company_supervisors").select("id,supervisor_name,supervisor_phone").eq("company_id",trip.company_id).eq("is_active",true).order("supervisor_name",{ascending:true});
+  if(error)throw error;
+  (data||[]).forEach(item=>{const option=document.createElement("option");option.value=item.id;option.textContent=item.supervisor_name+" • "+item.supervisor_phone;option.dataset.name=item.supervisor_name;option.dataset.phone=item.supervisor_phone;supervisorSelect.appendChild(option);});
+  const current=(data||[]).find(item=>item.supervisor_name===(trip.supervisor_name||trip.supervisor||"")&&item.supervisor_phone===(trip.supervisor_phone||""));
+  if(current)supervisorSelect.value=current.id;
+ }catch(error){showMessage("Supervisor List লোড হয়নি। চাইলে নাম ও নম্বর নিজে লিখতে পারবেন।",true);}
+ supervisorSelect.addEventListener("change",()=>{const option=supervisorSelect.selectedOptions[0];if(option?.dataset.name){$m("[data-supervisor-name]").value=option.dataset.name;$m("[data-supervisor-phone]").value=option.dataset.phone||"";}});
+ $m("[data-save]").addEventListener("click",async()=>{
+  const button=$m("[data-save]"),supervisor=$m("[data-supervisor-name]").value.trim(),phone=$m("[data-supervisor-phone]").value.trim(),newDep=$m("[data-departure-time]").value,newArr=$m("[data-arrival-time]").value;
+  if(!newDep){showMessage("Departure Time নির্বাচন করুন।",true);return;}
+  if(!supervisor){showMessage("Supervisor Name লিখুন বা List থেকে নির্বাচন করুন।",true);return;}
+  if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(newDep)|| (newArr&&!/^([01]\d|2[0-3]):[0-5]\d$/.test(newArr))){showMessage("সঠিক সময় নির্বাচন করুন।",true);return;}
+  let arrivalIso=newArr?toDhakaIso(date,newArr):null;
+  if(arrivalIso&&new Date(arrivalIso)<=new Date(toDhakaIso(date,newDep)))arrivalIso=new Date(new Date(arrivalIso).getTime()+86400000).toISOString();
+  button.disabled=true;button.textContent="Saving…";
+  try{
+   const {error}=await supabase.rpc("busnex_edit_single_trip_schedule",{p_trip_id:trip.id,p_departure_time:toDhakaIso(date,newDep),p_arrival_time:arrivalIso,p_supervisor_name:supervisor,p_supervisor_phone:phone});
+   if(error)throw error;
+   close();bookingMessage("শুধু এই দিনের Schedule আপডেট হয়েছে।");await loadBookingStopsForSelectedDate();
+  }catch(error){showMessage("Schedule Edit হয়নি: "+error.message,true);button.disabled=false;button.textContent="Save Changes";}
+ });
+}
+
+async function quickExtendBookingTrip(trip){
+ if(!bookingCanManageSchedule())return;
+ const pageButton=document.querySelector('[data-page="trips"]');if(pageButton)pageButton.click();
+ await new Promise(resolve=>setTimeout(resolve,350));
+ await loadExtendCoachOptions();
+ const sel=$("extendCoachSelect");let groups=[];try{groups=JSON.parse(sel?.dataset.groups||"[]");}catch{}
+ const match=groups.find(g=>g.coach===trip.coach_number&&g.busId===trip.bus_id&&g.routeId===trip.route_id&&g.companyId===trip.company_id&&localTimeValue(g.time)===localTimeValue(trip.departure_time));
+ if(!match){alert("এই Coach-এর Running Schedule Extend তালিকায় পাওয়া যায়নি। Trip Management-এর Extend অংশ থেকে Coach নির্বাচন করুন।");return;}
+ sel.value=match.key;
+ const dateInput=$("extendEndDate");
+ if(dateInput){dateInput.value="";const lastDate=new Date(match.time).toLocaleDateString("en-CA",{timeZone:"Asia/Dhaka"});const nextDate=new Date(lastDate+"T00:00:00Z");nextDate.setUTCDate(nextDate.getUTCDate()+1);dateInput.min=nextDate.toISOString().slice(0,10);}
+ $("extendScheduleMessage").textContent="Coach নির্বাচন করা হয়েছে। এখন ক্যালেন্ডার থেকে নতুন শেষ তারিখ বেছে নিয়ে Extend বাটনে চাপ দিন।";
+ $("scheduleExtendPanel")?.scrollIntoView({behavior:"smooth",block:"center"});
+ dateInput?.focus();
+}
+async function quickToggleBookingBus(trip,button){
+ if(!bookingCanManageSchedule())return;
+ const on=trip.is_active===false;
+ if(!confirm(on?"এই Schedule আবার BUS ON করবেন? OFF-এর কারণে Block হওয়া Seat-গুলো Available হবে।":"এই Schedule BUS OFF করবেন? Available Seat Block হবে; Sold Ticket অক্ষত থাকবে।"))return;
+ button.disabled=true;
+ try{const {data,error}=await supabase.rpc("busnex_set_trip_bus_status",{p_trip_id:trip.id,p_is_active:on});if(error)throw error;bookingMessage(on?"BUS ON হয়েছে।":"BUS OFF হয়েছে।");await loadBookingStopsForSelectedDate();}
+ catch(e){alert("Bus Status পরিবর্তন হয়নি: "+e.message);button.disabled=false;}
+}
+async function renderBookingResults(trips,from="",to="") {
+  const result=$("tripSearchResult");result.innerHTML="";
+  const coach=String($("bookingCoach").value||"").trim().toLowerCase(),reg=String($("bookingReg").value||"").trim().toLowerCase();
+  const seatType=$("bookingSeatType")?.value||"any";
+  const ac=seatType==="ac"||$("bookingAcFilter").checked,nonAc=seatType==="nonac"||$("bookingNonAcFilter").checked;
+  const timeFilter=$("bookingTimeFilter")?.value||"any";
+  const matches=trips.filter(trip=>{
+    const stops=trip.trip_stops||[];
+    if(from||to){const fi=from?stops.findIndex(x=>String(x.stop_name||"").toLowerCase()===from.toLowerCase()&&["boarding","both"].includes(String(x.stop_type).toLowerCase())):0;const ti=to?stops.findIndex(x=>String(x.stop_name||"").toLowerCase()===to.toLowerCase()&&["dropping","both"].includes(String(x.stop_type).toLowerCase())):stops.length-1;if(fi<0||ti<0||ti<=fi)return false;}
+    if(coach&&!String(trip.coach_number||"").toLowerCase().includes(coach))return false;
+    if(reg&&!String(trip.buses?.registration_number||"").toLowerCase().includes(reg))return false;
+    const type=String(trip.buses?.bus_type||"").toLowerCase().replace(/[\\s_-]/g,"");
+    if(ac&&nonAc)return false;if(ac&&(!type.includes("ac")||type.startsWith("non")))return false;if(nonAc&&!(type.startsWith("non")&&type.includes("ac")))return false;
+    const dep=new Date(trip.departure_time);if(timeFilter!=="any"&&!Number.isNaN(dep.getTime())){const h=Number(new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Dhaka",hour:"2-digit",hourCycle:"h23"}).format(dep));if(timeFilter==="morning"&&!(h>=5&&h<12))return false;if(timeFilter==="afternoon"&&!(h>=12&&h<17))return false;if(timeFilter==="evening"&&!(h>=17&&h<21))return false;if(timeFilter==="night"&&!(h>=21||h<5))return false;}
+    return String(trip.status).toLowerCase()==="scheduled";
+  });
+  if($("bookingOrder").value==="desc")matches.reverse();
+  $("bookingResultsMeta").textContent=matches.length+"টি Schedule";
+  if(!matches.length){result.innerHTML='<div class="counter-empty-state">এই তারিখে কোনো Active Trip পাওয়া যায়নি।</div>';return;}
+  const wrap=document.createElement("div");wrap.className="table-wrap counter-reference-table-wrap";const table=document.createElement("table");table.className="counter-reference-table";
+  table.innerHTML='<thead><tr><th>SL</th><th>TRIP DATE & TIME</th><th>BOARDING DATE & TIME</th><th>COACH NO.</th><th>ROUTE</th><th>SUPERVISOR</th><th>SOLD SEATS</th><th>SEAT PLAN & CLASS</th><th>FARE</th><th>ACTION</th></tr></thead><tbody></tbody>';
+  const body=table.querySelector("tbody"),ids=matches.map(t=>t.id);
+  let seatRows=[],soldTicketRows=[],countLoadError=null;
+  try{
+    const [inventoryResult,ticketResult]=await Promise.all([
+      supabase.from("trip_seats").select("trip_id,seat_number,status,reservation_id").in("trip_id",ids),
+      supabase.from("tickets").select("trip_id,seat_number").in("trip_id",ids).eq("status","sold")
+    ]);
+    if(inventoryResult.error)throw inventoryResult.error;
+    if(ticketResult.error)throw ticketResult.error;
+    seatRows=inventoryResult.data||[];
+    soldTicketRows=ticketResult.data||[];
+  }catch(e){countLoadError=e;console.warn("Trip seat counts unavailable:",e);}
+  const soldSeatsByTrip=new Map();
+  soldTicketRows.forEach(ticket=>{
+    if(!soldSeatsByTrip.has(ticket.trip_id))soldSeatsByTrip.set(ticket.trip_id,new Set());
+    soldSeatsByTrip.get(ticket.trip_id).add(String(ticket.seat_number));
+  });
+  const counts=new Map();
+  seatRows.forEach(x=>{
+    const c=counts.get(x.trip_id)||{available:0,reserved:0,sold:0};
+    const st=String(x.status||"").toLowerCase();
+    const isSold=st==="sold"||(soldSeatsByTrip.get(x.trip_id)?.has(String(x.seat_number))||false);
+    if(isSold)c.sold++;
+    else if(st==="available")c.available++;
+    else if(st==="reserved"||st==="held"||x.reservation_id)c.reserved++;
+    counts.set(x.trip_id,c);
+  });
+  matches.forEach((trip,i)=>{const bus=trip.buses||{},route=trip.routes||{},d=new Date(trip.departure_time),dt=d.toLocaleDateString("en-GB",{day:"2-digit",month:"short",year:"numeric"}),tm=formatDhakaTime(d),c=counts.get(trip.id)||{available:0,reserved:0,sold:0};
+    // ROUTE cell: show every configured trip stop in its saved order; never truncate.
+    const routePoints=(trip.trip_stops||[]).map(stop=>String(stop.stop_name||"").trim()).filter(Boolean);
+    const routeNames=[];
+    [route.starting_point,...routePoints,route.ending_point].forEach(name=>{const value=String(name||"").trim();if(value&&(!routeNames.length||routeNames[routeNames.length-1].toLocaleLowerCase()!==value.toLocaleLowerCase()))routeNames.push(value);});
+    const routeMarkup='<div class="counter-route-line"><span class="counter-route-dot" aria-hidden="true"></span><span class="counter-route-names">'+escapeHtml(routeNames.length?routeNames.join(" - "):"—")+'</span><span class="counter-route-dot" aria-hidden="true"></span></div>';
+    const row=document.createElement("tr");if(trip.is_active===false){row.classList.add("bus-off-schedule-row");row.style.background="#fee2e2";row.style.borderLeft="5px solid #b91c1c";row.title="BUS OMIT করা হয়েছে";}row.innerHTML='<td>'+(i+1)+'</td><td>'+escapeHtml(tm+" "+dt)+'</td><td>'+escapeHtml(tm+" "+dt)+'</td><td>'+escapeHtml(trip.coach_number||bus.registration_number||"—")+'</td><td class="counter-route-cell">'+routeMarkup+'</td><td>'+escapeHtml((trip.supervisor_name||trip.supervisor||"—")+(trip.supervisor_phone?" / "+trip.supervisor_phone:""))+'</td><td>'+(countLoadError?'তথ্য লোড হয়নি':('Available - '+c.available+'<br>Reserved - '+c.reserved+'<br>Sold - '+c.sold))+'</td><td>'+escapeHtml((bus.total_seats||"—")+" Seater "+(bus.bus_type||""))+'</td><td>'+Number(trip.ticket_price||0).toLocaleString("en-BD")+'</td><td><button type="button" class="counter-challan-button">Status</button> <button type="button" class="counter-open-button">View　⌄</button></td>';
+    if(trip.is_active===false){row.querySelectorAll("td").forEach(cell=>{cell.style.background="#fee2e2";cell.style.color="#7f1d1d";cell.style.borderTop="1px solid #fca5a5";cell.style.borderBottom="1px solid #fca5a5";});row.cells[0].insertAdjacentHTML("beforeend",'<div style="font-size:10px;font-weight:900;color:#991b1b;margin-top:4px">BUS OMIT</div>');}const action=row.lastElementChild; if(["super_admin","company_manager","nb_sub_manager","dhaka_sub_manager"].includes(currentProfile?.role)){const edit=document.createElement("button");edit.type="button";edit.className="secondary";edit.textContent="Edit Schedule";edit.style.marginRight="5px";edit.addEventListener("click",()=>quickEditBookingTrip(trip));action.insertBefore(edit,action.firstChild);const power=document.createElement("button");power.type="button";power.className=trip.is_active===false?"secondary":"danger";power.textContent=trip.is_active===false?"BUS ON":"BUS OFF";power.style.marginRight="5px";power.addEventListener("click",()=>quickToggleBookingBus(trip,power));action.insertBefore(power,action.firstChild);}if(bookingCanManageSchedule()){const extend=document.createElement("button");extend.type="button";extend.className="secondary";extend.textContent="Extend";extend.style.marginRight="5px";extend.addEventListener("click",()=>quickExtendBookingTrip(trip));action.insertBefore(extend,action.firstChild);}const open=action.querySelector(".counter-open-button"),expanded=document.createElement("tr");
+    const statusButton=action.querySelector(".counter-challan-button");statusButton.addEventListener("click",()=>openCounterChallan(trip.id,statusButton));expanded.className="counter-expanded-row hidden";const td=document.createElement("td");td.colSpan=10;const workspace=document.createElement("div");workspace.className="counter-inline-workspace";td.appendChild(workspace);expanded.appendChild(td);
+    open.addEventListener("click",async()=>{if(!expanded.classList.contains("hidden")){expanded.classList.add("hidden");workspace.innerHTML="";open.textContent="View　⌄";try{localStorage.removeItem("busnex_booking_open_trip");}catch(e){}return;}try{localStorage.setItem("busnex_booking_open_trip",trip.id);}catch(e){}result.querySelectorAll(".counter-expanded-row").forEach(x=>{x.classList.add("hidden");x.querySelector(".counter-inline-workspace").innerHTML="";});result.querySelectorAll(".counter-open-button").forEach(x=>x.textContent="View　⌄");expanded.classList.remove("hidden");workspace.innerHTML='<div class="counter-workspace-loading">Seat inventory লোড হচ্ছে…</div>';open.textContent="Close ×";const fmt=v=>new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Dhaka",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(v));let confirmPastDate=false;if(fmt(trip.departure_time)<fmt(new Date())){confirmPastDate=window.confirm("এই Trip-এর যাত্রার তারিখ পার হয়েছে। Ticket বিক্রি করতে চান?");if(!confirmPastDate){workspace.innerHTML='<div class="notice">আগের তারিখের Trip-এ Ticket বিক্রি বন্ধ রাখা হয়েছে।</div>';return;}}try{if(trip.is_active===false){await appendBookingSeatPicker(trip,workspace,confirmPastDate,true);return;}await appendBookingSeatPicker(trip,workspace,confirmPastDate);}catch(e){workspace.innerHTML='<div class="message error">Counter খোলা যায়নি: '+escapeHtml(e.message)+'</div>';}});body.append(row,expanded);
+  });wrap.appendChild(table);result.appendChild(wrap);
+  let lastOpenTrip="";try{lastOpenTrip=localStorage.getItem("busnex_booking_open_trip")||"";}catch(e){}
+  if(lastOpenTrip){const targetIndex=matches.findIndex(t=>t.id===lastOpenTrip);if(targetIndex>=0){const targetButton=body.children[targetIndex]?.querySelector(".counter-open-button");if(targetButton)targetButton.click();}}
+}
+const todayBookingDate = dhakaDateISO();
+let savedBookingDate = "";
+try { savedBookingDate = localStorage.getItem("busnex_booking_journey_date") || ""; } catch(e) {}
+$("journeyDate").value = /^\d{4}-\d{2}-\d{2}$/.test(savedBookingDate) ? savedBookingDate : todayBookingDate;
+$("tripDate").value = new Date().toLocaleDateString("en-CA");
+$("fromStop").disabled = true;
+$("toStop").disabled = true;
+
+async function loadBookingStopsForSelectedDate() {
+  const date = $("journeyDate").value;
+  try { if(date) localStorage.setItem("busnex_booking_journey_date",date); } catch(e) {}
+  const requestId = ++bookingDateLoadRequest;
+  $("fromStop").disabled = true;
+  $("toStop").disabled = true;
+  fillBookingStopOptions([]);
+
+  if (!date) {
+    bookingMessage("যাত্রার তারিখ নির্বাচন করুন।");
+    return;
+  }
+
+  bookingMessage("এই তারিখের Trip ও Stop লোড হচ্ছে...");
+  try {
+    const trips = await fetchBookingTrips(date);
+    // দ্রুত তারিখ বদলালে পুরোনো Request-এর ফল নতুন তারিখের Option মুছে ফেলবে না।
+    if (requestId !== bookingDateLoadRequest || date !== $("journeyDate").value) return;
+    fillBookingStopOptions(trips);
+    $("bookingDateCaption").textContent="Showing result for: "+new Date(date+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"2-digit",year:"numeric"});
+    renderBookingResults(trips,$("fromStop").value,$("toStop").value);
+    bookingMessage(trips.length?"Schedule list আপডেট হয়েছে।":"এই তারিখে কোনো Scheduled Trip পাওয়া যায়নি।");
+  } catch(error) {
+    if (requestId !== bookingDateLoadRequest) return;
+    console.error("BOOKING STOP LOAD ERROR:",error);
+    bookingMessage("Trip/Stop লোড হয়নি: " + error.message,"error");
+  }
+}
+
+$("journeyDate").addEventListener("change",loadBookingStopsForSelectedDate);
+["bookingCoach","bookingReg","bookingAcFilter","bookingNonAcFilter","bookingOrder","bookingSeatType","bookingTimeFilter","fromStop","toStop"].forEach(id=>{
+  $(id).addEventListener("change",async()=>{
+    try{const trips=await fetchBookingTrips($("journeyDate").value);renderBookingResults(trips,$("fromStop").value,$("toStop").value);}
+    catch(error){bookingMessage("Trip লোড হয়নি: "+error.message,"error");}
+  });
+});
+
+function bookingDateToISO(date) {
+  return date.toISOString().slice(0,10);
+}
+function syncBookingDayButtons() {
+  const selected = $("journeyDate").value;
+  if (!selected) return;
+  const parts = selected.split("-").map(Number);
+  if (parts.length !== 3 || parts.some(Number.isNaN)) return;
+  const selectedDate = Date.UTC(parts[0],parts[1]-1,parts[2]);
+  const todayParts = dhakaDateISO().split("-").map(Number);
+  const today = Date.UTC(todayParts[0],todayParts[1]-1,todayParts[2]);
+  const offset = Math.round((selectedDate-today)/86400000);
+  document.querySelectorAll("[data-day-offset]").forEach(item => {
+    item.classList.toggle("active",Number(item.dataset.dayOffset)===offset && offset>=-1 && offset<=1);
+    item.setAttribute("aria-pressed",String(Number(item.dataset.dayOffset)===offset && offset>=-1 && offset<=1));
+  });
+}
+document.querySelectorAll("[data-day-offset]").forEach(button=>button.addEventListener("click",()=>{
+  const offset = Number(button.dataset.dayOffset);
+  const current = $("journeyDate").value || dhakaDateISO();
+  $("journeyDate").value = offset === 0 ? dhakaDateISO() : shiftDhakaDateISO(current,offset);
+  syncBookingDayButtons();
+  loadBookingStopsForSelectedDate();
+}));
+$("journeyDate").addEventListener("change",syncBookingDayButtons);
+syncBookingDayButtons();
+
+$("searchTripButton").addEventListener("click",async() => {
+  const from = $("fromStop").value;
+  const to = $("toStop").value;
+  const date = $("journeyDate").value;
+  const button = $("searchTripButton");
+
+  if (!date) return bookingMessage("যাত্রার তারিখ নির্বাচন করুন।","error");
+  if (from && to && from.toLowerCase()===to.toLowerCase()) return bookingMessage("FROM ও TO একই হতে পারবে না।","error");
+
+  button.disabled = true;
+  button.textContent = "Trip খোঁজা হচ্ছে...";
+  bookingMessage("Database থেকে Trip খোঁজা হচ্ছে...");
+  try {
+    const trips = await fetchBookingTrips(date);
+    fillBookingStopOptions(trips);
+    renderBookingResults(trips,from,to);
+  } catch(error) {
+    console.error("BOOKING SEARCH ERROR:",error);
+    bookingMessage("Trip খুঁজে পাওয়া যায়নি: " + error.message,"error");
+  } finally {
+    button.disabled = false;
+    button.textContent = "Search";
+  }
+});
+
+// আগের Login Session ফিরিয়ে আনা।
+// Password Recovery লিংকে এলে Dashboard খুলবে না।
+if (!isPasswordSetupLink) {
+  (async() => {
+    try {
+      const {data:{session},error:sessionError} = await supabase.auth.getSession();
+      if (sessionError) throw sessionError;
+
+      if (!session) {
+        showLogin();
+        return;
+      }
+
+      const {data:userData,error:userError} = await supabase.auth.getUser();
+      if (userError) throw userError;
+      if (!userData?.user) {
+        showLogin();
+        return;
+      }
+
+      const {data:companyAccess,error:companyAccessError}=await supabase.rpc("busnex_get_my_company_access_status");
+      if(companyAccessError){console.error("SESSION COMPANY CHECK:",companyAccessError);await supabase.auth.signOut();showCompanyOffScreen();return;}
+      if(!Array.isArray(companyAccess)||!companyAccess.length||companyAccess[0].is_active!==true){
+        await supabase.auth.signOut();showCompanyOffScreen();return;
+      }
+
+      const {data:profile,error:profileError} = await supabase
+        .from("profiles")
+        .select("id,login_id,full_name,role,company_id,counter_id,default_boarding_point,region,schedule_regions,is_active")
+        .eq("id",userData.user.id)
+        .maybeSingle();
+
+      if (profileError) throw profileError;
+      if (!profile) {
+        showLogin();
+        return;
+      }
+
+      await showDashboard(profile);
+    } catch(error) {
+      console.warn("Session restore:",error);
+      showLogin();
+    }
+  })();
+}
+
+})();
+</script>
+<!-- BUSNEX Full Green White System -->
+<style id="busnex-full-green-white-system">
+:root{
+  color-scheme:light;
+  --busnex-green-950:#123b2a;
+  --busnex-green-900:#14532d;
+  --busnex-green-800:#166534;
+  --busnex-green-700:#15803d;
+  --busnex-green-600:#16a34a;
+  --busnex-green-500:#22c55e;
+  --busnex-green-100:#dcfce7;
+  --busnex-green-50:#f0fdf4;
+  --busnex-white:#fff;
+  --busnex-page:#f5faf6;
+  --busnex-ink:#172b1d;
+  --busnex-muted:#647568;
+  --busnex-border:#dce9df;
+  --navy:var(--busnex-green-900)!important;
+  --blue:var(--busnex-green-700)!important;
+  --cyan:var(--busnex-green-500)!important;
+  --bg:var(--busnex-page)!important;
+  --card:var(--busnex-white)!important;
+  --text:var(--busnex-ink)!important;
+  --muted:var(--busnex-muted)!important;
+  --line:var(--busnex-border)!important;
+  --green:var(--busnex-green-700)!important;
+  --teal:var(--busnex-green-900)!important;
+  --ivory:var(--busnex-white)!important;
+  --copper:var(--busnex-green-600)!important;
+  --purple-950:var(--busnex-green-950)!important;
+  --purple-900:var(--busnex-green-900)!important;
+  --purple-800:var(--busnex-green-800)!important;
+  --purple-700:var(--busnex-green-700)!important;
+  --purple-600:var(--busnex-green-600)!important;
+  --purple-500:var(--busnex-green-500)!important;
+  --purple-100:var(--busnex-green-100)!important;
+  --purple-50:var(--busnex-green-50)!important;
+}
+html{background:var(--busnex-page)!important;scroll-behavior:smooth}
+body{background:var(--busnex-page)!important;color:var(--busnex-ink)!important;font-family:Inter,"Noto Sans Bengali",system-ui,Arial,sans-serif!important}
+#loginScreen,#appScreen,.app,.main,.page,.company-hub,.busnex-counter-page{color:var(--busnex-ink)}
+#loginScreen{background:linear-gradient(145deg,#eaf8ee 0%,#f8fcf9 48%,#fff 100%)!important}
+.login-wrap{background:transparent!important}
+.login-card,.company-add-panel,.company-hub-section,.card,.section,.trip-builder-card,.counter-search-panel,.counter-empty-state,.trip-card,.modal-content,.modal-card,.account-modal,.reservation-modal{
+  background:#fff!important;border:1px solid var(--busnex-border)!important;border-radius:16px!important;
+  box-shadow:0 8px 28px rgba(20,83,45,.07)!important;color:var(--busnex-ink)!important
+}
+.login-logo,.brand span,.profile-avatar,.company-logo-mark,.trip-builder-mark{background:var(--busnex-green-700)!important;color:#fff!important}
+.login-card h1,.page-head h1,.section h2,.company-hub-head h2,.trip-builder-card h2,.counter-reference-heading,.section-title{color:var(--busnex-green-950)!important}
+#appScreen,.app{background:var(--busnex-page)!important}
+.topbar{background:#fff!important;color:var(--busnex-ink)!important;border-bottom:1px solid var(--busnex-border)!important;box-shadow:0 2px 12px rgba(20,83,45,.05)!important}
+.topbar-company,.topbar-company strong,.topbar-company span,.topbar-profile,.user-chip,.user-chip *{color:var(--busnex-ink)!important}
+.user-chip,.topbar-search{background:#f0fdf4!important;border:1px solid var(--busnex-border)!important}
+.sidebar{background:linear-gradient(180deg,#14532d 0%,#166534 100%)!important;color:#fff!important;border-right:0!important}
+.sidebar *{color:inherit}
+.nav-btn{background:transparent!important;color:#e8f7ec!important;border:1px solid transparent!important;border-radius:10px!important}
+.nav-btn:hover,.nav-btn.active{background:#fff!important;color:#14532d!important;border-color:#dcfce7!important;box-shadow:0 4px 12px rgba(0,0,0,.08)!important}
+.menu-toggle{background:#f0fdf4!important;color:#14532d!important;border:1px solid var(--busnex-border)!important}
+.main{background:var(--busnex-page)!important}
+.page-head,.company-hub-head,.company-hub-section,.trip-builder-hero,.trip-builder-section,.trip-builder-kicker{color:var(--busnex-ink)}
+.stat-label,.muted,.small,.field label,.notice,.trip-info,.fact,.sub,.footer{color:var(--busnex-muted)!important}
+.stat-value{color:var(--busnex-green-800)!important}
+.company-brand-strip,.trip-builder-hero,.editing-banner,.notice,.company-hub-head{background:#effaf2!important;border-color:#ccebd4!important;color:var(--busnex-green-950)!important}
+button,.primary,.secondary,.danger,.success,.warning,.counter-search-button,.counter-open-button,.counter-challan-button,.reservation-confirm,.reservation-cancel,.billing-payment{
+  border-radius:9px!important;font-weight:700!important;transition:background .18s ease,border-color .18s ease,box-shadow .18s ease,transform .18s ease
+}
+button.primary,.primary,.counter-search-button,.reservation-confirm,.counter-open-button,.create-counter-button{
+  background:var(--busnex-green-700)!important;background-image:none!important;color:#fff!important;border:1px solid var(--busnex-green-700)!important;box-shadow:0 3px 10px rgba(21,128,61,.16)!important
+}
+button.primary:hover,.primary:hover,.counter-search-button:hover,.reservation-confirm:hover,.counter-open-button:hover{background:var(--busnex-green-800)!important;transform:translateY(-1px)}
+button.secondary,.secondary{background:#fff!important;color:var(--busnex-green-800)!important;border:1px solid #b9dec4!important}
+button.secondary:hover,.secondary:hover{background:var(--busnex-green-50)!important}
+button.danger,.danger,.reservation-cancel{background:#fff1f2!important;color:#b91c1c!important;border:1px solid #fecdd3!important}
+button.success,.success{background:#dcfce7!important;color:#166534!important;border:1px solid #bbf7d0!important}
+button.warning,.warning{background:#fffbeb!important;color:#92400e!important;border:1px solid #fde68a!important}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid rgba(34,197,94,.25)!important;outline-offset:2px}
+input,select,textarea,.field input,.field select,.field textarea{
+  background:#fff!important;color:var(--busnex-ink)!important;border:1px solid #cbded0!important;border-radius:9px!important
+}
+input::placeholder,textarea::placeholder{color:#91a197!important}
+input:focus,select:focus,textarea:focus,.field input:focus,.field select:focus,.field textarea:focus{
+  border-color:var(--busnex-green-600)!important;box-shadow:0 0 0 3px rgba(34,197,94,.12)!important
+}
+.form-row,.field{color:var(--busnex-ink)}
+.table-wrap,.tripSheetTableWrap{background:#fff!important;border:1px solid var(--busnex-border)!important;border-radius:12px!important;overflow:auto}
+table{background:#fff!important;color:var(--busnex-ink)!important;border-color:var(--busnex-border)!important}
+th{background:#eaf7ee!important;color:#14532d!important;border-color:var(--busnex-border)!important}
+td{background:#fff!important;color:var(--busnex-ink)!important;border-color:#e7efe9!important}
+tr:nth-child(even) td{background:#f8fcf9!important}
+tr:hover td{background:#effaf2!important}
+.status,.status-badge{border-radius:999px!important;font-weight:700!important}
+.status.scheduled,.status.available,.available{background:#dcfce7!important;color:#166534!important;border-color:#bbf7d0!important}
+.status.cancelled,.status.departed{background:#f1f5f9!important;color:#475569!important}
+.seat{border-radius:7px!important}
+.seat.available{background:#dcfce7!important;color:#166534!important;border:1px solid #86d6a0!important}
+.seat.available:hover,.seat.selected{background:#15803d!important;color:#fff!important;border-color:#166534!important}
+.seat.sold,.seat.sold-male,.seat.sold-female{background:#fee2e2!important;color:#991b1b!important;border-color:#fecaca!important}
+.seat.reserved,.seat.held{background:#fef3c7!important;color:#92400e!important;border-color:#fde68a!important}
+.seat.blocked{background:#e2e8f0!important;color:#475569!important;border-color:#cbd5e1!important}
+.legend,.legend span{color:var(--busnex-muted)!important}
+.message.ok{background:#effaf2!important;color:#166534!important;border-color:#bbf7d0!important}
+.message.error{background:#fff1f2!important;color:#b91c1c!important;border-color:#fecdd3!important}
+.message.warning{background:#fffbeb!important;color:#92400e!important;border-color:#fde68a!important}
+.notice{background:#f0fdf4!important;border:1px solid #ccebd4!important;border-radius:10px!important}
+hr{border-color:var(--busnex-border)!important}
+a{color:var(--busnex-green-700)}
+a:hover{color:var(--busnex-green-900)}
+#accountModal,.overlay,.modal-overlay,.counterChallanOverlay{background:rgba(13,38,23,.58)!important}
+#accountModal .modal-content,#accountModal .modal-card{background:#fff!important}
+@media(max-width:800px){
+  .topbar{background:#fff!important}
+  .sidebar{box-shadow:8px 0 24px rgba(10,45,23,.18)!important}
+  .main{background:var(--busnex-page)!important}
+  .page-head{gap:10px}
+  .card,.section,.trip-builder-card,.login-card{border-radius:13px!important}
+  .table-wrap{max-width:100%;overflow-x:auto}
+}
+@media print{
+  body{background:#fff!important;color:#111!important}
+}
+
+/* HIGH-SPECIFICITY GREEN OVERRIDES FOR LEGACY HARD-CODED PURPLE RULES */
+#loginScreen{background:linear-gradient(135deg,#eaf8ee,#f8fcf9)!important}
+#loginScreen .login-card{background:#fff!important;border-color:#cfe8d5!important;box-shadow:0 24px 70px rgba(20,83,45,.14)!important}
+#loginScreen .login-logo{background:linear-gradient(125deg,#14532d,#16a34a)!important;color:#fff!important}
+#loginScreen .login-card h1{color:#14532d!important}
+#loginScreen button.primary{background:#15803d!important;color:#fff!important;border:0!important}
+#appScreen{background:#f5faf6!important;color:#172b1d!important}
+#appScreen>.topbar,#appScreen .topbar{background:#fff!important;color:#172b1d!important;border-color:#dce9df!important}
+#appScreen .topbar .brand,#appScreen .topbar-company,#appScreen .topbar-profile{color:#14532d!important}
+#appScreen .topbar .brand:after{color:#15803d!important}
+#appScreen .topbar-search button{background:#15803d!important;color:#fff!important}
+#appScreen .menu-toggle,#appScreen #logoutButton{background:#effaf2!important;color:#166534!important;border-color:#ccebd4!important}
+#appScreen .profile-avatar,#appScreen .company-logo-mark{background:linear-gradient(135deg,#166534,#22a34a)!important;color:#fff!important}
+#appScreen>.layout>.sidebar{background:linear-gradient(180deg,#14532d,#166534)!important;border:0!important}
+#appScreen>.layout>.sidebar:before{color:#dcfce7!important}
+#appScreen>.layout>.sidebar .nav-btn{color:#e8f7ec!important;background:transparent!important}
+#appScreen>.layout>.sidebar .nav-btn:hover,#appScreen>.layout>.sidebar .nav-btn.active{background:#fff!important;color:#14532d!important;border-color:#dcfce7!important}
+#appScreen>.layout>.main,#appScreen .main,#appScreen .page{background:transparent!important;color:#172b1d!important}
+#appScreen .page-head h1,#appScreen h1,#appScreen h2,#appScreen h3,#appScreen .counter-reference-heading h1{color:#14532d!important}
+#appScreen .card,#appScreen .section.card,#appScreen .trip-card,#appScreen .company-hub-section,#appScreen .company-hub-head,#appScreen .company-add-panel,#appScreen .company-brand-strip,#appScreen .company-hub-card,#appScreen .counter-search-panel,#appScreen .booking-seat-panel,#appScreen .booking-passenger-panel{background:#fff!important;border-color:#dce9df!important;color:#172b1d!important;box-shadow:0 8px 28px rgba(20,83,45,.06)!important}
+#appScreen .company-hub-card:hover{border-color:#16a34a!important}
+#appScreen .company-hub-card.primary-company{border:2px solid #16a34a!important;background:#f0fdf4!important}
+#appScreen .stat-value{color:#15803d!important}
+#appScreen .field label,#appScreen .counter-filter-grid .field label{color:#31513b!important}
+#appScreen .field input,#appScreen .field select,#appScreen .field textarea,#appScreen input:not([type=checkbox]):not([type=radio]),#appScreen select,#appScreen textarea{background:#fff!important;color:#172b1d!important;border-color:#cbded0!important}
+#appScreen .field input:focus,#appScreen .field select:focus,#appScreen input:focus,#appScreen select:focus,#appScreen textarea:focus{border-color:#16a34a!important;box-shadow:0 0 0 3px rgba(34,197,94,.13)!important}
+#appScreen button.primary,#appScreen .primary,#appScreen .counter-search-button,#appScreen .counter-open-button,#appScreen .reservation-confirm,#appScreen .create-counter-button{background:#15803d!important;background-image:none!important;color:#fff!important;border:1px solid #15803d!important}
+#appScreen button.secondary,#appScreen .secondary{background:#effaf2!important;color:#166534!important;border-color:#ccebd4!important}
+#appScreen button.danger,#appScreen .danger,#appScreen .reservation-cancel{background:#fff1f2!important;color:#b91c1c!important;border-color:#fecdd3!important}
+#appScreen button.success,#appScreen .success{background:#dcfce7!important;color:#166534!important;border-color:#bbf7d0!important}
+#appScreen #page-booking .counter-day-button{background:#fff!important;color:#15803d!important;border-color:#b9dec4!important}
+#appScreen #page-booking .counter-day-button.active{background:#15803d!important;color:#fff!important;border-color:#15803d!important}
+#appScreen #page-booking .counter-type-controls{border-color:#dce9df!important;color:#31513b!important}
+#appScreen #page-booking .counter-reference-table th{background:#166534!important;color:#fff!important}
+#appScreen #page-booking .counter-reference-table td{background:#fff!important;color:#172b1d!important;border-color:#e7efe9!important}
+#appScreen #page-booking .counter-reference-table tbody tr:hover td{background:#effaf2!important}
+#appScreen .counter-route-dot{border-color:#166534!important;background:#22c55e!important}
+#appScreen .counter-challan-button{background:#effaf2!important;color:#14532d!important;border-color:#ccebd4!important}
+#appScreen th{background:#eaf7ee!important;color:#14532d!important;border-color:#dce9df!important}
+#appScreen td{color:#172b1d!important;border-color:#e7efe9!important}
+#appScreen tr:nth-child(even) td{background:#f8fcf9!important}
+#appScreen tr:hover td{background:#effaf2!important}
+#appScreen .notice{background:#f0fdf4!important;color:#14532d!important;border-color:#ccebd4!important}
+#appScreen .message.ok{background:#effaf2!important;color:#166534!important;border-color:#bbf7d0!important}
+#appScreen .seat.available{background:#dcfce7!important;color:#166534!important;border-color:#86d6a0!important}
+#appScreen .seat.available:hover,#appScreen .seat.selected{background:#15803d!important;color:#fff!important;border-color:#166534!important}
+#appScreen .seat.sold,#appScreen .seat.sold-male,#appScreen .seat.sold-female{background:#fee2e2!important;color:#991b1b!important;border-color:#fecaca!important}
+#appScreen .seat.reserved,#appScreen .seat.held{background:#fef3c7!important;color:#92400e!important;border-color:#fde68a!important}
+</style>
+<style id="busnex-dashboard-final-cascade">
+
+/* BUSNEX premium dashboard visual layer — presentation only; data and behavior stay unchanged */
+:root{
+  --bnx-forest:#123f32 !important;
+  --bnx-emerald:#16835b !important;
+  --bnx-mint:#e7f4ec !important;
+  --bnx-ivory:#f7f8f2 !important;
+  --bnx-champagne:#d8bd82 !important;
+}
+#appScreen{background:var(--bnx-ivory)}
+#appScreen .topbar{
+  background:linear-gradient(112deg,#10392f 0%,#155b43 58%,#1b7553 100%) !important;
+  min-height:72px !important;height:auto !important;padding:10px 25px !important;
+  box-shadow:0 8px 28px rgba(14,55,41,.16) !important;
+  border-bottom:1px solid rgba(255,255,255,.12) !important;
+}
+#appScreen .brand{font-size:25px !important;letter-spacing:1.8px}
+#appScreen .brand span{color:#d9c18d}
+#appScreen .topbar-company{color:#dcebe1}
+#appScreen .sidebar{
+  background:linear-gradient(180deg,#fff 0%,#f4f8f3 100%) !important;
+  border-right:1px solid #e1e9df !important;padding:22px 14px !important;
+}
+#appScreen .nav-btn{
+  border-radius:12px !important;padding:13px 14px !important;color:#53675d !important;
+  transition:background .2s ease,color .2s ease,transform .2s ease !important;
+}
+#appScreen .nav-btn:hover{background:#edf5ee !important;color:#176c4b !important;transform:translateX(2px)}
+#appScreen .nav-btn.active{
+  background:linear-gradient(105deg,#e2f2e7,#f1f7ee) !important;
+  color:#145d40 !important;box-shadow:inset 3px 0 0 #1b8b60 !important;font-weight:800 !important;
+}
+#appScreen .main{background:radial-gradient(ellipse at 85% 0%,rgba(210,230,211,.34),transparent 34%),var(--bnx-ivory) !important;padding:28px}
+#page-dashboard .dashboard-hero{
+  position:relative !important;isolation:isolate !important;overflow:hidden !important;min-height:178px !important;
+  display:flex !important;align-items:center !important;justify-content:space-between !important;gap:20px !important;
+  padding:27px 30px !important;margin:0 0 22px !important;border:1px solid rgba(255,255,255,.13) !important;
+  border-radius:22px !important;color:#fff !important;
+  background:linear-gradient(112deg,#103b30 0%,#176447 58%,#23815b 100%) !important;
+  box-shadow:0 16px 34px rgba(22,83,59,.18) !important;
+}
+#page-dashboard .dashboard-hero::before{
+  content:"" !important;position:absolute !important;z-index:-1 !important;inset:0 !important;
+  background:linear-gradient(115deg,transparent 0 55%,rgba(255,255,255,.07) 55% 56%,transparent 56% 100%) !important;
+}
+#page-dashboard .dashboard-hero-copy{position:relative !important;z-index:2}
+#page-dashboard .dashboard-eyebrow{
+  display:inline-block !important;margin-bottom:10px !important;color:#dfd0a8 !important;
+  font-size:10px !important;font-weight:900 !important;letter-spacing:2.2px !important;
+}
+#page-dashboard .dashboard-hero h1{font-size:clamp(28px,3vw,36px) !important;font-weight:800 !important;letter-spacing:-.8px !important;margin:0 0 8px !important;color:#fff}
+#page-dashboard .dashboard-hero-subtitle{color:#d7e9dc !important;font-size:14px !important;line-height:1.7}
+#page-dashboard .dashboard-hero-actions{display:flex !important;align-items:center !important;gap:10px !important;position:relative !important;z-index:3}
+#page-dashboard .dashboard-hero .user-chip{background:rgba(255,255,255,.14)!important;color:#fff!important;border:1px solid rgba(255,255,255,.16) !important;padding:9px 13px}
+#page-dashboard #dashboardRefreshButton{
+  background:#f3ead5 !important;color:#244d3a !important;border:1px solid rgba(255,255,255,.3) !important;
+  border-radius:11px !important;padding:11px 16px !important;box-shadow:0 5px 14px rgba(5,32,22,.12) !important;
+}
+#page-dashboard #dashboardRefreshButton:hover{background:#fff4dc !important;transform:translateY(-1px)}
+#page-dashboard .dashboard-hero-orbit{
+  position:absolute !important;z-index:1 !important;pointer-events:none !important;border:1px solid rgba(231,245,233,.17) !important;
+  border-radius:50% !important;width:260px !important;height:260px !important;right:7% !important;top:-130px !important;
+}
+#page-dashboard .dashboard-hero-orbit-two{width:360px !important;height:360px !important;right:-2% !important;top:-195px !important;border-color:rgba(231,245,233,.11)}
+#page-dashboard .dashboard-stat-grid{gap:16px}
+#page-dashboard .dashboard-stat-card{
+  position:relative !important;isolation:isolate !important;overflow:hidden !important;min-height:156px !important;
+  padding:21px 21px 18px !important;border-radius:18px !important;border:1px solid #e4ebe1 !important;
+  background:linear-gradient(145deg,#fff 0%,#fbfcf8 100%) !important;
+  box-shadow:0 7px 22px rgba(28,66,45,.055) !important;
+  transition:transform .22s ease,box-shadow .22s ease,border-color .22s ease !important;
+}
+#page-dashboard .dashboard-stat-card:hover{
+  transform:translateY(-4px) !important;border-color:#c6dfcb !important;
+  box-shadow:0 14px 30px rgba(28,83,54,.11) !important;
+}
+#page-dashboard .dashboard-stat-card::after{
+  content:"" !important;position:absolute !important;z-index:-1 !important;right:-35px !important;bottom:-68px !important;
+  width:150px !important;height:150px !important;border-radius:50% !important;background:var(--stat-glow,rgba(33,137,91,.07)) !important;
+}
+#page-dashboard .dashboard-stat-card:nth-child(1){--stat-accent:#16835b !important;--stat-glow:rgba(22,131,91,.09)}
+#page-dashboard .dashboard-stat-card:nth-child(2){--stat-accent:#b58b45 !important;--stat-glow:rgba(181,139,69,.12)}
+#page-dashboard .dashboard-stat-card:nth-child(3){--stat-accent:#438b9b !important;--stat-glow:rgba(67,139,155,.11)}
+#page-dashboard .dashboard-stat-card:nth-child(4){--stat-accent:#647d58 !important;--stat-glow:rgba(100,125,88,.11)}
+#page-dashboard .dashboard-stat-icon{
+  display:grid !important;place-items:center !important;position:absolute !important;right:18px !important;top:18px !important;
+  width:40px !important;height:40px !important;border-radius:13px !important;
+  color:var(--stat-accent) !important;background:color-mix(in srgb,var(--stat-accent) 11%,white) !important;
+  font-size:20px !important;font-weight:900 !important;
+}
+#page-dashboard .dashboard-stat-card .stat-label{font-size:12px !important;font-weight:800 !important;color:#718076 !important;letter-spacing:.2px !important;padding-right:46px}
+#page-dashboard .dashboard-stat-card .stat-value{font-size:34px !important;line-height:1.15 !important;margin:15px 0 7px !important;color:#183e30 !important;letter-spacing:-.7px}
+#page-dashboard .dashboard-stat-card .small{font-size:11px !important;color:#849188}
+#page-dashboard .dashboard-welcome-card{
+  position:relative !important;overflow:hidden !important;display:grid !important;grid-template-columns:64px minmax(0,1fr) !important;
+  align-items:center !important;gap:5px 18px !important;padding:24px 26px !important;border-radius:20px !important;
+  border:1px solid #e3eade !important;background:linear-gradient(120deg,#fff 0%,#f5f9f1 100%) !important;
+  box-shadow:0 8px 24px rgba(35,72,45,.055) !important;
+}
+#page-dashboard .dashboard-welcome-mark{
+  width:58px !important;height:58px !important;display:grid !important;place-items:center !important;border-radius:18px !important;
+  background:linear-gradient(145deg,#e3f2e6,#f5ecd7) !important;color:#27724e !important;font-size:27px !important;
+  box-shadow:inset 0 0 0 1px rgba(38,112,75,.08) !important;
+}
+#page-dashboard .dashboard-welcome-kicker{font-size:9px !important;font-weight:900 !important;letter-spacing:1.8px !important;color:#a17e42}
+#page-dashboard .dashboard-welcome-copy h2{font-size:20px !important;color:#1c4936 !important;margin:5px 0 6px}
+#page-dashboard .dashboard-welcome-copy p{margin:0 !important;line-height:1.7}
+#page-dashboard .dashboard-welcome-card .notice{grid-column:1/-1 !important;margin-top:14px !important;background:#f4f8ef !important;border-color:#e1eadb !important;color:#63755e !important;border-radius:12px}
+#page-dashboard #dashboardMessage{border-radius:11px}
+@media(max-width:900px){
+  #appScreen .main{padding:20px}
+  #page-dashboard .dashboard-hero{min-height:160px !important;padding:23px}
+}
+@media(max-width:650px){
+  #appScreen .topbar{padding:10px 13px !important;min-height:62px}
+  #appScreen .main{padding:14px}
+  #page-dashboard .dashboard-hero{align-items:flex-start !important;flex-direction:column !important;min-height:0 !important;padding:22px 19px !important;border-radius:18px}
+  #page-dashboard .dashboard-hero-actions{width:100% !important;justify-content:space-between}
+  #page-dashboard .dashboard-stat-grid{gap:10px}
+  #page-dashboard .dashboard-stat-card{min-height:140px !important;padding:16px 14px !important;border-radius:15px}
+  #page-dashboard .dashboard-stat-icon{right:12px !important;top:12px !important;width:34px !important;height:34px !important;border-radius:11px}
+  #page-dashboard .dashboard-stat-card .stat-value{font-size:28px !important;margin-top:13px}
+  #page-dashboard .dashboard-welcome-card{grid-template-columns:48px minmax(0,1fr) !important;padding:18px 15px !important;gap:7px 12px}
+  #page-dashboard .dashboard-welcome-mark{width:46px !important;height:46px !important;border-radius:14px}
+}
+@media(prefers-reduced-motion:reduce){
+  #appScreen .nav-btn,#page-dashboard .dashboard-stat-card{transition:none}
+}
+
+
+
+
+/* BUSNEX Counter Booking — Emerald / Ivory visual layer; presentation only */
+:root{--bnx-c-green:#176b4b;--bnx-c-dark:#104c37;--bnx-c-line:#e1e9df}
+#appScreen #page-booking{background:transparent!important;color:#263b30!important}
+#appScreen #page-booking .counter-reference-heading h1{color:#174b36!important;font-weight:850!important}
+#appScreen #page-booking .counter-search-panel{background:linear-gradient(145deg,#fff,#fbfcf8)!important;border:1px solid var(--bnx-c-line)!important;border-radius:18px!important;padding:18px!important;box-shadow:0 10px 28px rgba(31,78,53,.07)!important}
+#appScreen #page-booking .counter-filter-grid>.field label{color:#52685b!important;font-weight:750!important}
+#appScreen #page-booking .counter-filter-grid>.field input,#appScreen #page-booking .counter-filter-grid>.field select{background:#fff!important;color:#263b30!important;border:1px solid #dce6dc!important;border-radius:11px!important;min-height:44px!important}
+#appScreen #page-booking .counter-filter-grid>.field input:focus,#appScreen #page-booking .counter-filter-grid>.field select:focus{border-color:#4c9870!important;box-shadow:0 0 0 3px rgba(48,133,88,.13)!important}
+#appScreen #page-booking .counter-search-button,#appScreen #page-booking .counter-open-button{background:linear-gradient(115deg,#176b4b,#23835b)!important;color:#fff!important;border:1px solid #176b4b!important;border-radius:11px!important;box-shadow:0 5px 13px rgba(23,107,75,.16)!important}
+#appScreen #page-booking .counter-day-controls small{color:#687b6d!important;font-weight:700!important}
+#appScreen #page-booking .counter-day-button{color:#286448!important;background:#fff!important;border:1px solid #d8e6d9!important;border-radius:11px!important}
+#appScreen #page-booking .counter-day-button.active{color:#fff!important;background:linear-gradient(115deg,#176b4b,#23835b)!important;border-color:#176b4b!important}
+#appScreen #page-booking .counter-type-controls{border-color:#e1e9df!important;color:#42634f!important}
+#appScreen #page-booking .counter-order-control select{color:#294b38!important;background:#fff!important;border:1px solid #dce6dc!important;border-radius:10px!important}
+#appScreen #page-booking .counter-reference-table-wrap{background:#fff!important;border:1px solid #e1e9df!important;border-radius:15px!important;box-shadow:0 8px 24px rgba(31,78,53,.055)!important}
+#appScreen #page-booking .counter-reference-table th{background:#1d5940!important;color:#fff!important;border-color:#2a6a4d!important}
+#appScreen #page-booking .counter-reference-table td{background:#fff!important;color:#30483a!important;border-color:#e8eee6!important}
+#appScreen #page-booking .counter-reference-table tbody tr:hover td{background:#f5f9f3!important}
+#appScreen #page-booking .counter-route-names{color:#244b37!important}
+#appScreen #page-booking .counter-challan-button{background:#edf5ed!important;color:#245b40!important;border:1px solid #dce9dc!important}
+#appScreen #page-booking .counter-inline-workspace{background:#f2f6ef!important;border:1px solid #e1e9df!important;border-radius:17px!important;padding:14px!important}
+#appScreen #page-booking .booking-workspace{display:grid!important;grid-template-columns:minmax(280px,.82fr) minmax(360px,1.18fr)!important;gap:15px!important;align-items:start!important}
+#appScreen #page-booking .booking-seat-panel,#appScreen #page-booking .booking-passenger-panel{background:#fff!important;border:1px solid #e1e9df!important;border-radius:17px!important;padding:17px!important;box-shadow:0 8px 24px rgba(31,78,53,.055)!important;min-width:0!important}
+#appScreen #page-booking .booking-seat-panel:before{color:#176b4b!important}
+#appScreen #page-booking .booking-seat-summary{background:#f1f6ed!important;border:1px solid #e0eadd!important;border-radius:12px!important;color:#42634f!important}
+#appScreen #page-booking .booking-seat-panel .seats{background:#f7f9f4!important;border:1px solid #e5ece2!important;border-radius:14px!important}
+#appScreen #page-booking .booking-seat-panel .driver-label{background:linear-gradient(100deg,#14563d,#23835b)!important;border-radius:10px!important}
+#appScreen #page-booking .booking-seat-panel .seat{background:#fff!important;color:#345541!important;border:1px solid #d6e3d6!important;border-radius:9px!important}
+#appScreen #page-booking .booking-seat-panel .seat.available{background:#fff!important;color:#345541!important;border-color:#d6e3d6!important}
+#appScreen #page-booking .booking-seat-panel .seat.available:hover{background:#edf6ee!important;border-color:#6aa47c!important}
+#appScreen #page-booking .booking-seat-panel .seat.selected{background:#176b4b!important;color:#fff!important;border-color:#14563d!important;outline:3px solid #d7ead9!important}
+#appScreen #page-booking .booking-seat-panel .seat.sold,#appScreen #page-booking .booking-seat-panel .seat.sold-male{background:#fdebed!important;color:#ae3446!important;border-color:#f0b9c0!important}
+#appScreen #page-booking .booking-seat-panel .seat.sold-female{background:#fcecf3!important;color:#a33b68!important;border-color:#efbfd2!important}
+#appScreen #page-booking .booking-seat-panel .seat.reserved{background:#fff5df!important;color:#94651d!important;border-color:#efd69d!important}
+#appScreen #page-booking .booking-seat-panel .seat.held{background:#eaf2ff!important;color:#315b91!important;border-color:#c4d6f0!important}
+#appScreen #page-booking .booking-seat-panel .seat.blocked{background:#ecefeb!important;color:#68736a!important;border-color:#d5dbd4!important}
+#appScreen #page-booking .booking-seat-panel .legend span{border:1px solid #e3eae0!important;border-radius:9px!important;box-shadow:none!important}
+#appScreen #page-booking .booking-passenger-panel h2,#appScreen #page-booking .booking-passenger-panel h3{color:#174b36!important}
+#appScreen #page-booking .booking-passenger-panel .field label{color:#52685b!important}
+#appScreen #page-booking .booking-passenger-panel .field input,#appScreen #page-booking .booking-passenger-panel .field select,#appScreen #page-booking .booking-passenger-panel .field textarea{background:#fff!important;color:#263b30!important;border:1px solid #dce6dc!important;border-radius:10px!important}
+#appScreen #page-booking .booking-seat-panel .booking-action-choice{background:#f2f7ef!important;border:1px solid #e0eadd!important;border-radius:12px!important}
+#appScreen #page-booking .booking-passenger-panel .card,#appScreen #page-booking .booking-passenger-panel .section{border-color:#e1e9df!important;border-radius:13px!important}
+@media(max-width:900px){#appScreen #page-booking .booking-workspace{grid-template-columns:minmax(0,1fr)!important}#appScreen #page-booking .counter-filter-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
+@media(max-width:650px){#appScreen #page-booking .counter-search-panel{padding:12px!important}#appScreen #page-booking .counter-filter-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}#appScreen #page-booking .counter-control-row{grid-template-columns:1fr!important}#appScreen #page-booking .counter-day-controls{grid-template-columns:repeat(3,minmax(0,1fr))!important}#appScreen #page-booking .booking-seat-panel,#appScreen #page-booking .booking-passenger-panel{padding:12px!important}}
+
+</style>
+
+<style id="busnex-seat-status-colors-and-hover-fix">
+/* High-contrast, fully filled seat states. Available seats are intentionally white. */
+#appScreen #page-booking .booking-seat-panel .seats .seat.available,
+#appScreen #page-booking .booking-seat-panel .seats .seat.available:hover{
+  background:#ffffff!important;background-image:none!important;color:#263b30!important;
+  border:2px solid #9ca3af!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.9)!important;
+}
+#appScreen #page-booking .booking-seat-panel .seats .seat.selected{
+  background:#15803d!important;background-image:none!important;color:#ffffff!important;border:2px solid #14532d!important;
+}
+#appScreen #page-booking .booking-seat-panel .seats .seat.sold,
+#appScreen #page-booking .booking-seat-panel .seats .seat.sold-male{
+  background:#dc2626!important;background-image:none!important;color:#ffffff!important;border:2px solid #991b1b!important;
+}
+#appScreen #page-booking .booking-seat-panel .seats .seat.sold-female{
+  background:#db2777!important;background-image:none!important;color:#ffffff!important;border:2px solid #9d174d!important;
+}
+#appScreen #page-booking .booking-seat-panel .seats .seat.reserved{
+  background:#f59e0b!important;background-image:none!important;color:#422006!important;border:2px solid #b45309!important;
+}
+#appScreen #page-booking .booking-seat-panel .seats .seat.held{
+  background:#2563eb!important;background-image:none!important;color:#ffffff!important;border:2px solid #1e40af!important;
+}
+#appScreen #page-booking .booking-seat-panel .seats .seat.blocked{
+  background:#6b7280!important;background-image:none!important;color:#ffffff!important;border:2px solid #374151!important;
+}
+#appScreen #page-booking .booking-seat-panel .seats .seat.unknown{
+  background:#9ca3af!important;background-image:none!important;color:#ffffff!important;border:2px dashed #4b5563!important;
+}
+#appScreen #page-booking .booking-seat-panel .seats .seat.available:focus-visible{
+  outline:3px solid #86b7a0!important;outline-offset:2px!important;
+}
+</style>
+
+<style id="busnex-restore-original-header-wordmark">
+/* Premium BUSNEX wordmark on the white application header. */
+#appScreen>.topbar .brand{
+  font-family:Inter,"Segoe UI",Arial,sans-serif!important;
+  font-size:25px!important;
+  font-weight:950!important;
+  letter-spacing:1.35px!important;
+  line-height:1!important;
+  color:#14532d!important;
+  width:auto!important;
+  flex:0 0 auto!important;
+  white-space:nowrap!important;
+}
+#appScreen>.topbar .brand:after{content:none!important;display:none!important}
+#appScreen>.topbar .brand span{
+  display:inline!important;
+  color:#b58a3b!important;
+  font-weight:950!important;
+}
+</style>
+
+
+
+<style id="busnex-glassmorphism-green-white">
+/* BUSNEX glassmorphism refresh — visual-only overrides; preserve page structure and behavior. */
+:root{
+  --bg:#f2f8f4;--card:rgba(255,255,255,.76);--text:#18352a;
+  --muted:#65796d;--line:rgba(44,110,75,.15);
+  --green:#16834b;--blue:#16734b;--navy:#123b2b;
+}
+html{scroll-behavior:smooth}
+body{
+  background:
+    radial-gradient(ellipse at 8% 4%,rgba(91,190,132,.16),transparent 34rem),
+    radial-gradient(ellipse at 96% 20%,rgba(124,205,165,.15),transparent 32rem),
+    linear-gradient(145deg,#f7fbf8 0%,#edf6f0 55%,#f8fbf9 100%)!important;
+  color:#18352a;
+}
+#appScreen{background:transparent!important}
+#appScreen>.topbar{
+  background:rgba(255,255,255,.76)!important;
+  color:#17432e!important;
+  border:1px solid rgba(255,255,255,.85)!important;
+  border-bottom:1px solid rgba(35,112,69,.13)!important;
+  box-shadow:0 8px 30px rgba(25,83,51,.08)!important;
+  -webkit-backdrop-filter:blur(18px) saturate(150%);
+  backdrop-filter:blur(18px) saturate(150%);
+}
+#appScreen>.topbar:after{color:rgba(30,91,57,.48)!important}
+#appScreen>.topbar .brand{color:#14532d!important}
+#appScreen>.topbar .brand span{color:#b58a3b!important}
+#appScreen>.topbar .user-chip{
+  color:#24543a!important;background:rgba(35,130,76,.08)!important;
+  border:1px solid rgba(35,130,76,.15)!important;
+}
+#appScreen>.layout>.sidebar{
+  background:rgba(255,255,255,.68)!important;
+  border-right:1px solid rgba(44,110,75,.12)!important;
+  box-shadow:8px 0 28px rgba(28,83,52,.035)!important;
+  -webkit-backdrop-filter:blur(16px) saturate(145%);
+  backdrop-filter:blur(16px) saturate(145%);
+}
+#appScreen .nav-btn{
+  border-radius:13px!important;transition:background .18s ease,border-color .18s ease,transform .18s ease;
+}
+#appScreen .nav-btn.active,#appScreen .nav-btn:hover{
+  background:rgba(33,139,78,.10)!important;color:#17683c!important;
+  border-color:rgba(33,139,78,.12)!important;
+}
+#appScreen .card,#appScreen .section,
+#appScreen .trip-card,#appScreen .notice,
+#appScreen .editing-banner,
+#appScreen [class*="panel"],#appScreen [class*="modal"]{
+  border-color:rgba(48,117,75,.15)!important;
+}
+#appScreen .card,#appScreen .trip-card{
+  background:rgba(255,255,255,.76)!important;
+  border:1px solid rgba(255,255,255,.9)!important;
+  border-radius:18px!important;
+  box-shadow:0 10px 30px rgba(30,83,53,.065),inset 0 1px 0 rgba(255,255,255,.9)!important;
+  -webkit-backdrop-filter:blur(14px) saturate(145%);
+  backdrop-filter:blur(14px) saturate(145%);
+}
+#appScreen input:not([type="checkbox"]):not([type="radio"]),
+#appScreen select,#appScreen textarea{
+  border-color:rgba(54,119,78,.22)!important;
+  background:rgba(255,255,255,.82)!important;
+  border-radius:11px!important;
+}
+#appScreen input:focus,#appScreen select:focus,#appScreen textarea:focus{
+  border-color:#38a169!important;
+  box-shadow:0 0 0 3px rgba(56,161,105,.13)!important;
+}
+#appScreen button{transition:transform .18s ease,box-shadow .18s ease,filter .18s ease}
+#appScreen button.primary{
+  background:linear-gradient(135deg,#167344,#23965a)!important;
+  border:1px solid rgba(20,105,61,.2)!important;
+  box-shadow:0 5px 14px rgba(22,115,68,.16)!important;
+}
+#appScreen button.secondary{
+  background:rgba(232,245,236,.9)!important;color:#23613e!important;
+  border:1px solid rgba(47,132,78,.16)!important;
+}
+#appScreen .table-wrap{
+  border:1px solid rgba(48,117,75,.12);border-radius:13px;overflow:auto;
+  background:rgba(255,255,255,.66);
+}
+#appScreen table th{background:rgba(231,244,235,.82)!important;color:#315c42!important}
+#appScreen table td{background:rgba(255,255,255,.36)}
+#appScreen .login-wrap{
+  background:
+    radial-gradient(circle at 15% 18%,rgba(114,206,151,.26),transparent 26rem),
+    radial-gradient(circle at 85% 85%,rgba(255,255,255,.16),transparent 28rem),
+    linear-gradient(135deg,#0d3525 0%,#17623d 55%,#248653 100%)!important;
+}
+#appScreen .login-card{
+  background:rgba(255,255,255,.84)!important;
+  border:1px solid rgba(255,255,255,.72)!important;
+  box-shadow:0 28px 90px rgba(5,36,19,.25),inset 0 1px 0 rgba(255,255,255,.9)!important;
+  -webkit-backdrop-filter:blur(22px) saturate(155%);
+  backdrop-filter:blur(22px) saturate(155%);
+}
+#appScreen .login-logo{
+  background:linear-gradient(135deg,#14532d,#21834c)!important;
+  border-color:rgba(255,255,255,.25)!important;
+}
+@media(max-width:650px){
+  #appScreen>.layout>.sidebar{
+    background:rgba(255,255,255,.82)!important;
+    -webkit-backdrop-filter:blur(14px);
+    backdrop-filter:blur(14px);
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  #appScreen button{transition:none!important}
+}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  #appScreen .card,#appScreen .trip-card,#appScreen>.topbar,#appScreen>.layout>.sidebar{background:#fff!important}
+}
+
+</style>
+
+
+
+
+
+
+
+
+<style id="busnex-header-final-cascade-v2">
+/* Final header layout: this block intentionally comes after legacy theme overrides. */
+#appScreen>.topbar{
+  display:grid!important;
+  grid-template-columns:max-content minmax(260px,min(36vw,460px)) minmax(0,1fr)!important;
+  align-items:center!important;
+  gap:clamp(12px,2vw,26px)!important;
+  height:auto!important;min-height:76px!important;
+  padding:10px clamp(14px,2.5vw,34px)!important;
+  background:rgba(255,255,255,.88)!important;
+  color:#14532d!important;
+  border:0!important;border-bottom:1px solid rgba(21,128,61,.14)!important;
+  box-shadow:0 8px 28px rgba(20,83,45,.10)!important;
+  -webkit-backdrop-filter:blur(18px) saturate(155%)!important;
+  backdrop-filter:blur(18px) saturate(155%)!important;
+}
+#appScreen>.topbar:after{display:none!important;content:none!important}
+#appScreen>.topbar .topbar-left{
+  display:flex!important;align-items:center!important;gap:14px!important;
+  min-width:0!important;flex:initial!important;
+}
+#appScreen>.topbar .topbar-company{display:none!important}
+/* Restore the BUSNEX two-tone wordmark; never synthesize a second text logo. */
+#appScreen>.topbar .brand{
+  display:inline-flex!important;align-items:center!important;
+  width:auto!important;height:auto!important;flex:0 0 auto!important;
+  white-space:nowrap!important;visibility:visible!important;opacity:1!important;
+  font-family:Inter,"Segoe UI",Arial,sans-serif!important;
+  font-size:25px!important;font-weight:950!important;letter-spacing:1.35px!important;
+  line-height:1!important;color:#176b46!important;text-shadow:none!important;
+}
+#appScreen>.topbar .brand:after{content:none!important;display:none!important}
+#appScreen>.topbar .brand span{display:inline!important;color:#b58a3b!important;font-weight:950!important}
+#appScreen>.topbar .topbar-search{
+  display:flex!important;grid-column:auto!important;order:initial!important;
+  width:100%!important;max-width:none!important;min-width:0!important;
+  height:46px!important;align-items:center!important;
+  padding:5px 7px 5px 15px!important;
+  border:1px solid rgba(21,128,61,.22)!important;border-radius:18px!important;
+  background:rgba(255,255,255,.78)!important;
+  box-shadow:inset 0 1px 3px rgba(15,60,35,.04),0 3px 12px rgba(20,83,45,.05)!important;
+  -webkit-backdrop-filter:blur(12px)!important;backdrop-filter:blur(12px)!important;
+}
+#appScreen>.topbar .topbar-search input{
+  display:block!important;width:100%!important;min-width:0!important;height:34px!important;
+  padding:4px 8px!important;border:0!important;outline:0!important;box-shadow:none!important;
+  background:transparent!important;color:#163b25!important;font-size:14px!important;
+}
+#appScreen>.topbar .topbar-search input::placeholder{color:#718477!important}
+#appScreen>.topbar .topbar-search button{
+  display:grid!important;place-items:center!important;flex:0 0 36px!important;
+  width:36px!important;height:36px!important;padding:0!important;
+  border:0!important;border-radius:13px!important;
+  background:linear-gradient(135deg,#15803d,#22a45a)!important;color:#fff!important;
+}
+#appScreen>.topbar .top-actions{
+  display:flex!important;align-items:center!important;justify-content:flex-end!important;
+  gap:10px!important;min-width:0!important;flex-wrap:nowrap!important;
+}
+#appScreen>.topbar .topbar-profile{color:#14532d!important}
+#appScreen>.topbar .topbar-profile small{color:#647c6c!important}
+#appScreen>.topbar .top-actions .secondary,
+#appScreen>.topbar #myAccountButton,
+#appScreen>.topbar #logoutButton{
+  border:1px solid rgba(21,128,61,.18)!important;
+  background:rgba(255,255,255,.82)!important;color:#14532d!important;border-radius:12px!important;
+}
+@media(max-width:1100px){
+ #appScreen>.topbar{
+   grid-template-columns:max-content minmax(210px,min(38vw,420px)) minmax(0,1fr)!important;
+   gap:10px!important;padding:9px 14px!important;
+ }
+ #appScreen>.topbar .topbar-search{display:flex!important}
+ #appScreen>.topbar .topbar-profile b{max-width:120px!important}
+}
+@media(max-width:700px){
+ #appScreen>.topbar{
+   grid-template-columns:minmax(0,1fr) auto!important;
+   grid-template-rows:auto auto!important;
+   min-height:0!important;height:auto!important;padding:9px 12px!important;
+   gap:8px 10px!important;
+ }
+ #appScreen>.topbar .topbar-left{grid-column:1!important;grid-row:1!important;gap:10px!important}
+ #appScreen>.topbar .topbar-search{
+   grid-column:1/-1!important;grid-row:2!important;order:initial!important;
+   width:100%!important;height:42px!important;border-radius:14px!important;
+ }
+ #appScreen>.topbar .topbar-search input{height:30px!important;font-size:13px!important}
+ #appScreen>.topbar .topbar-search button{width:32px!important;height:32px!important;flex-basis:32px!important}
+ #appScreen>.topbar .top-actions{
+   grid-column:2!important;grid-row:1!important;gap:5px!important;
+ }
+ #appScreen>.topbar .topbar-profile b,
+ #appScreen>.topbar .topbar-profile small{display:none!important}
+ #appScreen>.topbar .profile-avatar{width:32px!important;height:32px!important}
+ #appScreen>.topbar #logoutButton{font-size:10px!important;padding:7px 8px!important}
+}
+</style>
+
+</body>
+</html>
