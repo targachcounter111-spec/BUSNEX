@@ -2987,10 +2987,17 @@ async function loadDashboardStats() {
 let maintenanceWatchTimer = null;
 
 function showCompanyOffScreen() {
-  showMaintenanceScreen("এই কোম্পানিটি বর্তমানে বন্ধ রয়েছে। অনুগ্রহ করে কোম্পানির কর্তৃপক্ষের সঙ্গে যোগাযোগ করুন।");
+  // A deliberate sign-out after the company is disabled must not be mistaken for a cross-tab account switch.
+  busnexCompanyOffMode = true;
+  unlockBusnexTabAfterAccountCheck();
+  showMaintenanceScreen("এই কোম্পানিটি বর্তমানে বন্ধ রয়েছে। অনুগ্রহ করে কোম্পানির কর্তৃপক্ষের সঙ্গে যোগাযোগ করুন।", "company-off");
   document.title="BUSNEX | Company Off";
 }
-function showMaintenanceScreen(message) {
+function showMaintenanceScreen(message, noticeType = "maintenance") {
+  const heading = $("maintenanceScreen")?.querySelector("h1");
+  const icon = $("maintenanceScreen")?.querySelector("div");
+  if (heading) heading.textContent = noticeType === "company-off" ? "কোম্পানি সাময়িকভাবে বন্ধ" : "সাময়িক রক্ষণাবেক্ষণ চলছে";
+  if (icon) icon.textContent = noticeType === "company-off" ? "🏢" : "⚙";
   $("sessionRestoreScreen").classList.add("hidden");
   $("loginScreen").classList.add("hidden");
   $("appScreen").classList.add("hidden");
@@ -3060,8 +3067,10 @@ async function toggleMaintenanceMode() {
 
 /* BUSNEX cross-tab account guard: prevent stale tabs from acting as another login. */
 let busnexAccountGuardLocked = false;
+let busnexCompanyOffMode = false;
 
 function lockBusnexTabForAccountChange(message = "এই Browser-এর অন্য একটি Tab-এ ভিন্ন Account Login হয়েছে।") {
+  if (busnexCompanyOffMode) return;
   busnexAccountGuardLocked = true;
   const app = $("appScreen");
   if (app) {
@@ -3106,6 +3115,7 @@ function syncBusnexTabAccountGuard(session, eventName = "") {
 }
 
 async function showDashboard(profile) {
+  busnexCompanyOffMode = false;
   // Confirm the actual Supabase identity before rendering any account-specific dashboard.
   try {
     const {data:guardData,error:guardError} = await supabase.auth.getUser();
