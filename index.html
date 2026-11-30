@@ -8789,7 +8789,7 @@ async function appendBookingSeatPicker(trip,card,confirmPastDate,readOnly = fals
               seatButton.classList.remove("selected","available");
               seatButton.classList.add("sold");
               seatButton.textContent = p.seatNumber;
-              seatButton.title = "বিক্রিত Ticket-এর বিস্তারিত দেখতে ক্লিক করুন";
+              seatButton.title = "";
               seatButton.setAttribute("role","button");
               seatButton.setAttribute("tabindex","0");
               if (!seatButton.dataset.ticketDetailsBound) {
@@ -9054,7 +9054,7 @@ async function appendBookingSeatPicker(trip,card,confirmPastDate,readOnly = fals
         }
       }
       div.title = state === "sold"
-        ? "বিক্রিত Ticket-এর বিস্তারিত দেখতে ক্লিক করুন"
+        ? ""
         : isAvailable
           ? ""
           : activeTemporaryHold
