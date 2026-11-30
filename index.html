@@ -1914,9 +1914,9 @@ html,body{background:var(--bnx-paper)!important;color:#1d3325!important}
 
 <div id="maintenanceScreen" class="hidden" style="position:fixed;inset:0;z-index:99999;min-height:100vh;background:linear-gradient(145deg,#f0fdf4,#ffffff 55%,#dcfce7);display:flex;align-items:center;justify-content:center;padding:24px;box-sizing:border-box">
   <div style="width:min(560px,100%);background:#fff;border:1px solid #dce9df;border-radius:24px;padding:clamp(28px,5vw,48px);box-shadow:0 24px 70px rgba(20,83,45,.12);text-align:center">
-    <div style="width:76px;height:76px;border-radius:24px;background:#dcfce7;color:#166534;display:grid;place-items:center;font-size:36px;margin:0 auto 22px">⚙</div>
+    <div id="maintenanceNoticeIcon" style="width:76px;height:76px;border-radius:24px;background:#dcfce7;color:#166534;display:grid;place-items:center;font-size:36px;margin:0 auto 22px">⚙</div>
     <div style="font-size:13px;font-weight:800;letter-spacing:2px;color:#15803d">BUSNEX SYSTEM NOTICE</div>
-    <h1 style="font-size:clamp(25px,5vw,34px);color:#14532d;margin:12px 0">সাময়িক রক্ষণাবেক্ষণ চলছে</h1>
+    <h1 id="maintenanceNoticeHeading" style="font-size:clamp(25px,5vw,34px);color:#14532d;margin:12px 0">সাময়িক রক্ষণাবেক্ষণ চলছে</h1>
     <p id="maintenanceNoticeMessage" style="font-size:16px;line-height:1.8;color:#526457;margin:0 auto 26px;white-space:pre-wrap">BUSNEX বর্তমানে রক্ষণাবেক্ষণের কাজে সাময়িকভাবে বন্ধ রয়েছে। অনুগ্রহ করে কিছুক্ষণ পর আবার চেষ্টা করুন।</p>
     <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
       <button id="maintenanceRetryButton" class="primary" type="button">আবার চেষ্টা করুন</button>
@@ -2994,8 +2994,8 @@ function showCompanyOffScreen() {
   document.title="BUSNEX | Company Off";
 }
 function showMaintenanceScreen(message, noticeType = "maintenance") {
-  const heading = $("maintenanceScreen")?.querySelector("h1");
-  const icon = $("maintenanceScreen")?.querySelector("div");
+  const heading = $("maintenanceNoticeHeading");
+  const icon = $("maintenanceNoticeIcon");
   if (heading) heading.textContent = noticeType === "company-off" ? "কোম্পানি সাময়িকভাবে বন্ধ" : "সাময়িক রক্ষণাবেক্ষণ চলছে";
   if (icon) icon.textContent = noticeType === "company-off" ? "🏢" : "⚙";
   $("sessionRestoreScreen").classList.add("hidden");
@@ -3004,7 +3004,7 @@ function showMaintenanceScreen(message, noticeType = "maintenance") {
   $("maintenanceNoticeMessage").textContent = message ||
     "BUSNEX বর্তমানে রক্ষণাবেক্ষণের কাজে সাময়িকভাবে বন্ধ রয়েছে। অনুগ্রহ করে কিছুক্ষণ পর আবার চেষ্টা করুন।";
   $("maintenanceScreen").classList.remove("hidden");
-  document.title = "BUSNEX | Maintenance";
+  document.title = noticeType === "company-off" ? "BUSNEX | Company Off" : "BUSNEX | Maintenance";
 }
 
 async function loadMaintenanceAdminPanel() {
@@ -3765,6 +3765,7 @@ window.addEventListener("storage", event => {
 });
 
 function showLogin() {
+  $("maintenanceScreen").classList.add("hidden");
   unlockBusnexTabAfterAccountCheck();
   stopBusnexIdleLogoutTimer();
   $("appScreen").classList.add("hidden");
