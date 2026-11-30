@@ -6124,7 +6124,7 @@ async function loadReservationsPage() {
       $("reservationList").innerHTML='<table><thead><tr><th>Trip / Counter</th><th>Reserved By (Operator)</th><th>Seat & Passenger</th><th>Type</th><th>Status</th><th>Expiry</th><th>Action</th></tr></thead><tbody>'+
         rows.map(row=>{
           const operator=reservationOperatorById.get(row.reserved_by);
-          const operatorInfo=escapeHtml(operator?.full_name||"তফ্য পাওয়া যায়নি")+"<br><small>Operator/Agent ID: "+escapeHtml(operator?.login_id||"তথ্য পাওয়া যায়নি")+"</small><br><small>Mobile: "+escapeHtml(operator?.mobile_number||"নম্বর পাওয়া যায়নি")+"</small>";
+          const operatorInfo=escapeHtml(operator?.full_name||"তথ্য পাওয়া যায়নি")+"<br><small>Operator/Agent ID: "+escapeHtml(operator?.login_id||"তথ্য পাওয়া যায়নি")+"</small><br><small>Mobile: "+escapeHtml(operator?.mobile_number||"নম্বর পাওয়া যায়নি")+"</small>";
           const seats=(row.ticket_reservation_seats||[]).map(x=>escapeHtml(x.seat_number)+" · "+escapeHtml(x.passenger_name)).join("<br>");
           const expiry=row.expires_at?formatDhakaDateTime(row.expires_at):"কোনো Expiry নেই";
           const expiryMs=row.expires_at?Date.parse(row.expires_at):0;
