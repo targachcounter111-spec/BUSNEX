@@ -3959,22 +3959,22 @@ $("loginForm").addEventListener("submit",async event => {
 
     let profile = data.profile || null;
 
+    // Retry profile lookup briefly when authentication completes before profile visibility.
     if (!profile) {
-      const {data:userData} = await supabase.auth.getUser();
-
+      const {data:userData,error:userError} = await supabase.auth.getUser();
+      if (userError) throw userError;
       if (userData?.user) {
-        const {data:profileData,error:profileError} = await supabase
-          .from("profiles")
-          .select("id,login_id,full_name,role,company_id,counter_id,default_boarding_point,region,schedule_regions,is_active,mobile_number")
-          .eq("id",userData.user.id)
-          .maybeSingle();
-
-        if (profileError) throw profileError;
-        profile = profileData;
+        const profileSelect = "id,login_id,full_name,role,company_id,counter_id,default_boarding_point,region,schedule_regions,is_active,mobile_number";
+        for (let attempt = 0; attempt < 3 && !profile; attempt++) {
+          const {data:profileData,error:profileError} = await supabase.from("profiles").select(profileSelect).eq("id",userData.user.id).maybeSingle();
+          if (profileError) throw profileError;
+          profile = profileData || null;
+          if (!profile && attempt < 2) await new Promise(resolve => setTimeout(resolve,700*(attempt+1)));
+        }
       }
     }
-
-    if (!profile) throw new Error("Profile পাওয়া যায়নি।");
+    if (!profile) throw new Error("Login Profile পাওয়া যায়নি। Auth session তৈরি হয়েছে, কিন্তু Profile রেকর্ড পাওয়া যায়নি।");
+    if (profile.is_active === false) throw new Error("এই Login ID বর্তমানে বন্ধ রয়েছে।");
 
     // Explicitly offer the successfully authenticated login to supported browser
     // password managers (notably Chrome on Android). Never let this affect login.
