@@ -2134,7 +2134,7 @@ html,body{background:var(--bnx-paper)!important;color:#1d3325!important}
           </div>
           <details class="counter-extra-filters"><summary>Additional Filters <span>Coach Number · Registration Number · Sort Order</span></summary><div class="counter-extra-grid"><div class="field"><label for="bookingCoach">Coach Number</label><input id="bookingCoach" placeholder="Enter coach no"></div><div class="field"><label for="bookingReg">Registration Number</label><input id="bookingReg" placeholder="Enter reg no."></div><div class="field"><label for="bookingOrder">Order Type</label><select id="bookingOrder"><option value="asc">Ascending</option><option value="desc">Descending</option></select></div><div class="counter-legacy-bus-filters"><label><input id="bookingAcFilter" type="checkbox"> AC</label><label><input id="bookingNonAcFilter" type="checkbox"> Non AC</label></div></div></details>
           <div class="counter-control-row"><div class="counter-day-controls">
-            <button type="button" class="counter-day-button" data-day-offset="-2">« &nbsp; 2 Days Ago</button><button type="button" class="counter-day-button" data-day-offset="-1">⇄ &nbsp; Prev Day</button><button type="button" class="counter-day-button active" data-day-offset="0">▦ &nbsp; Today's Trip</button><button type="button" class="counter-day-button" data-day-offset="1">» &nbsp; Next Day</button><small id="bookingDateCaption">Showing active trips</small>
+            <button type="button" class="counter-day-button" data-day-offset="-1">⇄ &nbsp; Previous</button><button type="button" class="counter-day-button active" data-day-offset="0">▦ &nbsp; Today's Trip</button><button type="button" class="counter-day-button" data-day-offset="1">» &nbsp; Next Day</button><small id="bookingDateCaption">Showing active trips</small>
           </div><div class="counter-route-shortcuts"><span>▣ &nbsp; All Routes</span><i></i><span>☆ &nbsp; Popular Routes</span></div><div class="counter-order-caption">BUSNEX · LIVE SCHEDULE</div></div>
         </div>
         <div class="counter-results-heading"><div><h2>Active Trips</h2><p id="bookingResultsMeta">সক্রিয় Trip লোড হচ্ছে…</p></div></div>
@@ -9486,14 +9486,23 @@ function syncBookingDayButtons() {
   const today = Date.UTC(todayParts[0],todayParts[1]-1,todayParts[2]);
   const offset = Math.round((selectedDate-today)/86400000);
   document.querySelectorAll("[data-day-offset]").forEach(item => {
-    item.classList.toggle("active",Number(item.dataset.dayOffset)===offset && offset>=-2 && offset<=1);
-    item.setAttribute("aria-pressed",String(Number(item.dataset.dayOffset)===offset && offset>=-2 && offset<=1));
+    const dayOffset = Number(item.dataset.dayOffset);
+    const isActive = dayOffset === offset && offset>=-2 && offset<=1;
+    item.classList.toggle("active",isActive);
+    item.setAttribute("aria-pressed",String(isActive));
+    if (dayOffset === -1) item.disabled = offset <= -2;
   });
 }
 document.querySelectorAll("[data-day-offset]").forEach(button=>button.addEventListener("click",()=>{
   const offset = Number(button.dataset.dayOffset);
   const current = $("journeyDate").value || dhakaDateISO();
-  $("journeyDate").value = offset === 0 ? dhakaDateISO() : shiftDhakaDateISO(current,offset);
+  if (offset === -1) {
+    const earliestAllowedDate = shiftDhakaDateISO(dhakaDateISO(),-2);
+    if (current <= earliestAllowedDate) return;
+    $("journeyDate").value = shiftDhakaDateISO(current,-1);
+  } else {
+    $("journeyDate").value = offset === 0 ? dhakaDateISO() : shiftDhakaDateISO(current,offset);
+  }
   syncBookingDayButtons();
   loadBookingStopsForSelectedDate();
 }));
