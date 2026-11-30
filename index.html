@@ -2903,6 +2903,7 @@ async function loadCompanyBillReminderForUser() {
 }
 
 async function loadDashboardStats() {
+  const profile = currentProfile;
   const message = $("dashboardMessage");
   const fields = ["dashboardTrips","dashboardTickets","dashboardSeats","dashboardCounters"];
   fields.forEach(id => { $(id).textContent = "…"; });
@@ -2910,6 +2911,7 @@ async function loadDashboardStats() {
   message.className = "message section";
 
   try {
+    if (!profile) throw new Error("Login Profile পাওয়া যায়নি। Refresh করে আবার চেষ্টা করুন।");
     const dateText = new Intl.DateTimeFormat("en-CA",{
       timeZone:"Asia/Dhaka",year:"numeric",month:"2-digit",day:"2-digit"
     }).format(new Date());
@@ -2924,9 +2926,9 @@ async function loadDashboardStats() {
       .gte("departure_time",startISO)
       .lt("departure_time",endISO);
 
-    if (currentProfile.role !== "super_admin") {
-      if (!currentProfile.company_id) throw new Error("আপনার Company Assignment পাওয়া যায়নি।");
-      tripQuery = tripQuery.eq("company_id",currentProfile.company_id);
+    if (profile.role !== "super_admin") {
+      if (!profile.company_id) throw new Error("আপনার Company Assignment পাওয়া যায়নি।");
+      tripQuery = tripQuery.eq("company_id",profile.company_id);
     } else if (activeCompanyId) {
       tripQuery = tripQuery.eq("company_id",activeCompanyId);
     }
@@ -2944,8 +2946,8 @@ async function loadDashboardStats() {
         .eq("status","sold")
         .gte("created_at",startISO)
         .lt("created_at",endISO);
-      if (currentProfile.role === "counter_operator") {
-        ticketQuery = ticketQuery.eq("counter_id",currentProfile.counter_id);
+      if (profile.role === "counter_operator") {
+        ticketQuery = ticketQuery.eq("counter_id",profile.counter_id);
       }
       const {count,error} = await ticketQuery;
       if (error) throw error;
@@ -2962,8 +2964,8 @@ async function loadDashboardStats() {
 
     let counterQuery = supabase.from("counters")
       .select("id",{count:"exact",head:true});
-    if (currentProfile.role !== "super_admin") {
-      counterQuery = counterQuery.eq("company_id",currentProfile.company_id);
+    if (profile.role !== "super_admin") {
+      counterQuery = counterQuery.eq("company_id",profile.company_id);
     } else if (activeCompanyId) {
       counterQuery = counterQuery.eq("company_id",activeCompanyId);
     }
