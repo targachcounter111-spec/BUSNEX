@@ -6106,7 +6106,7 @@ async function loadReservationsPage() {
     if(expiryError) console.warn("RESERVATION EXPIRY CLEANUP:",expiryError.message);
     let reservationListQuery = supabase
       .from("ticket_reservations")
-      .select("id,trip_id,counter_id,reserved_by,reservation_type,status,expires_at,confirmed_at,created_at,updated_at,trips!inner(company_id,departure_time,coach_number,routes(starting_point,ending_point)),counters(name),ticket_reservation_seats(seat_number,passenger_name,passenger_phone)")
+      .select("id,trip_id,counter_id,reserved_by,reservation_type,status,expires_at,confirmed_at,created_at,updated_at,trips!inner(company_id,departure_time,coach_number,routes(starting_point,ending_point)),counters(id,name),ticket_reservation_seats(seat_number,passenger_name,passenger_phone)")
       .order("created_at",{ascending:false}).limit(300);
     if (currentProfile?.role === "super_admin" && activeCompanyId) reservationListQuery = reservationListQuery.eq("trips.company_id",activeCompanyId);
     const {data,error} = await reservationListQuery;
@@ -6114,7 +6114,7 @@ async function loadReservationsPage() {
     const rows=data||[];
     const reservationOperatorIds=[...new Set(rows.map(row=>row.reserved_by).filter(Boolean))];
     const {data:reservationOperatorProfiles,error:reservationOperatorProfilesError}=reservationOperatorIds.length
-      ? await supabase.from("profiles").select("id,full_name,mobile_number").in("id",reservationOperatorIds)
+      ? await supabase.from("profiles").select("id,full_name,login_id,mobile_number").in("id",reservationOperatorIds)
       : {data:[],error:null};
     if(reservationOperatorProfilesError) console.warn("Reservation list operator details unavailable:",reservationOperatorProfilesError);
     const reservationOperatorById=new Map((reservationOperatorProfiles||[]).map(profile=>[profile.id,profile]));
@@ -6124,7 +6124,7 @@ async function loadReservationsPage() {
       $("reservationList").innerHTML='<table><thead><tr><th>Trip / Counter</th><th>Reserved By (Operator)</th><th>Seat & Passenger</th><th>Type</th><th>Status</th><th>Expiry</th><th>Action</th></tr></thead><tbody>'+
         rows.map(row=>{
           const operator=reservationOperatorById.get(row.reserved_by);
-          const operatorInfo=escapeHtml(operator?.full_name||"তথ্য পাওয়া যায়নি")+"<br><small>"+escapeHtml(operator?.mobile_number||"নম্বর পাওয়া যায়নি")+"</small>";
+          const operatorInfo=escapeHtml(operator?.full_name||"তফ্য পাওয়া যায়নি")+"<br><small>Operator/Agent ID: "+escapeHtml(operator?.login_id||"তথ্য পাওয়া যায়নি")+"</small><br><small>Mobile: "+escapeHtml(operator?.mobile_number||"নম্বর পাওয়া যায়নি")+"</small>";
           const seats=(row.ticket_reservation_seats||[]).map(x=>escapeHtml(x.seat_number)+" · "+escapeHtml(x.passenger_name)).join("<br>");
           const expiry=row.expires_at?formatDhakaDateTime(row.expires_at):"কোনো Expiry নেই";
           const expiryMs=row.expires_at?Date.parse(row.expires_at):0;
@@ -6132,7 +6132,7 @@ async function loadReservationsPage() {
           const reservationStatus=row.status==="active"&&row.confirmed_at?"confirmed":row.status;
           const canConfirm=row.status==="active"&&!row.confirmed_at&&currentProfile?.role!=="nb_sub_manager";
           const canCancel=["active","confirmed"].includes(reservationStatus);
-          return '<tr><td>'+escapeHtml(row.trips?.routes?.starting_point||"—")+' → '+escapeHtml(row.trips?.routes?.ending_point||"—")+'<br><small>Counter: '+escapeHtml(row.counters?.name||"—")+'</small></td><td>'+operatorInfo+'</td><td>'+seats+'</td><td>'+escapeHtml(row.reservation_type)+'</td><td>'+escapeHtml(reservationStatus)+'</td><td>'+escapeHtml(expiry)+remainingText+'</td><td>'+(canConfirm?'<button type="button" class="secondary reservation-confirm" data-id="'+escapeHtml(row.id)+'">Confirm</button> ':'')+(canCancel?'<button type="button" class="danger reservation-cancel" data-id="'+escapeHtml(row.id)+'">Cancel</button>':'—')+'</td></tr>';
+          return '<tr><td>'+escapeHtml(row.trips?.routes?.starting_point||"—")+' → '+escapeHtml(row.trips?.routes?.ending_point||"—")+'<br><small>Counter: '+escapeHtml(row.counters?.name||"—")+'</small><br><small>Counter ID: '+escapeHtml(row.counters?.id||row.counter_id||"—")+'</small></td><td>'+operatorInfo+'</td><td>'+seats+'</td><td>'+escapeHtml(row.reservation_type)+'</td><td>'+escapeHtml(reservationStatus)+'</td><td>'+escapeHtml(expiry)+remainingText+'</td><td>'+(canConfirm?'<button type="button" class="secondary reservation-confirm" data-id="'+escapeHtml(row.id)+'">Confirm</button> ':'')+(canCancel?'<button type="button" class="danger reservation-cancel" data-id="'+escapeHtml(row.id)+'">Cancel</button>':'—')+'</td></tr>';
         }).join("")+'</tbody></table>';
       const updateReservationCountdowns=()=>{
         $("reservationList").querySelectorAll(".reservation-list-countdown").forEach(node=>{
@@ -7802,7 +7802,7 @@ async function appendBookingSeatPicker(trip,card,confirmPastDate,readOnly = fals
       const reservationOperatorIds=[...new Set(validReservations.map(r=>r.reserved_by).filter(Boolean))];
       const reservationCounterIds=[...new Set(validReservations.map(r=>r.counter_id).filter(Boolean))];
       const [reservationProfilesResult,reservationCountersResult]=await Promise.all([
-        reservationOperatorIds.length ? supabase.from("profiles").select("id,full_name,mobile_number").in("id",reservationOperatorIds) : Promise.resolve({data:[],error:null}),
+        reservationOperatorIds.length ? supabase.from("profiles").select("id,full_name,login_id,mobile_number").in("id",reservationOperatorIds) : Promise.resolve({data:[],error:null}),
         reservationCounterIds.length ? supabase.from("counters").select("id,name").in("id",reservationCounterIds) : Promise.resolve({data:[],error:null})
       ]);
       if(reservationProfilesResult.error) console.warn("Reservation operator details unavailable:",reservationProfilesResult.error);
@@ -7811,7 +7811,9 @@ async function appendBookingSeatPicker(trip,card,confirmPastDate,readOnly = fals
       const reservationCounterById=new Map((reservationCountersResult.data||[]).map(counter=>[counter.id,counter]));
       validReservations.forEach(item=>reservationInfoById.set(item.id,{
         counterName:reservationCounterById.get(item.counter_id)?.name||"তথ্য পাওয়া যায়নি",
+        counterId:item.counter_id||"তথ্য পাওয়া যায়নি",
         operatorName:reservationProfileById.get(item.reserved_by)?.full_name||"তথ্য পাওয়া যায়নি",
+        operatorLoginId:reservationProfileById.get(item.reserved_by)?.login_id||"তথ্য পাওয়া যায়নি",
         operatorMobile:reservationProfileById.get(item.reserved_by)?.mobile_number||"নম্বর পাওয়া যায়নি"
       }));
       if(validIds.length){
@@ -7861,8 +7863,8 @@ async function appendBookingSeatPicker(trip,card,confirmPastDate,readOnly = fals
         reservationSeats=seatRows||[];
         const [{data:tripRow},{data:counterRow},{data:operatorRow}]=await Promise.all([
           supabase.from("trips").select("departure_time,coach_number,route_id").eq("id",row.trip_id).maybeSingle(),
-          row.counter_id ? supabase.from("counters").select("name").eq("id",row.counter_id).maybeSingle() : Promise.resolve({data:null}),
-          row.reserved_by ? supabase.from("profiles").select("full_name,mobile_number").eq("id",row.reserved_by).maybeSingle() : Promise.resolve({data:null})
+          row.counter_id ? supabase.from("counters").select("id,name").eq("id",row.counter_id).maybeSingle() : Promise.resolve({data:null}),
+          row.reserved_by ? supabase.from("profiles").select("full_name,login_id,mobile_number").eq("id",row.reserved_by).maybeSingle() : Promise.resolve({data:null})
         ]);
         row.trips=tripRow||null;
         row.counters=counterRow||null;
@@ -7885,7 +7887,9 @@ async function appendBookingSeatPicker(trip,card,confirmPastDate,readOnly = fals
         addLine("Route",(row.trips?.routes?.starting_point||"—")+" → "+(row.trips?.routes?.ending_point||"—"));
         addLine("Coach",row.trips?.coach_number||"—");
         addLine("Counter Name",row.counters?.name||"—");
+        addLine("Counter ID",row.counters?.id||row.counter_id||"—");
         addLine("Operator Name",row.operator?.full_name||"তথ্য পাওয়া যায়নি");
+        addLine("Operator / Agent ID",row.operator?.login_id||"তথ্য পাওয়া যায়নি");
         addLine("Operator Number",row.operator?.mobile_number||"নম্বর পাওয়া যায়নি");
         addLine("Seat(s)",seats.map(x=>x.seat_number).join(", "));
         addLine("Passenger",seats.map(x=>x.passenger_name).filter(Boolean).join(", "));
@@ -9020,7 +9024,7 @@ async function appendBookingSeatPicker(trip,card,confirmPastDate,readOnly = fals
             const expiry = record.hold_until ? formatDhakaTime(record.hold_until,{second:"2-digit"}) : "সময় পাওয়া যায়নি";
             statusTip.textContent = "Seat " + seat.seat_number + " · " + statusText + " · Counter: " + counterName + " · Operator: " + holderName + " · Hold শেষ: " + expiry;
           } else if (isReservation && reservationInfo) {
-            statusTip.textContent = "Seat " + seat.seat_number + " · " + statusText + " · Counter: " + reservationInfo.counterName + " · Operator: " + reservationInfo.operatorName + " · Mobile: " + reservationInfo.operatorMobile;
+            statusTip.textContent = "Seat " + seat.seat_number + " · " + statusText + " · Counter: " + reservationInfo.counterName + " · Counter ID: " + reservationInfo.counterId + " · Operator: " + reservationInfo.operatorName + " · Operator/Agent ID: " + reservationInfo.operatorLoginId + " · Mobile: " + reservationInfo.operatorMobile;
           } else {
             statusTip.textContent = "Seat " + seat.seat_number + " · " + statusText;
           }
