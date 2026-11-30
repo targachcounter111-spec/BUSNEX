@@ -9020,9 +9020,12 @@ async function appendBookingSeatPicker(trip,card,confirmPastDate,readOnly = fals
             const holder = heldProfileById.get(record.held_by);
             const heldCounter = heldCounterById.get(record.held_counter_id);
             const holderName = holder?.full_name || holder?.login_id || record.held_by || "তথ্য নেই";
+            const holderLogin = holder?.login_id || "তথ্য নেই";
+            const holderId = holder?.id || record.held_by || "তথ্য নেই";
             const counterName = heldCounter?.name || record.held_counter_id || "তথ্য নেই";
+            const counterId = heldCounter?.id || record.held_counter_id || "তথ্য নেই";
             const expiry = record.hold_until ? formatDhakaTime(record.hold_until,{second:"2-digit"}) : "সময় পাওয়া যায়নি";
-            statusTip.textContent = "Seat " + seat.seat_number + " · " + statusText + " · Counter: " + counterName + " · Operator: " + holderName + " · Hold শেষ: " + expiry;
+            statusTip.textContent = "Seat " + seat.seat_number + " · " + statusText + " · Counter: " + counterName + " · Counter ID: " + counterId + " · Held By: " + holderName + " · Operator/Manager/Admin ID: " + holderLogin + " · User ID: " + holderId + " · Hold শেষ: " + expiry;
           } else if (isReservation && reservationInfo) {
             statusTip.textContent = "Seat " + seat.seat_number + " · " + statusText + " · Counter: " + reservationInfo.counterName + " · Counter ID: " + reservationInfo.counterId + " · Operator: " + reservationInfo.operatorName + " · Operator/Agent ID: " + reservationInfo.operatorLoginId + " · Mobile: " + reservationInfo.operatorMobile;
           } else {
