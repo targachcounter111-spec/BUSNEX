@@ -3058,7 +3058,67 @@ async function toggleMaintenanceMode() {
   }
 }
 
+/* BUSNEX cross-tab account guard: prevent stale tabs from acting as another login. */
+let busnexAccountGuardLocked = false;
+
+function lockBusnexTabForAccountChange(message = "এই Browser-এর অন্য একটি Tab-এ ভিন্ন Account Login হয়েছে।") {
+  busnexAccountGuardLocked = true;
+  const app = $("appScreen");
+  if (app) {
+    app.inert = true;
+    app.setAttribute("aria-hidden", "true");
+  }
+  let overlay = document.getElementById("busnexAccountChangedOverlay");
+  if (!overlay) {
+    overlay = document.createElement("div");
+    overlay.id = "busnexAccountChangedOverlay";
+    overlay.style.cssText = "position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;padding:20px;background:rgba(10,35,24,.72);backdrop-filter:blur(8px);";
+    overlay.innerHTML = '<section style="width:min(440px,100%);padding:28px;border-radius:20px;background:#fff;border:1px solid #dce9df;box-shadow:0 24px 80px rgba(0,0,0,.25);text-align:center;font-family:Arial,sans-serif;color:#18352a"><div style="font-size:34px;margin-bottom:10px">🔒</div><h2 style="margin:0 0 10px;color:#14532d;font-size:21px">Account পরিবর্তন হয়েছে</h2><p id="busnexAccountChangedMessage" style="font-size:14px;line-height:1.7;color:#52665a;margin:0 0 18px"></p><p style="font-size:12px;line-height:1.6;color:#758278;margin:0 0 20px">নিরাপত্তার জন্য এই পুরোনো Tab-এ Seat Hold, Ticket Sale বা অন্য কোনো কাজ বন্ধ রাখা হয়েছে। বর্তমান Account দেখতে পেজটি Reload করুন।</p><button id="busnexAccountChangedReload" type="button" style="background:#16834b;color:#fff;border:0;border-radius:11px;padding:12px 20px;font-weight:700;cursor:pointer">Reload করে বর্তমান Account খুলুন</button></section>';
+    document.body.appendChild(overlay);
+    overlay.querySelector("#busnexAccountChangedReload").addEventListener("click", () => window.location.reload());
+  }
+  const messageNode = document.getElementById("busnexAccountChangedMessage");
+  if (messageNode) messageNode.textContent = message;
+}
+
+function unlockBusnexTabAfterAccountCheck() {
+  busnexAccountGuardLocked = false;
+  const app = $("appScreen");
+  if (app) {
+    app.inert = false;
+    app.removeAttribute("aria-hidden");
+  }
+  const overlay = document.getElementById("busnexAccountChangedOverlay");
+  if (overlay) overlay.remove();
+}
+
+function syncBusnexTabAccountGuard(session, eventName = "") {
+  if (!currentProfile?.id) return;
+  if (!session?.user?.id) {
+    lockBusnexTabForAccountChange("অন্য Tab-এ Account Logout বা পরিবর্তন হয়েছে। নিরাপদে কাজ চালাতে Reload করুন।");
+    return;
+  }
+  if (String(session.user.id) !== String(currentProfile.id)) {
+    lockBusnexTabForAccountChange("এই Tab-এ " + (currentProfile.login_id || "আগের Account") + " খোলা ছিল, কিন্তু অন্য Tab-এ ভিন্ন Account Login হয়েছে।");
+    return;
+  }
+  if (busnexAccountGuardLocked) unlockBusnexTabAfterAccountCheck();
+}
+
 async function showDashboard(profile) {
+  // Confirm the actual Supabase identity before rendering any account-specific dashboard.
+  try {
+    const {data:guardData,error:guardError} = await supabase.auth.getUser();
+    if (guardError || !guardData?.user || String(guardData.user.id) !== String(profile?.id)) {
+      lockBusnexTabForAccountChange("Login Account এবং বর্তমান Authentication Session মিলছে না। নিরাপত্তার জন্য কাজ বন্ধ রাখা হয়েছে।");
+      return;
+    }
+    unlockBusnexTabAfterAccountCheck();
+  } catch (guardError) {
+    console.error("BUSNEX account identity check:", guardError);
+    lockBusnexTabForAccountChange("Account যাচাই করা যায়নি। নিরাপত্তার জন্য Reload করে আবার Login করুন।");
+    return;
+  }
   // A fresh successful login/session restore must trigger the reminder again.
   billReminderShownForSession = false;
   if (billReminderTimer) {
@@ -3694,6 +3754,7 @@ window.addEventListener("storage", event => {
 });
 
 function showLogin() {
+  unlockBusnexTabAfterAccountCheck();
   stopBusnexIdleLogoutTimer();
   $("appScreen").classList.add("hidden");
   $("sessionRestoreScreen").classList.add("hidden");
@@ -3746,7 +3807,14 @@ if (isPasswordSetupLink) {
 }
 
 supabase.auth.onAuthStateChange((event, session) => {
-  if (event === "SIGNED_OUT") stopBusnexIdleLogoutTimer();
+  if (event === "SIGNED_OUT") {
+    stopBusnexIdleLogoutTimer();
+    if (currentProfile?.id) {
+      lockBusnexTabForAccountChange("অন্য Tab-এ Account Logout হয়েছে। এই Tab-এ আর কোনো কাজ করা যাবে না।");
+    }
+  } else {
+    syncBusnexTabAccountGuard(session, event);
+  }
   if (isPasswordSetupLink && session && ["SIGNED_IN", "INITIAL_SESSION", "PASSWORD_RECOVERY"].includes(event)) {
     showPasswordSetup("নতুন Password লিখে সংরক্ষণ করুন।");
   }
