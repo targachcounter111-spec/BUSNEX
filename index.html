@@ -3603,6 +3603,7 @@ $("returnGlobalButton").addEventListener("click",() => {
 });
 
 const BUSNEX_IDLE_LOGOUT_MS = 3 * 60 * 60 * 1000;
+const BUSNEX_IDLE_ACTIVITY_KEY = "busnex_last_activity_at";
 let busnexIdleLogoutTimer = null;
 let busnexIdleLogoutActive = false;
 let busnexIdleLogoutInProgress = false;
@@ -3611,54 +3612,82 @@ const busnexIdleChannel = typeof BroadcastChannel !== "undefined"
   ? new BroadcastChannel("busnex-idle-session")
   : null;
 
+function getBusnexLastActivityAt() {
+  try {
+    const value = Number(localStorage.getItem(BUSNEX_IDLE_ACTIVITY_KEY));
+    return Number.isFinite(value) && value > 0 ? value : 0;
+  } catch (_) { return 0; }
+}
+
+function setBusnexLastActivityAt(value = Date.now()) {
+  try { localStorage.setItem(BUSNEX_IDLE_ACTIVITY_KEY, String(value)); } catch (_) {}
+}
+
 function stopBusnexIdleLogoutTimer() {
   busnexIdleLogoutActive = false;
   if (busnexIdleLogoutTimer) clearTimeout(busnexIdleLogoutTimer);
   busnexIdleLogoutTimer = null;
 }
 
+async function performBusnexIdleLogout() {
+  if (busnexIdleLogoutInProgress) return;
+  busnexIdleLogoutInProgress = true;
+  stopBusnexIdleLogoutTimer();
+  try { await supabase.auth.signOut(); }
+  catch (error) { console.error("BUSNEX idle logout:", error); }
+  billReminderShownForSession = false;
+  if (billReminderTimer) { clearTimeout(billReminderTimer); billReminderTimer = null; }
+  const billOverlay = document.getElementById("busnexBillReminderOverlay");
+  if (billOverlay) billOverlay.hidden = true;
+  if (maintenanceWatchTimer) clearInterval(maintenanceWatchTimer);
+  maintenanceWatchTimer = null;
+  $("maintenanceScreen").classList.add("hidden");
+  showLogin();
+  showMessage("নিরাপত্তার জন্য একটানা ৩ ঘণ্টা কোনো কাজ না করায় আপনাকে Logout করা হয়েছে। আবার ID ও Password দিয়ে Login করুন।", "ok");
+  busnexIdleLogoutInProgress = false;
+}
+
 function resetBusnexIdleLogoutTimer(broadcast = true) {
   if (!busnexIdleLogoutActive || busnexIdleLogoutInProgress || !currentProfile) return;
+  const now = Date.now();
+  setBusnexLastActivityAt(now);
   if (busnexIdleLogoutTimer) clearTimeout(busnexIdleLogoutTimer);
-  busnexIdleLogoutTimer = setTimeout(async () => {
-    if (!busnexIdleLogoutActive || !currentProfile || busnexIdleLogoutInProgress) return;
-    busnexIdleLogoutInProgress = true;
-    stopBusnexIdleLogoutTimer();
-    try {
-      await supabase.auth.signOut();
-    } catch (error) {
-      console.error("BUSNEX idle logout:", error);
-    }
-    billReminderShownForSession = false;
-    if (billReminderTimer) { clearTimeout(billReminderTimer); billReminderTimer = null; }
-    const billOverlay = document.getElementById("busnexBillReminderOverlay");
-    if (billOverlay) billOverlay.hidden = true;
-    if (maintenanceWatchTimer) clearInterval(maintenanceWatchTimer);
-    maintenanceWatchTimer = null;
-    $("maintenanceScreen").classList.add("hidden");
-    showLogin();
-    showMessage("নিরাপত্তার জন্য একটানা ৩ ঘণ্টা কোনো কাজ না করায় আপনাকে Logout করা হয়েছে। আবার ID ও Password দিয়ে Login করুন।", "ok");
-    busnexIdleLogoutInProgress = false;
-  }, BUSNEX_IDLE_LOGOUT_MS);
+  busnexIdleLogoutTimer = setTimeout(performBusnexIdleLogout, BUSNEX_IDLE_LOGOUT_MS);
 
-  if (broadcast && busnexIdleChannel && Date.now() - busnexIdleLastBroadcastAt >= 5000) {
-    busnexIdleLastBroadcastAt = Date.now();
-    busnexIdleChannel.postMessage({ type: "activity" });
+  if (broadcast && busnexIdleChannel && now - busnexIdleLastBroadcastAt >= 5000) {
+    busnexIdleLastBroadcastAt = now;
+    busnexIdleChannel.postMessage({ type: "activity", at: now });
   }
 }
 
 function startBusnexIdleLogoutTimer() {
   stopBusnexIdleLogoutTimer();
   busnexIdleLogoutInProgress = false;
+  const lastActivity = getBusnexLastActivityAt();
+  if (lastActivity && Date.now() - lastActivity >= BUSNEX_IDLE_LOGOUT_MS) {
+    performBusnexIdleLogout();
+    return;
+  }
   busnexIdleLogoutActive = true;
+  if (!lastActivity) setBusnexLastActivityAt(Date.now());
   resetBusnexIdleLogoutTimer(false);
 }
 
 if (busnexIdleChannel) {
   busnexIdleChannel.addEventListener("message", event => {
-    if (event.data?.type === "activity") resetBusnexIdleLogoutTimer(false);
+    if (event.data?.type === "activity") {
+      const activityAt = Number(event.data.at) || Date.now();
+      setBusnexLastActivityAt(activityAt);
+      resetBusnexIdleLogoutTimer(false);
+    }
   });
 }
+
+window.addEventListener("storage", event => {
+  if (event.key === BUSNEX_IDLE_ACTIVITY_KEY && busnexIdleLogoutActive) {
+    resetBusnexIdleLogoutTimer(false);
+  }
+});
 
 ["pointerdown", "keydown", "mousemove", "touchstart", "scroll", "wheel", "input", "change"].forEach(eventName => {
   window.addEventListener(eventName, () => resetBusnexIdleLogoutTimer(), { passive: true, capture: true });
