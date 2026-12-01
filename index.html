@@ -7064,7 +7064,6 @@ async function loadSeatInventory(tripId) {
       div.textContent = seat.seat_number;
       if(currentProfile?.role==="nb_sub_manager" && ["available","blocked"].includes(state)){
         div.style.cursor="pointer";
-        div.title=state==="available"?"ক্লিক করলে Seat Block হবে":"ক্লিক করলে Seat খুলে যাবে";
         div.addEventListener("click",async()=>{
           if(!confirm("Seat "+seat.seat_number+(state==="available"?" Block":" Unblock")+" করবেন?"))return;
           div.style.pointerEvents="none";
@@ -7076,20 +7075,9 @@ async function loadSeatInventory(tripId) {
         });
       }
       if (state === "held") {
-        const expiry = record?.hold_until
-          ? formatDhakaTime(record.hold_until,{second:"2-digit"})
-          : "সময় পাওয়া যায়নি";
-        div.title = "সাময়িক Hold | Counter ID: " +
-          (record?.held_counter_id || "তথ্য নেই") +
-          " | User ID: " + (record?.held_by || "তথ্য নেই") +
-          " | Hold শেষ: " + expiry;
         div.style.background = "#ede9fe";
         div.style.color = "#5b21b6";
         div.style.borderColor = "#8b5cf6";
-      } else {
-        div.title = state === "unknown"
-          ? "এই Trip-এর জন্য Seat Status পাওয়া যায়নি"
-          : "Seat Status: " + state;
       }
       const hasFrontR1 = layout.some(item => String(item.seat_number)==="R-1");
       div.style.gridRow = String(seat.seat_number)==="R-1"
