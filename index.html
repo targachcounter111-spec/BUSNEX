@@ -1645,7 +1645,19 @@ html,body{background:var(--bnx-paper)!important;color:#1d3325!important}
 #appScreen #page-booking .company-brand-strip:not(.hidden){display:flex!important;position:relative!important;overflow:hidden!important;align-items:center!important;min-height:142px!important;gap:20px!important;margin:0 0 26px!important;padding:22px 30px!important;border:1px solid #d8eee0!important;border-radius:23px!important;background:linear-gradient(105deg,#fff 0%,#fff 58%,#effaf1 100%)!important;box-shadow:0 10px 24px rgba(27,88,52,.09)!important}
 #appScreen #page-booking .company-logo-mark{width:96px!important;height:96px!important;flex:0 0 96px!important;display:grid!important;place-items:center!important;border-radius:20px!important;background:linear-gradient(145deg,#1b8a50,#12613d)!important;color:#fff!important;font-size:42px!important;box-shadow:0 8px 17px rgba(21,112,62,.2)!important}
 #appScreen #page-booking .company-brand-copy{display:flex!important;flex-direction:column!important;gap:5px!important;z-index:2}#appScreen #page-booking .company-brand-strip strong{font-size:23px!important;font-weight:900!important;color:#15583a!important}
-#appScreen #page-booking .company-brand-strip small,#appScreen #page-booking .company-id-line{font-size:14px!important;color:#42566e!important}#appScreen #page-booking .company-brand-role{display:none!important}
+#appScreen #page-booking .company-brand-strip small,#appScreen #page-booking .company-id-line{font-size:14px!important;color:#42566e!important}#appScreen #page-booking .company-brand-role{
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;
+ position:absolute!important;right:clamp(16px,3vw,34px)!important;top:50%!important;transform:translateY(-50%)!important;
+ z-index:4!important;max-width:34%!important;min-width:0!important;padding:11px 18px!important;
+ border:1px solid rgba(22,107,70,.18)!important;border-radius:999px!important;
+ background:rgba(22,107,70,.09)!important;color:#176b46!important;
+ font-size:13px!important;font-weight:850!important;letter-spacing:.02em!important;
+ white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;
+ box-shadow:0 4px 14px rgba(22,107,70,.06)!important;
+}
+@media(max-width:680px){
+ #appScreen #page-booking .company-brand-role{right:12px!important;max-width:37%!important;padding:8px 11px!important;font-size:11px!important}
+}
 #appScreen #page-booking .company-banner-art{position:absolute!important;right:2%;bottom:-5px;width:39%;height:100%;z-index:1;pointer-events:none}#appScreen #page-booking .company-banner-art svg{width:100%;height:100%;opacity:.95}
 #appScreen #page-booking .counter-reference-heading{display:none!important}
 #appScreen #page-booking .counter-search-panel{overflow:hidden!important;padding:0!important;border:1px solid #dcebe1!important;border-radius:22px!important;background:#fff!important;box-shadow:0 12px 27px rgba(23,78,49,.09)!important}
@@ -3520,6 +3532,30 @@ async function loadCompanyBranding() {
     renderCompanyLogo(data?.logo_path, name);
     $("counterCompanyBrandMeta").textContent = currentProfile?.role === "super_admin" ? "Super Admin • Company Workspace" : roleText(currentProfile.role);
     $("counterCompanyBrandId").textContent = currentProfile?.role === "super_admin" ? "Global Management Access" : (currentProfile.role === "counter_operator" ? "Counter ID: " : "Manager ID: ") + (currentProfile.login_id || "—");
+
+    // Show the exact counter assigned to this operator; RLS permits an operator
+    // to read only their own counter row. Other roles display their role name.
+    let roleBadgeText = roleText(currentProfile?.role);
+    if (currentProfile?.role === "counter_operator" && currentProfile.counter_id) {
+      try {
+        const {data:counterData,error:counterError} = await supabase
+          .from("counters")
+          .select("name")
+          .eq("id",currentProfile.counter_id)
+          .eq("company_id",companyId)
+          .maybeSingle();
+        if (counterError) throw counterError;
+        if (counterData?.name) roleBadgeText = counterData.name;
+      } catch(counterNameError) {
+        console.warn("Counter name unavailable:",counterNameError);
+      }
+    }
+    const roleBadge = $("counterRoleTag");
+    if (roleBadge) {
+      roleBadge.textContent = roleBadgeText;
+      roleBadge.title = roleBadgeText;
+      roleBadge.setAttribute("aria-label",roleBadgeText);
+    }
     $("counterCompanyBrand").classList.remove("hidden");
     $("removeCompanyLogoButton").classList.toggle("hidden", !data?.logo_path);
     $("companyLogoMessage").textContent = data?.logo_path ? "বর্তমান কোম্পানি Logo সেট করা আছে। নতুন ছবি দিলে সেটি পরিবর্তন হবে।" : "এখনো আলাদা Logo দেওয়া হয়নি।";
