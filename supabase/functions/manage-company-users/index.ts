@@ -325,8 +325,26 @@ Deno.serve(async (req: Request) => {
         .eq("stop_name", defaultBoardingPoint);
       if (region !== "ALL") boardingQuery = boardingQuery.eq("routes.region", region);
       const { data: boardingRows, error: boardingError } = await boardingQuery.limit(1);
-      if (boardingError || !boardingRows?.length) {
-        return json(400, { success: false, message: "নির্বাচিত Boarding Point এই Company ও Region-এর বৈধ Boarding Stop নয়।" }, origin);
+      if (boardingError) {
+        return json(500, { success: false, message: "Boarding Point যাচাই করা যায়নি।", stage: "boarding_point_validation" }, origin);
+      }
+
+      // A previously saved company custom point is also a valid reusable
+      // default; validate it against this company and the selected schedule regions.
+      if (!boardingRows?.length) {
+        const { data: savedCustomRows, error: savedCustomError } = await admin
+          .from("company_boarding_points")
+          .select("point_name")
+          .eq("company_id", companyId)
+          .eq("point_name", defaultBoardingPoint)
+          .in("region", scheduleRegions)
+          .limit(1);
+        if (savedCustomError) {
+          return json(500, { success: false, message: "Saved Custom Boarding Point যাচাই করা যায়নি।", stage: "custom_boarding_point_validation" }, origin);
+        }
+        if (!savedCustomRows?.length) {
+          return json(400, { success: false, message: "নির্বাচিত Boarding Point এই Company ও Region-এর বৈধ Point নয়।" }, origin);
+        }
       }
     }
 
