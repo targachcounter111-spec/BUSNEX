@@ -8196,6 +8196,7 @@ async function appendBookingSeatPicker(trip,card,confirmPastDate,readOnly = fals
         };
         let selectedBoardingTime = "—";
         let reportingTime = "—";
+        let selectedDroppingTime = "—";
         if (ticket.boarding_stop_id) {
           const boardingTimeResult = await supabase.from("trip_stops").select("scheduled_time,stop_name").eq("id",ticket.boarding_stop_id).eq("trip_id",trip.id).maybeSingle();
           if (boardingTimeResult.error) console.warn("Ticket boarding time lookup:",boardingTimeResult.error.message);
@@ -8205,6 +8206,13 @@ async function appendBookingSeatPicker(trip,card,confirmPastDate,readOnly = fals
             const [hh,mm] = rawTime.split(":").map(Number);
             const total = (hh*60+mm-20+1440)%1440;
             reportingTime = formatClock12(String(Math.floor(total/60)).padStart(2,"0")+":"+String(total%60).padStart(2,"0"));
+          }
+        }
+        if (ticket.dropping_stop_id) {
+          const droppingTimeResult = await supabase.from("trip_stops").select("scheduled_time,stop_name").eq("id",ticket.dropping_stop_id).eq("trip_id",trip.id).maybeSingle();
+          if (droppingTimeResult.error) console.warn("Ticket dropping time lookup:",droppingTimeResult.error.message);
+          else if (droppingTimeResult.data?.scheduled_time) {
+            selectedDroppingTime = formatClock12(String(droppingTimeResult.data.scheduled_time).slice(0,5));
           }
         }
         const created = ticket.created_at ? formatDhakaDateTime(ticket.created_at) : "—";
@@ -8224,8 +8232,8 @@ async function appendBookingSeatPicker(trip,card,confirmPastDate,readOnly = fals
               <div><b>Date :</b> ${safe(journey)}</div><div><b>Time :</b> ${safe(journey)}</div>
               <div><b>Seat Fare :</b> BDT. ${safe(ticket.ticket_price)}</div><div><b>Discount :</b> BDT. ${safe(Number(ticket.discount_amount || 0).toFixed(2))}</div><div><b>Paid Fare :</b> BDT. ${safe(Number(ticket.paid_price ?? ticket.ticket_price ?? 0).toFixed(2))}</div><div><b>Group Original Fare :</b> BDT. ${safe(groupFare.toFixed(2))}</div><div><b>Group Discount :</b> BDT. ${safe(groupDiscount.toFixed(2))}</div><div><b>Group Paid Fare :</b> BDT. ${safe(groupPaid.toFixed(2))}</div><div><b>Total Fare :</b> BDT. ${safe(groupFare.toFixed(2))}</div>
               <div><b>PNR :</b> ${safe(String(ticket.id).slice(0,13).toUpperCase())}</div><div><b>From :</b> ${safe(stopName(ticket.boarding_stop_id))}</div>
-              <div><b>To :</b> ${safe(stopName(ticket.dropping_stop_id))}</div><div><b>Boarding :</b> ${safe(stopName(ticket.boarding_stop_id))}</div>
-              <div><b>Dropping :</b> ${safe(stopName(ticket.dropping_stop_id))}</div><div><b>Issued On :</b> ${safe(created)}</div><div><b>Issued By :</b> ${safe(sellerText)}</div>
+              <div><b>To :</b> ${safe(stopName(ticket.dropping_stop_id))}</div><div><b>Boarding :</b> ${safe(stopName(ticket.boarding_stop_id))} — ${safe(selectedBoardingTime)}</div>
+              <div><b>Dropping :</b> ${safe(stopName(ticket.dropping_stop_id))} — ${safe(selectedDroppingTime)}</div><div><b>Issued On :</b> ${safe(created)}</div><div><b>Issued By :</b> ${safe(sellerText)}</div>
             </section>
             <section class="bpt-copy bpt-copy-center">
               <div class="bpt-copy-label">PASSENGER COPY</div>
@@ -8233,9 +8241,9 @@ async function appendBookingSeatPicker(trip,card,confirmPastDate,readOnly = fals
               <div><b>Mobile :</b> ${safe(ticket.passenger_phone)}</div><div><b>Coach :</b> [${safe(coach)}]</div>
               <div><b>Journey Date :</b> ${safe(journey)}　 <b>Departure :</b> ◷ ${safe(journey)}</div>
               <div class="bpt-priority-route"><b>Seat :</b> [${safe(seatLabel)}]　 <b>From :</b> ${safe(stopName(ticket.boarding_stop_id))}　 <b>To :</b> ${safe(stopName(ticket.dropping_stop_id))}</div>
-              <div><b>Boarding Time :</b> ◷ ${safe(selectedBoardingTime)}　 <b>Reporting Time :</b> ◷ ${safe(reportingTime)}</div><div><b>Seat Fare :</b> BDT. ${safe(ticket.ticket_price)}　 <b>Discount :</b> BDT. ${safe(Number(ticket.discount_amount || 0).toFixed(2))}</div><div><b>Paid Fare :</b> BDT. ${safe(Number(ticket.paid_price ?? ticket.ticket_price ?? 0).toFixed(2))}</div>
+              <div><b>Boarding Time :</b> ◷ ${safe(selectedBoardingTime)}　 <b>Reporting Time :</b> ◷ ${safe(reportingTime)}　 <b>Dropping Time :</b> ◷ ${safe(selectedDroppingTime)}</div><div><b>Seat Fare :</b> BDT. ${safe(ticket.ticket_price)}　 <b>Discount :</b> BDT. ${safe(Number(ticket.discount_amount || 0).toFixed(2))}</div><div><b>Paid Fare :</b> BDT. ${safe(Number(ticket.paid_price ?? ticket.ticket_price ?? 0).toFixed(2))}</div>
               <div><b>Total Paid (All Seats) :</b> BDT. ${safe(groupPaid.toFixed(2))}</div>
-              <div><b>Boarding :</b> ${safe(stopName(ticket.boarding_stop_id))}　 <b>Dropping :</b> ${safe(stopName(ticket.dropping_stop_id))}</div>
+              <div><b>Boarding :</b> ${safe(stopName(ticket.boarding_stop_id))} — ◷ ${safe(selectedBoardingTime)}　 <b>Dropping :</b> ${safe(stopName(ticket.dropping_stop_id))} — ◷ ${safe(selectedDroppingTime)}</div>
               <div class="bpt-copy-bottom">Issued On : ${safe(created)}　　Issued By : ${safe(sellerText)}</div>
               <div class="bpt-copy-note">BUSNEX · আপনার যাত্রা শুভ হোক</div>
               <div class="bpt-ticket-footer">${safe(ticketFooterText)}</div>
@@ -8247,8 +8255,8 @@ async function appendBookingSeatPicker(trip,card,confirmPastDate,readOnly = fals
               <div><b>Date :</b> ${safe(journey)}</div><div><b>Time :</b> ${safe(journey)}</div>
               <div><b>Seat Fare :</b> BDT. ${safe(ticket.ticket_price)}</div><div><b>Discount :</b> BDT. ${safe(Number(ticket.discount_amount || 0).toFixed(2))}</div><div><b>Paid Fare :</b> BDT. ${safe(Number(ticket.paid_price ?? ticket.ticket_price ?? 0).toFixed(2))}</div><div><b>Group Original Fare :</b> BDT. ${safe(groupFare.toFixed(2))}</div><div><b>Group Discount :</b> BDT. ${safe(groupDiscount.toFixed(2))}</div><div><b>Group Paid Fare :</b> BDT. ${safe(groupPaid.toFixed(2))}</div><div><b>Total Fare :</b> BDT. ${safe(groupFare.toFixed(2))}</div>
               <div><b>PNR :</b> ${safe(String(ticket.id).slice(0,13).toUpperCase())}</div><div><b>From :</b> ${safe(stopName(ticket.boarding_stop_id))}</div>
-              <div><b>To :</b> ${safe(stopName(ticket.dropping_stop_id))}</div><div><b>Boarding :</b> ${safe(stopName(ticket.boarding_stop_id))}</div>
-              <div><b>Dropping :</b> ${safe(stopName(ticket.dropping_stop_id))}</div><div><b>Issued On :</b> ${safe(created)}</div><div><b>Issued By :</b> ${safe(sellerText)}</div>
+              <div><b>To :</b> ${safe(stopName(ticket.dropping_stop_id))}</div><div><b>Boarding :</b> ${safe(stopName(ticket.boarding_stop_id))} — ${safe(selectedBoardingTime)}</div>
+              <div><b>Dropping :</b> ${safe(stopName(ticket.dropping_stop_id))} — ${safe(selectedDroppingTime)}</div><div><b>Issued On :</b> ${safe(created)}</div><div><b>Issued By :</b> ${safe(sellerText)}</div>
             </section>
           </div>
           <section class="bpt-mobile-layout" aria-label="Mobile ticket details">
@@ -8264,8 +8272,8 @@ async function appendBookingSeatPicker(trip,card,confirmPastDate,readOnly = fals
             <div class="bpt-mobile-row"><span class="bpt-mobile-label">PNR</span><span class="bpt-mobile-value">${safe(String(ticket.id).slice(0,13).toUpperCase())}</span></div>
             <div class="bpt-mobile-row"><span class="bpt-mobile-label">From</span><span class="bpt-mobile-value">${safe(stopName(ticket.boarding_stop_id))}</span></div>
             <div class="bpt-mobile-row"><span class="bpt-mobile-label">To</span><span class="bpt-mobile-value">${safe(stopName(ticket.dropping_stop_id))}</span></div>
-            <div class="bpt-mobile-row"><span class="bpt-mobile-label">Boarding Point</span><span class="bpt-mobile-value">${safe(stopName(ticket.boarding_stop_id))}</span></div>
-            <div class="bpt-mobile-row"><span class="bpt-mobile-label">Dropping Point</span><span class="bpt-mobile-value">${safe(stopName(ticket.dropping_stop_id))}</span></div>
+            <div class="bpt-mobile-row"><span class="bpt-mobile-label">Boarding Point &amp; Time</span><span class="bpt-mobile-value">${safe(stopName(ticket.boarding_stop_id))} — ${safe(selectedBoardingTime)}</span></div>
+            <div class="bpt-mobile-row"><span class="bpt-mobile-label">Dropping Point &amp; Time</span><span class="bpt-mobile-value">${safe(stopName(ticket.dropping_stop_id))} — ${safe(selectedDroppingTime)}</span></div>
             <div class="bpt-mobile-row"><span class="bpt-mobile-label">Issued On</span><span class="bpt-mobile-value">${safe(created)}</span></div>
             <div class="bpt-mobile-row"><span class="bpt-mobile-label">Issued By</span><span class="bpt-mobile-value">${safe(sellerText)}</span></div>
             <div class="bpt-mobile-row"><span class="bpt-mobile-label">Serial Number</span><span class="bpt-mobile-value">${safe(String(ticket.id))}</span></div>
