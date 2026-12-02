@@ -10266,4 +10266,52 @@ body{
 #appScreen .booking-seat-panel .seats .seat.sold.sold-female {
  background:#db2777!important;background-color:#db2777!important;background-image:none!important;color:#fff!important;border:2px solid #9d174d!important;
 }
+
+
+/* BUSNEX Notice Board — pinned paper notice styling */
+#noticeManagerList,#noticeAdminList,#companyNoticeBannerArea{display:grid;gap:18px;padding:10px 3px 16px}
+.bnx-company-notice{
+  --notice-paper:#fffdf4;--notice-edge:#d9cfb6;--notice-ink:#34443b;--notice-pin:#bd8951;
+  position:relative;isolation:isolate;overflow:visible;
+  margin:9px 3px 7px;padding:29px 20px 17px;
+  border:1px solid var(--notice-edge);border-left:1px solid var(--notice-edge);
+  border-radius:4px 4px 12px 12px;
+  color:var(--notice-ink);
+  background:
+    repeating-linear-gradient(180deg,transparent 0,transparent 31px,rgba(118,145,128,.075) 32px,transparent 33px),
+    linear-gradient(135deg,#fffef9 0%,var(--notice-paper) 58%,#f8f1df 100%);
+  box-shadow:0 3px 5px rgba(48,54,42,.08),0 12px 24px rgba(48,54,42,.10),inset 0 1px 0 #fff;
+  transform:rotate(-.25deg);
+}
+.bnx-company-notice:nth-child(even){transform:rotate(.22deg)}
+.bnx-company-notice:before{
+  content:"";position:absolute;z-index:2;top:-10px;left:50%;width:17px;height:17px;
+  transform:translateX(-50%);border-radius:50%;
+  background:radial-gradient(circle at 34% 28%,#fff4d7 0 8%,#d7aa70 20%,var(--notice-pin) 58%,#81552f 100%);
+  border:1px solid rgba(103,72,39,.48);
+  box-shadow:0 2px 3px rgba(45,36,23,.24),0 5px 5px -3px rgba(45,36,23,.35);
+}
+.bnx-company-notice:after{
+  content:"";position:absolute;z-index:-1;left:7px;right:7px;bottom:-5px;height:10px;
+  background:#d9d0bc;border-radius:0 0 5px 5px;filter:blur(4px);opacity:.55;
+}
+.bnx-company-notice.important{
+  --notice-paper:#fff9e9;--notice-edge:#e7d4a9;--notice-pin:#c58b39;
+}
+.bnx-company-notice.urgent{
+  --notice-paper:#fff3ef;--notice-edge:#e7c1b8;--notice-pin:#b94c43;
+}
+.bnx-company-notice-head{position:relative;z-index:1;align-items:flex-start;margin:0 0 10px;padding-bottom:9px;border-bottom:1px dashed rgba(111,123,102,.25)}
+.bnx-company-notice h3{color:#25463b;font-size:15px;line-height:1.5;font-weight:850}
+.bnx-company-notice p{position:relative;z-index:1;color:#405148;font-size:13px;line-height:1.8;white-space:pre-wrap}
+.bnx-company-notice small{position:relative;z-index:1;display:block;margin-top:12px;padding-top:8px;border-top:1px solid rgba(111,123,102,.13);color:#7a8377;font-size:10px}
+.bnx-notice-tag{border:1px solid rgba(95,119,92,.16);background:#edf3e8;color:#426348;letter-spacing:.04em}
+.bnx-company-notice.important .bnx-notice-tag{background:#fbefcf;color:#875b1d;border-color:#ead8ad}
+.bnx-company-notice.urgent .bnx-notice-tag{background:#fbe5df;color:#9b4037;border-color:#edc8c0}
+.bnx-notice-actions{position:relative;z-index:1}
+@media(max-width:650px){
+  #noticeManagerList,#noticeAdminList,#companyNoticeBannerArea{gap:15px;padding-inline:1px}
+  .bnx-company-notice{padding:27px 15px 15px;margin-inline:2px}
+}
+
 </style>
