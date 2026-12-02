@@ -1535,21 +1535,21 @@ html,body{background:var(--bnx-paper)!important;color:#1d3325!important}
 #appScreen .layout{background:linear-gradient(180deg,#f1f8f2 0%,#f7faf7 100%)!important}
 #appScreen .main{padding:20px clamp(16px,2vw,32px) 34px!important}
 #appScreen #page-booking{max-width:none!important}
-#appScreen #page-booking .company-brand-strip{
+#appScreen .company-brand-strip{
   display:flex!important;align-items:center!important;gap:15px!important;
   min-height:76px!important;padding:14px 20px!important;margin:0 0 14px!important;
   background:linear-gradient(105deg,#fff 0%,#fbfefb 66%,#edf8ef 100%)!important;
   border:1px solid #dcebe0!important;border-radius:18px!important;
   box-shadow:0 7px 22px rgba(31,87,51,.06)!important
 }
-#appScreen #page-booking .company-logo-mark{
+#appScreen .company-logo-mark{
   width:48px!important;height:48px!important;display:grid!important;place-items:center!important;
   border-radius:14px!important;background:linear-gradient(145deg,#1c8b52,#12633d)!important;
   color:#fff!important;font-size:21px!important;font-weight:900!important;
   box-shadow:0 5px 12px rgba(21,112,62,.18)!important
 }
-#appScreen #page-booking .company-brand-strip strong{color:#193d2c!important;font-size:14px!important;font-weight:900!important}
-#appScreen #page-booking .company-brand-strip small,#appScreen #page-booking .company-id-line{color:#718276!important}
+#appScreen .company-brand-strip strong{color:#193d2c!important;font-size:14px!important;font-weight:900!important}
+#appScreen .company-brand-strip small,#appScreen .company-id-line{color:#718276!important}
 #appScreen #page-booking .counter-reference-heading{
   display:flex!important;align-items:center!important;justify-content:space-between!important;
   padding:0 2px 12px!important;margin:0 0 15px!important;border-bottom:2px solid #dce9df!important
@@ -1620,7 +1620,7 @@ html,body{background:var(--bnx-paper)!important;color:#1d3325!important}
  #appScreen>.topbar .top-actions{gap:5px!important}
  #appScreen>.topbar #myAccountButton,#appScreen>.topbar #returnGlobalButton{display:none!important}
  #appScreen .main{padding:12px 9px 24px!important}
- #appScreen #page-booking .company-brand-strip{padding:12px!important}
+ #appScreen .company-brand-strip{padding:12px!important}
  #appScreen #page-booking .counter-search-panel{padding:14px 11px!important}
  #appScreen #page-booking .counter-search-panel:before{margin:-14px -11px 14px;padding:0 13px}
  #appScreen #page-booking .counter-filter-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
@@ -1642,10 +1642,10 @@ html,body{background:var(--bnx-paper)!important;color:#1d3325!important}
 #appScreen>.topbar .topbar-profile b{color:#174d34!important;font-size:14px!important}#appScreen>.topbar .topbar-profile small{color:#27824c!important;font-size:12px!important}#appScreen>.topbar .profile-avatar{width:42px!important;height:42px!important;background:#176b46!important;color:#fff!important;border:0!important}
 #appScreen>.topbar #logoutButton{border:1px solid #82c995!important;border-radius:28px!important;color:#187345!important;background:#fff!important;padding:11px 22px!important}
 #appScreen .layout{background:linear-gradient(180deg,#effbf4 0%,#f5fbf8 100%)!important}#appScreen .main{padding:18px clamp(14px,1.8vw,28px) 34px!important}
-#appScreen #page-booking .company-brand-strip:not(.hidden){display:flex!important;position:relative!important;overflow:hidden!important;align-items:center!important;min-height:142px!important;gap:20px!important;margin:0 0 26px!important;padding:22px 30px!important;border:1px solid #d8eee0!important;border-radius:23px!important;background:linear-gradient(105deg,#fff 0%,#fff 58%,#effaf1 100%)!important;box-shadow:0 10px 24px rgba(27,88,52,.09)!important}
-#appScreen #page-booking .company-logo-mark{width:96px!important;height:96px!important;flex:0 0 96px!important;display:grid!important;place-items:center!important;border-radius:20px!important;background:linear-gradient(145deg,#1b8a50,#12613d)!important;color:#fff!important;font-size:42px!important;box-shadow:0 8px 17px rgba(21,112,62,.2)!important}
-#appScreen #page-booking .company-brand-copy{display:flex!important;flex-direction:column!important;gap:5px!important;z-index:2}#appScreen #page-booking .company-brand-strip strong{font-size:23px!important;font-weight:900!important;color:#15583a!important}
-#appScreen #page-booking .company-brand-strip small,#appScreen #page-booking .company-id-line{font-size:14px!important;color:#42566e!important}#appScreen #page-booking .company-brand-role{
+#appScreen .company-brand-strip:not(.hidden){display:flex!important;position:relative!important;overflow:hidden!important;align-items:center!important;min-height:142px!important;gap:20px!important;margin:0 0 26px!important;padding:22px 30px!important;border:1px solid #d8eee0!important;border-radius:23px!important;background:linear-gradient(105deg,#fff 0%,#fff 58%,#effaf1 100%)!important;box-shadow:0 10px 24px rgba(27,88,52,.09)!important}
+#appScreen .company-logo-mark{width:96px!important;height:96px!important;flex:0 0 96px!important;display:grid!important;place-items:center!important;border-radius:20px!important;background:linear-gradient(145deg,#1b8a50,#12613d)!important;color:#fff!important;font-size:42px!important;box-shadow:0 8px 17px rgba(21,112,62,.2)!important}
+#appScreen .company-brand-copy{display:flex!important;flex-direction:column!important;gap:5px!important;z-index:2}#appScreen .company-brand-strip strong{font-size:23px!important;font-weight:900!important;color:#15583a!important}
+#appScreen .company-brand-strip small,#appScreen .company-id-line{font-size:14px!important;color:#42566e!important}#appScreen .company-brand-role{
  display:inline-flex!important;align-items:center!important;justify-content:center!important;
  position:absolute!important;right:clamp(16px,3vw,34px)!important;top:50%!important;transform:translateY(-50%)!important;
  z-index:4!important;max-width:34%!important;min-width:0!important;padding:11px 18px!important;
@@ -1656,9 +1656,9 @@ html,body{background:var(--bnx-paper)!important;color:#1d3325!important}
  box-shadow:0 4px 14px rgba(22,107,70,.06)!important;
 }
 @media(max-width:680px){
- #appScreen #page-booking .company-brand-role{right:12px!important;max-width:37%!important;padding:8px 11px!important;font-size:11px!important}
+ #appScreen .company-brand-role{right:12px!important;max-width:37%!important;padding:8px 11px!important;font-size:11px!important}
 }
-#appScreen #page-booking .company-banner-art{position:absolute!important;right:2%;bottom:-5px;width:39%;height:100%;z-index:1;pointer-events:none}#appScreen #page-booking .company-banner-art svg{width:100%;height:100%;opacity:.95}
+#appScreen .company-banner-art{position:absolute!important;right:2%;bottom:-5px;width:39%;height:100%;z-index:1;pointer-events:none}#appScreen .company-banner-art svg{width:100%;height:100%;opacity:.95}
 #appScreen #page-booking .counter-reference-heading{display:none!important}
 #appScreen #page-booking .counter-search-panel{overflow:hidden!important;padding:0!important;border:1px solid #dcebe1!important;border-radius:22px!important;background:#fff!important;box-shadow:0 12px 27px rgba(23,78,49,.09)!important}
 #appScreen #page-booking .counter-search-panel:before{content:"⌕   Search Schedule                         ▥  Find your perfect journey";display:flex;align-items:center;min-height:64px;margin:0;padding:0 30px;background:linear-gradient(100deg,#105d3b,#176b46)!important;color:#fff;font-size:22px;font-weight:900;white-space:pre}
@@ -1676,7 +1676,7 @@ html,body{background:var(--bnx-paper)!important;color:#1d3325!important}
 #appScreen #page-booking .counter-order-caption{font-size:11px!important;letter-spacing:.08em!important;color:#7b9182!important;text-align:right!important;font-weight:850!important}
 #appScreen #page-booking .counter-results-heading{margin:20px 0 12px!important}#appScreen #page-booking .counter-results-heading h2{color:#15583a!important;font-weight:900!important}
 @media(max-width:1100px){#appScreen>.topbar{grid-template-columns:1fr auto!important}#appScreen>.topbar .topbar-search{display:none!important}#appScreen #page-booking .counter-filter-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}#appScreen #page-booking .counter-control-row{grid-template-columns:1fr 1fr!important}#appScreen #page-booking .counter-order-caption{display:none!important}}
-@media(max-width:680px){#appScreen>.topbar{height:64px!important;padding:0 10px!important}#appScreen>.topbar .topbar-company,#appScreen>.topbar .topbar-profile small{display:none!important}#appScreen>.topbar #myAccountButton,#appScreen>.topbar #returnGlobalButton{display:none!important}#appScreen .main{padding:12px 9px 24px!important}#appScreen #page-booking .company-brand-strip:not(.hidden){min-height:100px!important;padding:14px!important;border-radius:16px!important}#appScreen #page-booking .company-logo-mark{width:58px!important;height:58px!important;flex-basis:58px!important;font-size:28px!important}#appScreen #page-booking .company-brand-strip strong{font-size:15px!important}#appScreen #page-booking .company-brand-strip small,#appScreen #page-booking .company-id-line{font-size:10px!important}#appScreen #page-booking .company-banner-art{width:34%;opacity:.65!important}#appScreen #page-booking .counter-search-panel:before{min-height:52px!important;padding:0 15px!important;font-size:16px!important}#appScreen #page-booking .counter-filter-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;padding:15px!important;gap:10px!important}#appScreen #page-booking .counter-filter-grid>.field input,#appScreen #page-booking .counter-filter-grid>.field select{height:48px!important;min-height:48px!important;border-radius:12px!important;font-size:12px!important}#appScreen #page-booking .counter-search-button{grid-column:1/-1!important;height:49px!important;min-height:49px!important}#appScreen #page-booking .counter-control-row{grid-template-columns:1fr!important;padding:13px 15px!important;gap:12px!important}#appScreen #page-booking .counter-day-controls{gap:6px!important}#appScreen #page-booking .counter-day-button{min-height:45px!important;font-size:12px!important;border-radius:11px!important}#appScreen #page-booking .counter-route-shortcuts{font-size:12px!important}#appScreen #page-booking .counter-extra-filters{margin:0 15px 12px!important}}
+@media(max-width:680px){#appScreen>.topbar{height:64px!important;padding:0 10px!important}#appScreen>.topbar .topbar-company,#appScreen>.topbar .topbar-profile small{display:none!important}#appScreen>.topbar #myAccountButton,#appScreen>.topbar #returnGlobalButton{display:none!important}#appScreen .main{padding:12px 9px 24px!important}#appScreen .company-brand-strip:not(.hidden){min-height:100px!important;padding:14px!important;border-radius:16px!important}#appScreen .company-logo-mark{width:58px!important;height:58px!important;flex-basis:58px!important;font-size:28px!important}#appScreen .company-brand-strip strong{font-size:15px!important}#appScreen .company-brand-strip small,#appScreen .company-id-line{font-size:10px!important}#appScreen .company-banner-art{width:34%;opacity:.65!important}#appScreen #page-booking .counter-search-panel:before{min-height:52px!important;padding:0 15px!important;font-size:16px!important}#appScreen #page-booking .counter-filter-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;padding:15px!important;gap:10px!important}#appScreen #page-booking .counter-filter-grid>.field input,#appScreen #page-booking .counter-filter-grid>.field select{height:48px!important;min-height:48px!important;border-radius:12px!important;font-size:12px!important}#appScreen #page-booking .counter-search-button{grid-column:1/-1!important;height:49px!important;min-height:49px!important}#appScreen #page-booking .counter-control-row{grid-template-columns:1fr!important;padding:13px 15px!important;gap:12px!important}#appScreen #page-booking .counter-day-controls{gap:6px!important}#appScreen #page-booking .counter-day-button{min-height:45px!important;font-size:12px!important;border-radius:11px!important}#appScreen #page-booking .counter-route-shortcuts{font-size:12px!important}#appScreen #page-booking .counter-extra-filters{margin:0 15px 12px!important}}
 </style>
 <style id="busnex-header-company-name-green">
 #appScreen>.topbar #topbarCompany{display:block!important;color:#176b46!important;font-weight:800!important;opacity:1!important;text-shadow:none!important}
@@ -2076,8 +2076,7 @@ html,body{background:var(--bnx-paper)!important;color:#1d3325!important}
 
     <main class="main">
 
-      <section id="page-booking" class="page hidden busnex-counter-page">
-        <div id="counterCompanyBrand" class="company-brand-strip hidden"><span id="companyLogoMark" class="company-logo-mark" aria-hidden="true">▣</span><span class="company-brand-copy"><strong id="counterCompanyBrandName">SHAMOL TRAVELS</strong><small id="counterCompanyBrandMeta">Company Workspace</small><span id="counterCompanyBrandId" class="company-id-line"></span></span><span class="company-brand-role" id="counterRoleTag"></span></div>
+      <div id="counterCompanyBrand" class="company-brand-strip hidden"><span id="companyLogoMark" class="company-logo-mark" aria-hidden="true">▣</span><span class="company-brand-copy"><strong id="counterCompanyBrandName">SHAMOL TRAVELS</strong><small id="counterCompanyBrandMeta">Company Workspace</small><span id="counterCompanyBrandId" class="company-id-line"></span></span><span class="company-brand-role" id="counterRoleTag"></span></div>
         <section id="companyBrandingManager" class="company-branding-manager hidden" aria-label="Company logo settings">
           <div class="company-branding-manager-copy"><strong>কোম্পানির Logo / ছবি</strong><span>PNG, JPG অথবা WebP · সর্বোচ্চ 3 MB</span></div>
           <div class="company-branding-controls"><label class="company-logo-file-label" for="companyLogoFile">ছবি নির্বাচন করুন</label><input id="companyLogoFile" type="file" accept="image/png,image/jpeg,image/webp" hidden><button id="saveCompanyLogoButton" type="button" class="primary" disabled>Logo Save করুন</button><button id="removeCompanyLogoButton" type="button" class="secondary hidden">Logo সরান</button></div>
@@ -2136,6 +2135,7 @@ html,body{background:var(--bnx-paper)!important;color:#1d3325!important}
         </div>
       </section>
 
+        <section id="page-booking" class="page hidden busnex-counter-page">
         <div class="counter-search-panel">
           <div class="counter-filter-grid">
             <div class="field"><label for="fromStop">From <b>*</b></label><select id="fromStop"><option value="">Select Departure Point</option></select></div>
