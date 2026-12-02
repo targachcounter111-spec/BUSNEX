@@ -4337,13 +4337,13 @@ async function loadTripPointLibrary(companyId) {
     tripIds.length
       ? supabase.from("trip_stops").select("stop_name,stop_type").in("trip_id",tripIds).eq("is_active",true)
       : Promise.resolve({data:[],error:null}),
-    region === "NB"
-      ? supabase.from("company_boarding_points").select("point_name").eq("company_id",companyId).eq("region","NB")
+    ["NB","DHAKA","SB"].includes(region)
+      ? supabase.from("company_boarding_points").select("point_name").eq("company_id",companyId).eq("region",region)
       : Promise.resolve({data:[],error:null})
   ]);
   if (boardingResult.error) console.warn("BOARDING POINT LIBRARY:",boardingResult.error.message);
   if (stopResult.error) console.warn("DROPPING POINT LIBRARY:",stopResult.error.message);
-  if (customResult.error) console.warn("CUSTOM NB BOARDING POINT LIBRARY:",customResult.error.message);
+  if (customResult.error) console.warn("CUSTOM REGIONAL BOARDING POINT LIBRARY:",customResult.error.message);
 
   const uniqueNames = values => [...new Set(values
     .map(value=>String(value || "").trim())
@@ -6601,6 +6601,11 @@ async function loadOperatorDefaultBoardingPoints() {
   const select = $("operatorDefaultBoardingPoint");
   const companyId = currentProfile?.role === "super_admin" ? activeCompanyId : currentProfile?.company_id;
   const region = $("operatorRegion").value;
+  const selectedScheduleRegions = [...document.querySelectorAll('input[name="operatorScheduleRegion"]:checked')].map(input => input.value);
+  const customRegions = selectedScheduleRegions.length
+    ? selectedScheduleRegions
+    : (region === "ALL" ? ["NB","DHAKA","SB"] : [region]);
+  const previousValue = select.value;
   select.innerHTML = '<option value="">Boarding Point লোড হচ্ছে...</option>';
   select.disabled = true;
   try {
@@ -6610,9 +6615,19 @@ async function loadOperatorDefaultBoardingPoints() {
       .eq("routes.company_id", companyId)
       .eq("can_board", true);
     if (region !== "ALL") query = query.eq("routes.region", region);
-    const {data,error} = await query.order("stop_name");
-    if (error) throw error;
-    const names = [...new Set((data || []).map(row => String(row.stop_name || "").trim()).filter(Boolean))];
+    const [routeResult,customResult] = await Promise.all([
+      query.order("stop_name"),
+      supabase.from("company_boarding_points")
+        .select("point_name,region")
+        .eq("company_id",companyId)
+        .in("region",customRegions)
+    ]);
+    if (routeResult.error) throw routeResult.error;
+    if (customResult.error) throw customResult.error;
+    const names = [...new Set([
+      ...(routeResult.data || []).map(row => String(row.stop_name || "").trim()),
+      ...(customResult.data || []).map(row => String(row.point_name || "").trim())
+    ].filter(Boolean))].sort((a,b)=>a.localeCompare(b,"bn"));
     select.innerHTML = '<option value="">Default Boarding Point নির্বাচন করুন</option>';
     names.forEach(name => {
       const option = document.createElement("option");
@@ -6625,8 +6640,11 @@ async function loadOperatorDefaultBoardingPoints() {
     }
     const customOption = document.createElement("option");
     customOption.value = "__CUSTOM_BOARDING_POINT__";
-    customOption.textContent = "+ Custom Boarding Point তৈরি করুন";
+    customOption.textContent = "+ নতুন Custom Boarding Point তৈরি করুন";
     select.appendChild(customOption);
+    if (previousValue && [...select.options].some(option=>option.value===previousValue)) {
+      select.value = previousValue;
+    }
   } catch(error) {
     select.innerHTML = '<option value="">Boarding Point লোড হয়নি</option>';
     $("operatorCreateMessage").textContent = "Boarding Point লোড হয়নি: " + error.message;
@@ -6637,6 +6655,9 @@ async function loadOperatorDefaultBoardingPoints() {
 }
 
 $("operatorRegion").addEventListener("change", loadOperatorDefaultBoardingPoints);
+document.querySelectorAll('input[name="operatorScheduleRegion"]').forEach(input =>
+  input.addEventListener("change",loadOperatorDefaultBoardingPoints)
+);
 
 function updateCustomBoardingPointField() {
   const isCustom = $("operatorDefaultBoardingPoint").value === "__CUSTOM_BOARDING_POINT__";
