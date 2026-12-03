@@ -7711,12 +7711,12 @@ async function appendBookingSeatPicker(trip,card,confirmPastDate,readOnly = fals
     const {error:releaseOwnHoldsError} = await supabase.rpc("busnex_release_own_trip_seat_holds",{
       p_trip_id:trip.id
     });
-    if (releaseOwnHoldsError) throw releaseOwnHoldsError;
+    if (releaseOwnHoldsError) console.warn("Own seat-hold cleanup failed; continuing to load seat inventory:",releaseOwnHoldsError);
 
     const {error:expireHoldsError} = await supabase.rpc("busnex_expire_trip_seat_holds",{
       p_trip_id:trip.id
     });
-    if (expireHoldsError) throw expireHoldsError;
+    if (expireHoldsError) console.warn("Expired seat-hold cleanup failed; continuing to load seat inventory:",expireHoldsError);
 
     const [tripLayoutResult,layoutResult,inventoryResult,ticketGenderResult] = await Promise.all([
       supabase
