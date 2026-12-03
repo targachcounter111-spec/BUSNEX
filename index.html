@@ -9272,7 +9272,7 @@ async function appendBookingSeatPicker(trip,card,confirmPastDate,readOnly = fals
     let lastHoldExpirySweepAt = Date.now();
     const holdExpiryPoll = window.setInterval(async () => {
       try {
-        if (Date.now() - lastHoldExpirySweepAt >= 60000) {
+        if (Date.now() - lastHoldExpirySweepAt >= 30000) {
           const {error:expireError} = await supabase.rpc("busnex_expire_trip_seat_holds",{
             p_trip_id:trip.id
           });
