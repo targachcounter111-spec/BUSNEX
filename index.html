@@ -3209,8 +3209,10 @@ async function showDashboard(profile) {
     }
 
     if (maintenanceWatchTimer) clearInterval(maintenanceWatchTimer);
+    let maintenanceWatchRunning = false;
     maintenanceWatchTimer = setInterval(async() => {
-      if (!currentProfile || currentProfile.role === "super_admin") return;
+      if (!currentProfile || currentProfile.role === "super_admin" || document.hidden || maintenanceWatchRunning) return;
+      maintenanceWatchRunning = true;
       try {
         const {data:companyAccess,error:companyAccessError}=await supabase.rpc("busnex_get_my_company_access_status");
         if(companyAccessError){
@@ -3233,8 +3235,10 @@ async function showDashboard(profile) {
         }
       } catch(error) {
         console.warn("MAINTENANCE POLLING EXCEPTION:",error);
+      } finally {
+        maintenanceWatchRunning = false;
       }
-    },10000);
+    },30000);
   } else if (maintenanceWatchTimer) {
     clearInterval(maintenanceWatchTimer);
     maintenanceWatchTimer = null;
@@ -9270,14 +9274,21 @@ async function appendBookingSeatPicker(trip,card,confirmPastDate,readOnly = fals
     // Refresh seat availability every 15s, but sweep expired holds only once per minute.
     // The local hold timer and page-entry cleanup still handle immediate local/entry cases.
     let lastHoldExpirySweepAt = Date.now();
+    let holdExpiryPollRunning = false;
     const holdExpiryPoll = window.setInterval(async () => {
+      if (document.hidden || holdExpiryPollRunning) return;
+      holdExpiryPollRunning = true;
       try {
-        if (Date.now() - lastHoldExpirySweepAt >= 30000) {
-          const {error:expireError} = await supabase.rpc("busnex_expire_trip_seat_holds",{
-            p_trip_id:trip.id
-          });
-          if (expireError) throw expireError;
-          lastHoldExpirySweepAt = Date.now();
+        if (Date.now() - lastHoldExpirySweepAt >= 60000) {
+          try {
+            const {error:expireError} = await supabase.rpc("busnex_expire_trip_seat_holds",{
+              p_trip_id:trip.id
+            });
+            if (expireError) throw expireError;
+            lastHoldExpirySweepAt = Date.now();
+          } catch(expireError) {
+            console.warn("EXPIRED HOLD SWEEP TEMPORARY ERROR:",expireError);
+          }
         }
         const {data:latestSeats,error:latestSeatsError} = await supabase
           .from("trip_seats")
@@ -9296,6 +9307,8 @@ async function appendBookingSeatPicker(trip,card,confirmPastDate,readOnly = fals
         });
       } catch(error) {
         console.warn("SEAT HOLD EXPIRY CHECK:",error);
+      } finally {
+        holdExpiryPollRunning = false;
       }
     },15000);
     window.addEventListener("pagehide",() => window.clearInterval(holdExpiryPoll),{once:true});
