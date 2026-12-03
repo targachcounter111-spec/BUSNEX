@@ -9267,12 +9267,18 @@ async function appendBookingSeatPicker(trip,card,confirmPastDate,readOnly = fals
       }
     },{once:true});
 
+    // Refresh seat availability every 15s, but sweep expired holds only once per minute.
+    // The local hold timer and page-entry cleanup still handle immediate local/entry cases.
+    let lastHoldExpirySweepAt = Date.now();
     const holdExpiryPoll = window.setInterval(async () => {
       try {
-        const {error:expireError} = await supabase.rpc("busnex_expire_trip_seat_holds",{
-          p_trip_id:trip.id
-        });
-        if (expireError) throw expireError;
+        if (Date.now() - lastHoldExpirySweepAt >= 60000) {
+          const {error:expireError} = await supabase.rpc("busnex_expire_trip_seat_holds",{
+            p_trip_id:trip.id
+          });
+          if (expireError) throw expireError;
+          lastHoldExpirySweepAt = Date.now();
+        }
         const {data:latestSeats,error:latestSeatsError} = await supabase
           .from("trip_seats")
           .select("seat_number,status,reservation_id")
@@ -9291,7 +9297,7 @@ async function appendBookingSeatPicker(trip,card,confirmPastDate,readOnly = fals
       } catch(error) {
         console.warn("SEAT HOLD EXPIRY CHECK:",error);
       }
-    },10000);
+    },15000);
     window.addEventListener("pagehide",() => window.clearInterval(holdExpiryPoll),{once:true});
 
     summary.textContent =
