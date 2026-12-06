@@ -1965,7 +1965,23 @@ html,body{background:var(--bnx-paper)!important;color:#1d3325!important}
   <header class="topbar">
     <div class="topbar-left">
       <button id="menuToggle" class="menu-toggle" type="button" aria-label="মেনু খুলুন" aria-expanded="false">☰</button>
-      <div class="brand">BUS<span>NEX</span></div>
+      <div class="brand" aria-label="BUSNEX"><svg class="busnex-header-emblem" viewBox="0 0 660 210" role="img" aria-label="BUSNEX logo mark" xmlns="http://www.w3.org/2000/svg">
+<defs><linearGradient id="bnxMarkGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#075b36"/><stop offset=".52" stop-color="#168c48"/><stop offset="1" stop-color="#8bd12c"/></linearGradient><linearGradient id="bnxNGrad" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#0b5b36"/><stop offset="1" stop-color="#79c92c"/></linearGradient></defs>
+<g fill="url(#bnxMarkGrad)">
+<path d="M72 42 250 5q35-7 49 25l48 130-61 38H91q-22 0-25-23L18 166l51-17-48-4 55-21-50-3 55-22-45-1 49-21-13-12Z"/>
+<path d="M278 6h68l68 185h31L486 6h67l-54 198h-78L351 62l-39 142h-67Z" fill="url(#bnxNGrad)"/>
+<path d="M505 6h62l88 99-88 99h-62l88-99Z"/>
+</g>
+<g fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round">
+<path d="M102 66q0-9 10-12l67-13q12-2 15 10l18 86q2 10-8 13l-67 21q-11 3-14-9Z" stroke-width="9"/>
+<path d="M111 75 183 60l9 48-72 16Z" stroke-width="6"/>
+<path d="M123 140l69-20M134 166l-3 12m65-32 4 10" stroke-width="8"/>
+<path d="M251 27v22m0 18v22m0 18v22m0 18v22" stroke-width="5" stroke-dasharray="9 10"/>
+</g>
+<g fill="#fff">
+<path d="M511 54h69l14 17h-83Zm-7 43h104l-15 16H504Zm-5 45h71l-16 17h-60Z" opacity=".96"/>
+</g>
+</svg></div>
       <div class="topbar-company" id="topbarCompany">BUSNEX Bus Counter</div>
     </div>
     <div class="topbar-search"><input id="topbarTicketSearch" type="search" placeholder="PNR or mobile number" aria-label="PNR or mobile number"><button id="topbarSearchButton" type="button" aria-label="Search">⌕</button></div>
@@ -8346,6 +8362,13 @@ async function appendBookingSeatPicker(trip,card,confirmPastDate,readOnly = fals
 
 
 
+
+<style id="busnex-header-emblem-only">
+#appScreen>.topbar .topbar-left .brand{display:flex!important;align-items:center!important;justify-content:center!important;width:94px!important;flex:0 0 94px!important;height:42px!important;padding:0!important;margin:0!important;background:transparent!important;border:0!important;box-shadow:none!important;color:transparent!important;font-size:0!important;letter-spacing:0!important;overflow:visible!important}
+#appScreen>.topbar .topbar-left .brand:before,#appScreen>.topbar .topbar-left .brand:after{content:none!important;display:none!important}
+#appScreen>.topbar .topbar-left .brand .busnex-header-emblem{display:block!important;width:100%!important;height:100%!important;max-width:100%!important;object-fit:contain!important;overflow:visible!important}
+@media(max-width:700px){#appScreen>.topbar .topbar-left .brand{width:76px!important;flex-basis:76px!important;height:32px!important}}
+</style>
 </head>
 <body>${printMarkup}</body>
 </html>`);
