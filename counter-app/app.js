@@ -31,8 +31,8 @@ async function loadTrips(){
  $("tripList").innerHTML='<div class="empty">শিডিউল লোড হচ্ছে...</div>';message("tripMessage","");
  const now=new Date();const end=new Date(now.getTime()+14*86400000);
  let q=supabase.from("trips").select("id,departure_time,arrival_time,ticket_price,status,coach_number,supervisor_name,supervisor_phone,route:routes(starting_point,ending_point,region),bus:buses(bus_name,registration_number,total_seats)").eq("company_id",profile.company_id).is("archived_at",null).gte("departure_time",now.toISOString()).lt("departure_time",end.toISOString()).order("departure_time",{ascending:true}).limit(100);
- const regions=Array.isArray(profile.schedule_regions)?profile.schedule_regions.filter(Boolean):[];
- if(regions.length)q=q.in("route.region",regions);
+ // Region visibility is enforced by the existing BUSNEX RLS policies.
+ // Do not duplicate or weaken region authorization in the mobile client.
  const {data,error}=await q;
  if(error){$("tripList").innerHTML="";message("tripMessage","শিডিউল লোড হয়নি: "+error.message,"error");return;}
  const rows=data||[];
