@@ -1,1 +1,1 @@
-{"name":"BUSNEX Counter","short_name":"BUSNEX","description":"BUSNEX mobile app for counter operators","start_url":"./","scope":"./","display":"standalone","background_color":"#f4faf5","theme_color":"#15803d","icons":[]}
+{"name":"BUSNEX Counter","short_name":"BUSNEX","description":"BUSNEX mobile app for counter operators","start_url":"./","scope":"./","display":"standalone","background_color":"#f4faf5","theme_color":"#15803d","icons":[{"src":"./icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]}
