@@ -1,0 +1,27 @@
+name: BUSNEX Counter source check
+on:
+  push:
+    branches: [busnex-counter-app]
+    paths:
+      - "counter-app/**"
+      - ".github/workflows/counter-app-check.yml"
+  pull_request:
+    branches: [busnex-counter-app]
+    paths:
+      - "counter-app/**"
+      - ".github/workflows/counter-app-check.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check JavaScript module syntax
+        run: node --input-type=module --check < counter-app/app.js
+      - name: Validate PWA manifest JSON
+        run: node -e "JSON.parse(require('fs').readFileSync('counter-app/manifest.webmanifest','utf8')); console.log('manifest JSON OK')"
