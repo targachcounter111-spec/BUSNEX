@@ -211,7 +211,8 @@ async function releaseSelectedHolds() {
     catch(e){console.warn("Could not release selected hold",e);}
   }
 }
-\nasync function loadTickets() {
+
+async function loadTickets() {
   selectedCancelIds.clear();
   $("ticketList").innerHTML='<div class="empty">বিক্রি হওয়া Ticket লোড হচ্ছে...</div>';
   message("ticketMessage","");
@@ -249,7 +250,8 @@ async function cancelSelectedTickets() {
   }catch(e){message("ticketMessage","Ticket Cancel হয়নি: "+e.message,"error");}
   finally{$("cancelTicketsButton").disabled=!selectedCancelIds.size;}
 }
-\n$("loginForm").addEventListener("submit",async e=>{
+
+$("loginForm").addEventListener("submit",async e=>{
   e.preventDefault();const button=$("loginButton");button.disabled=true;button.textContent="লগইন হচ্ছে...";message("loginMessage","");
   try{await login($("loginId").value.trim(),$("password").value);$("hello").textContent="স্বাগতম, "+(profile.full_name||profile.login_id);$("identity").textContent=roleName(profile.role)+" · "+profile.login_id;view("homeView");await loadTrips();}
   catch(err){message("loginMessage",err.message||"লগইন করা যায়নি।","error");}
