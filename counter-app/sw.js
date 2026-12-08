@@ -1,4 +1,4 @@
-const CACHE="busnex-counter-shell-v9";
+const CACHE="busnex-counter-shell-v10";
 const FILES=["./","./index.html","./styles.css","./app.js","./manifest.webmanifest","./icon.svg"];
 
 self.addEventListener("install",event=>{
