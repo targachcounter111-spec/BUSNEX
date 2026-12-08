@@ -100,9 +100,20 @@ async function loadTrips() {
  if(profile?.role!=="counter_operator"){$("tripList").innerHTML="";$("scheduleDays").innerHTML="";$("scheduleSummary").textContent="";message("tripMessage","আপনার Role-এর management tools উপরে দেখানো হয়েছে।","ok");return;}
  $("tripList").innerHTML='<div class="empty">শিডিউল লোড হচ্ছে...</div>';message("tripMessage","");
  const now=new Date(),end=new Date(now.getTime()+30*86400000);
- const {data,error}=await supabase.from("trips").select("id,company_id,departure_time,arrival_time,ticket_price,status,coach_number,supervisor_name,supervisor_phone,route:routes(starting_point,ending_point,region),bus:buses(bus_name,registration_number,total_seats)").eq("company_id",profile.company_id).is("archived_at",null).eq("is_active",true).gte("departure_time",now.toISOString()).lt("departure_time",end.toISOString()).order("departure_time",{ascending:true}).limit(200);
- if(error){allTrips=[];$("tripList").innerHTML="";message("tripMessage","শিডিউল লোড হয়নি: "+error.message,"error");return;}
- allTrips=data||[];selectedTripDate=allTrips.length?tripDateKey(allTrips[0].departure_time):"";renderSchedule();message("tripMessage",allTrips.length+"টি শিডিউল পাওয়া গেছে · তারিখ নির্বাচন করে দেখুন","ok");
+ try {
+  const request=supabase.from("trips").select("id,company_id,departure_time,arrival_time,ticket_price,status,coach_number,supervisor_name,supervisor_phone,route:routes(starting_point,ending_point,region),bus:buses(bus_name,registration_number,total_seats)").eq("company_id",profile.company_id).is("archived_at",null).eq("is_active",true).gte("departure_time",now.toISOString()).lt("departure_time",end.toISOString()).order("departure_time",{ascending:true}).limit(200);
+  const timeout=new Promise((_,reject)=>setTimeout(()=>reject(new Error("শিডিউল সার্ভার থেকে আসতে ১৫ সেকেন্ডের বেশি সময় লাগছে। Internet connection পরীক্ষা করে রিফ্রেশ করুন।")),15000));
+  const {data,error}=await Promise.race([request,timeout]);
+  if(error)throw error;
+  allTrips=data||[];
+  selectedTripDate=allTrips.length?tripDateKey(allTrips[0].departure_time):"";
+  renderSchedule();
+  message("tripMessage",allTrips.length+"টি শিডিউল পাওয়া গেছে · তারিখ নির্বাচন করে দেখুন","ok");
+ } catch(error) {
+  allTrips=[];$("scheduleDays").innerHTML="";$("scheduleSummary").textContent="";
+  $("tripList").innerHTML='<div class="empty">শিডিউল আনা যায়নি। নিচের বার্তাটি দেখুন এবং রিফ্রেশ করুন।</div>';
+  message("tripMessage","শিডিউল লোড হয়নি: "+(error?.message||"অজানা সার্ভার সমস্যা"),"error");
+ }
 }
 
 async function openTrip(trip) {
