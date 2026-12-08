@@ -203,7 +203,15 @@ async function reserveSelected() {
 }
 
 
-async function loadTickets() {
+
+async function releaseSelectedHolds() {
+  if(!activeTrip||!selectedSeats.size)return;
+  for(const seat of [...selectedSeats]){
+    try{await supabase.rpc("busnex_release_own_seat_hold",{p_trip_id:activeTrip.id,p_seat_number:seat});}
+    catch(e){console.warn("Could not release selected hold",e);}
+  }
+}
+\nasync function loadTickets() {
   selectedCancelIds.clear();
   $("ticketList").innerHTML='<div class="empty">বিক্রি হওয়া Ticket লোড হচ্ছে...</div>';
   message("ticketMessage","");
@@ -248,11 +256,11 @@ async function cancelSelectedTickets() {
   finally{button.disabled=false;button.textContent="লগইন করুন";}
 });
 $("refreshTrips").addEventListener("click",loadTrips);
-$("backTrips").addEventListener("click",()=>{selectedSeats.clear();view("homeView");});
+$("backTrips").addEventListener("click",async()=>{await releaseSelectedHolds();selectedSeats.clear();view("homeView");});
 $("refreshSeats").addEventListener("click",async()=>{await loadSeats();});
 $("sellButton").addEventListener("click",sellSelected);
 $("reserveButton").addEventListener("click",reserveSelected);
-$("signOut").addEventListener("click",async()=>{await supabase.auth.signOut();profile=null;activeTrip=null;selectedSeats.clear();$("password").value="";view("loginView");});
+$("signOut").addEventListener("click",async()=>{await releaseSelectedHolds();await supabase.auth.signOut();profile=null;activeTrip=null;selectedSeats.clear();$("password").value="";view("loginView");});
 async function restore(){
   const {data}=await supabase.auth.getSession();if(!data.session)return;
   const {data:u,error}=await supabase.auth.getUser();if(error||!u?.user)return;
