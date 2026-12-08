@@ -6,7 +6,7 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
 });
 const $ = id => document.getElementById(id);
-let profile = null, activeTrip = null, activeStops = [], seatRows = [], selectedSeats = new Set(), holdBusy = false;
+let profile = null, activeTrip = null, activeStops = [], seatRows = [], selectedSeats = new Set(), selectedCancelIds = new Set(), holdBusy = false;
 
 function message(id, text, type="") {
   const el = $(id); el.textContent = text; el.className = "message " + type;
@@ -78,7 +78,7 @@ async function openTrip(trip) {
   const h=document.createElement("h2"); h.textContent=(route.starting_point||"—")+" → "+(route.ending_point||"—");
   const p=document.createElement("p"); p.textContent=formatDate(trip.departure_time)+" · "+(trip.coach_number||bus.registration_number||"")+" · Fare ৳"+trip.ticket_price;
   $("tripDetails").append(h,p); view("tripView");
-  await Promise.all([loadStops(),loadSeats()]);
+  await Promise.all([loadStops(),loadSeats(),loadTickets()]);
 }
 
 async function loadStops() {
@@ -202,7 +202,46 @@ async function reserveSelected() {
   finally{renderSeats();}
 }
 
-$("loginForm").addEventListener("submit",async e=>{
+
+async function loadTickets() {
+  selectedCancelIds.clear();
+  $("ticketList").innerHTML='<div class="empty">বিক্রি হওয়া Ticket লোড হচ্ছে...</div>';
+  message("ticketMessage","");
+  const {data,error}=await supabase.from("tickets")
+    .select("id,seat_number,passenger_name,passenger_phone,ticket_price,discount_amount,paid_price,created_at,status,counter_id")
+    .eq("trip_id",activeTrip.id).eq("counter_id",profile.counter_id).eq("status","sold")
+    .order("created_at",{ascending:false}).limit(100);
+  if(error){$("ticketList").innerHTML="";message("ticketMessage","Ticket list লোড হয়নি: "+error.message,"error");return;}
+  const rows=data||[];
+  if(!rows.length){$("ticketList").innerHTML='<div class="empty">এই Counter-এর কোনো Active Sold Ticket নেই।</div>';message("ticketMessage","Counter-এর sold ticket দেখানো হচ্ছে।");return;}
+  $("ticketList").innerHTML="";
+  rows.forEach(t=>{
+    const row=document.createElement("label");row.className="ticket-row";
+    const check=document.createElement("input");check.type="checkbox";check.value=t.id;
+    check.addEventListener("change",()=>{
+      if(check.checked){if(selectedCancelIds.size>=8){check.checked=false;message("ticketMessage","একবারে সর্বোচ্চ ৮টি Ticket Cancel করা যাবে।","error");return;}selectedCancelIds.add(t.id);}
+      else selectedCancelIds.delete(t.id);
+      $("cancelTicketsButton").disabled=!selectedCancelIds.size;
+      $("cancelTicketsButton").textContent="Selected Ticket Cancel ("+selectedCancelIds.size+")";
+    });
+    const info=document.createElement("span");info.textContent="Seat "+t.seat_number+" · "+(t.passenger_name||"Passenger")+" · ৳"+(t.paid_price??t.ticket_price);
+    row.append(check,info);$("ticketList").append(row);
+  });
+  message("ticketMessage",rows.length+"টি Active Ticket পাওয়া গেছে। Cancel permission server যাচাই করবে।","ok");
+}
+async function cancelSelectedTickets() {
+  const ids=[...selectedCancelIds];if(!ids.length)return;
+  if(!confirm("নির্বাচিত "+ids.length+"টি Ticket Cancel করবেন?"))return;
+  $("cancelTicketsButton").disabled=true;
+  try{
+    const {data,error}=await supabase.rpc("busnex_cancel_tickets",{p_ticket_ids:ids});
+    if(error)throw error;if(data!==true)throw new Error("Database Ticket Cancel নিশ্চিত করেনি।");
+    message("ticketMessage",ids.length+"টি Ticket Cancel হয়েছে।","ok");
+    selectedCancelIds.clear();await Promise.all([loadTickets(),loadSeats()]);
+  }catch(e){message("ticketMessage","Ticket Cancel হয়নি: "+e.message,"error");}
+  finally{$("cancelTicketsButton").disabled=!selectedCancelIds.size;}
+}
+\n$("loginForm").addEventListener("submit",async e=>{
   e.preventDefault();const button=$("loginButton");button.disabled=true;button.textContent="লগইন হচ্ছে...";message("loginMessage","");
   try{await login($("loginId").value.trim(),$("password").value);$("hello").textContent="স্বাগতম, "+(profile.full_name||profile.login_id);$("identity").textContent=roleName(profile.role)+" · "+profile.login_id;view("homeView");await loadTrips();}
   catch(err){message("loginMessage",err.message||"লগইন করা যায়নি।","error");}
