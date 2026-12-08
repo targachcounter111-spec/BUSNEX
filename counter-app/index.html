@@ -1,12 +1,9 @@
 <!doctype html>
 <html lang="bn">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#15803d">
-<meta name="description" content="BUSNEX Counter mobile app for authorized bus counter operators.">
-<link rel="manifest" href="./manifest.webmanifest">
-<link rel="stylesheet" href="./styles.css">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#15803d"><meta name="description" content="BUSNEX Counter mobile app for authorized bus counter operators.">
+<link rel="manifest" href="./manifest.webmanifest"><link rel="stylesheet" href="./styles.css">
 <title>BUSNEX Counter</title>
 </head>
 <body>
@@ -22,15 +19,26 @@
 </section>
 <section id="homeView" class="hidden">
  <div class="welcome compact"><div class="eyebrow">BUSNEX WORKSPACE</div><h1 id="hello">স্বাগতম</h1><p id="identity"></p></div>
- <div class="toolbar"><div><strong>আপনার শিডিউল</strong><small>অনুমোদিত ট্রিপগুলো এখানে দেখাবে</small></div><button id="refreshTrips" class="secondary">↻ রিফ্রেশ</button></div>
+ <div class="toolbar"><div><strong>আপনার শিডিউল</strong><small>আপনার Counter-এর অনুমোদিত ট্রিপ</small></div><button id="refreshTrips" class="secondary">↻ রিফ্রেশ</button></div>
  <div id="tripMessage" class="message" role="status"></div><div id="tripList" class="trip-list"><div class="empty">শিডিউল লোড হচ্ছে...</div></div>
 </section>
 <section id="tripView" class="hidden">
- <button id="backTrips" class="back">← শিডিউলে ফিরুন</button>
- <div id="tripDetails" class="panel"></div>
- <div class="toolbar"><div><strong>সিটের অবস্থা</strong><small>সর্বশেষ অবস্থা দেখতে Refresh করুন</small></div><button id="refreshSeats" class="secondary">↻</button></div>
+ <button id="backTrips" class="back">← শিডিউলে ফিরুন</button><div id="tripDetails" class="panel"></div>
+ <div class="toolbar"><div><strong>সিট নির্বাচন</strong><small>সর্বোচ্চ ৮টি Seat · Selected <span id="selectedCount">0/8</span></small></div><button id="refreshSeats" class="secondary">↻ সিট রিফ্রেশ</button></div>
  <div id="seatMessage" class="message"></div><div id="seatGrid" class="seat-grid"></div>
- <p class="hint">এই প্রাথমিক সংস্করণে সিটের অবস্থা দেখা যাবে। বুকিং, রিজার্ভেশন ও ক্যানসেল বাটন যুক্ত করার আগে মূল BUSNEX-এর বিদ্যমান অনুমোদন ও RPC যাচাই করা হচ্ছে।</p>
+ <div class="panel passenger-form">
+  <h2>Passenger / Ticket Details</h2><p class="hint">Selected Seat: <strong id="selectedSeatText">কোনো Seat নির্বাচন করা হয়নি</strong></p>
+  <label for="passengerName">Passenger Name</label><input id="passengerName" autocomplete="name" placeholder="যাত্রীর নাম">
+  <label for="passengerPhone">Passenger Phone</label><input id="passengerPhone" inputmode="tel" autocomplete="tel" placeholder="মোবাইল নম্বর">
+  <label for="passengerGender">Gender</label><select id="passengerGender"><option value="">নির্বাচন করুন</option><option value="male">Male</option><option value="female">Female</option><option value="other">Other</option></select>
+  <label for="boardingStop">Boarding Point</label><select id="boardingStop"><option value="">Boarding Point লোড হচ্ছে...</option></select>
+  <label for="droppingStop">Dropping Point</label><select id="droppingStop"><option value="">Dropping Point লোড হচ্ছে...</option></select>
+  <div class="reservation-box"><label for="reservationType">Reservation Type</label><select id="reservationType"><option value="normal">Normal</option><option value="vip">VIP</option></select>
+   <label for="reservationTill">Reservation Valid Till</label><input id="reservationTill" type="datetime-local"></div>
+  <div class="action-buttons"><button id="sellButton" class="primary" disabled>Ticket Sell</button><button id="reserveButton" class="secondary" disabled>Reserve Seat</button></div>
+  <p id="actionMessage" class="message" role="status"></p>
+  <p class="hint">Ticket sale ও reservation BUSNEX-এর বিদ্যমান server-side permission/RPC ব্যবহার করে। Permission না থাকলে server action প্রত্যাখ্যান করবে।</p>
+ </div>
 </section>
 </main>
 <footer>BUSNEX BD CONCERN OF TAFSIR</footer>
