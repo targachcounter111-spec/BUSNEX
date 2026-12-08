@@ -2,51 +2,224 @@ import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 
 const SUPABASE_URL = "https://ikjjmiddgpruufxtyqmd.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_8F63OX2XxhCXgGFUCEzWQA_0o";
-const FUNCTION_NAME = "clever-service";
-const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+});
 const $ = id => document.getElementById(id);
-let profile = null, activeTrip = null;
+let profile = null, activeTrip = null, activeStops = [], seatRows = [], selectedSeats = new Set(), holdBusy = false;
 
-function message(id,text,type=""){const el=$(id);el.textContent=text;el.className="message "+type;}
-function view(id){["loginView","homeView","tripView"].forEach(x=>$(x).classList.toggle("hidden",x!==id));$("signOut").classList.toggle("hidden",id==="loginView");}
-function roleName(role){return ({counter_operator:"Counter Operator",company_manager:"Company Manager",super_admin:"Super Admin",nb_sub_manager:"NB Sub Manager",dhaka_sub_manager:"Dhaka Sub Manager"})[role]||role||"BUSNEX User";}
-function formatDate(value){return value?new Date(value).toLocaleString("bn-BD",{dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Dhaka"}):"—";}
+function message(id, text, type="") {
+  const el = $(id); el.textContent = text; el.className = "message " + type;
+}
+function view(id) {
+  ["loginView","homeView","tripView"].forEach(x => $(x).classList.toggle("hidden", x !== id));
+  $("signOut").classList.toggle("hidden", id === "loginView");
+}
+function roleName(role) {
+  return ({counter_operator:"Counter Operator",company_manager:"Company Manager",super_admin:"Super Admin",nb_sub_manager:"NB Sub Manager",dhaka_sub_manager:"Dhaka Sub Manager"})[role] || role || "BUSNEX User";
+}
+function formatDate(value) {
+  return value ? new Date(value).toLocaleString("bn-BD",{dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Dhaka"}) : "—";
+}
+function cleanText(value) { return String(value || "").trim(); }
 
-async function login(login_id,password){
- const {data,error}=await supabase.functions.invoke(FUNCTION_NAME,{body:{login_id,password}});
- if(error)throw error;
- if(!data)throw new Error("সার্ভার থেকে উত্তর পাওয়া যায়নি।");
- let session=data.session||((data.access_token&&data.refresh_token)?{access_token:data.access_token,refresh_token:data.refresh_token}:null);
- if(session){const {error:e}=await supabase.auth.setSession(session);if(e)throw e;}
- else if(data.success!==true)throw new Error(data.error||"লগইন সফল হয়নি।");
- profile=data.profile||null;
- if(!profile){const {data:u,error:ue}=await supabase.auth.getUser();if(ue)throw ue;if(!u?.user)throw new Error("Auth session পাওয়া যায়নি।");const {data:p,error:pe}=await supabase.from("profiles").select("id,login_id,full_name,role,company_id,counter_id,default_boarding_point,region,schedule_regions,is_active,mobile_number").eq("id",u.user.id).maybeSingle();if(pe)throw pe;profile=p;}
- if(!profile)throw new Error("আপনার BUSNEX Profile পাওয়া যায়নি।");
- if(profile.is_active===false)throw new Error("এই Login ID বর্তমানে বন্ধ রয়েছে।");
- if(profile.role!=="counter_operator")throw new Error("এই অ্যাপের প্রথম সংস্করণ শুধু Counter Operator ID-এর জন্য।");
- if(!profile.company_id||!profile.counter_id)throw new Error("আপনার Company বা Counter Assignment পাওয়া যায়নি।");
+async function login(login_id, password) {
+  const {data,error} = await supabase.functions.invoke("clever-service",{body:{login_id,password}});
+  if(error) throw error;
+  if(!data) throw new Error("সার্ভার থেকে উত্তর পাওয়া যায়নি।");
+  const session = data.session || ((data.access_token && data.refresh_token) ? {access_token:data.access_token,refresh_token:data.refresh_token} : null);
+  if(session) {
+    const {error:e} = await supabase.auth.setSession(session);
+    if(e) throw e;
+  } else if(data.success !== true) throw new Error(data.error || "লগইন সফল হয়নি।");
+  profile = data.profile || null;
+  if(!profile) {
+    const {data:u,error:ue} = await supabase.auth.getUser();
+    if(ue) throw ue;
+    if(!u?.user) throw new Error("Auth session পাওয়া যায়নি।");
+    const {data:p,error:pe} = await supabase.from("profiles")
+      .select("id,login_id,full_name,role,company_id,counter_id,default_boarding_point,region,schedule_regions,is_active,mobile_number")
+      .eq("id",u.user.id).maybeSingle();
+    if(pe) throw pe; profile = p;
+  }
+  if(!profile) throw new Error("আপনার BUSNEX Profile পাওয়া যায়নি।");
+  if(profile.is_active === false) throw new Error("এই Login ID বর্তমানে বন্ধ রয়েছে।");
+  if(profile.role !== "counter_operator") throw new Error("এই সংস্করণ শুধু Counter Operator ID-এর জন্য।");
+  if(!profile.company_id || !profile.counter_id) throw new Error("আপনার Company বা Counter Assignment পাওয়া যায়নি।");
 }
 
-async function loadTrips(){
- $("tripList").innerHTML='<div class="empty">শিডিউল লোড হচ্ছে...</div>';message("tripMessage","");
- const now=new Date();const end=new Date(now.getTime()+14*86400000);
- let q=supabase.from("trips").select("id,departure_time,arrival_time,ticket_price,status,coach_number,supervisor_name,supervisor_phone,route:routes(starting_point,ending_point,region),bus:buses(bus_name,registration_number,total_seats)").eq("company_id",profile.company_id).is("archived_at",null).gte("departure_time",now.toISOString()).lt("departure_time",end.toISOString()).order("departure_time",{ascending:true}).limit(100);
- // Region visibility is enforced by the existing BUSNEX RLS policies.
- // Do not duplicate or weaken region authorization in the mobile client.
- const {data,error}=await q;
- if(error){$("tripList").innerHTML="";message("tripMessage","শিডিউল লোড হয়নি: "+error.message,"error");return;}
- const rows=data||[];
- if(!rows.length){$("tripList").innerHTML='<div class="empty">আগামী ১৪ দিনের কোনো অনুমোদিত শিডিউল পাওয়া যায়নি।</div>';return;}
- $("tripList").innerHTML="";
- rows.forEach(t=>{const route=t.route||{},bus=t.bus||{};const card=document.createElement("article");card.className="trip-card";const title=document.createElement("div");title.className="trip-route";title.textContent=(route.starting_point||"—")+" → "+(route.ending_point||"—");const status=document.createElement("span");status.className="status";status.textContent=t.status||"scheduled";const meta=document.createElement("div");meta.className="trip-meta";[formatDate(t.departure_time),"Coach: "+(t.coach_number||bus.registration_number||bus.bus_name||"—"),"৳"+(t.ticket_price??"—"),route.region||""].filter(Boolean).forEach(s=>{const span=document.createElement("span");span.textContent=s;meta.append(span);});const button=document.createElement("button");button.className="primary";button.textContent="সিট দেখুন";button.addEventListener("click",()=>openTrip(t));card.append(title,status,meta,button);$("tripList").append(card);});
+async function loadTrips() {
+  $("tripList").innerHTML = '<div class="empty">শিডিউল লোড হচ্ছে...</div>';
+  message("tripMessage","");
+  const now = new Date(), end = new Date(now.getTime()+14*86400000);
+  const {data,error} = await supabase.from("trips")
+    .select("id,departure_time,arrival_time,ticket_price,status,coach_number,supervisor_name,supervisor_phone,route:routes(starting_point,ending_point,region),bus:buses(bus_name,registration_number,total_seats)")
+    .eq("company_id",profile.company_id).is("archived_at",null).eq("is_active",true)
+    .gte("departure_time",now.toISOString()).lt("departure_time",end.toISOString())
+    .order("departure_time",{ascending:true}).limit(100);
+  if(error) { $("tripList").innerHTML=""; message("tripMessage","শিডিউল লোড হয়নি: "+error.message,"error"); return; }
+  const rows = data || [];
+  if(!rows.length) { $("tripList").innerHTML='<div class="empty">আগামী ১৪ দিনের অনুমোদিত শিডিউল পাওয়া যায়নি।</div>'; return; }
+  $("tripList").innerHTML="";
+  rows.forEach(t=>{
+    const route=t.route||{}, bus=t.bus||{}, card=document.createElement("article"); card.className="trip-card";
+    const title=document.createElement("div"); title.className="trip-route"; title.textContent=(route.starting_point||"—")+" → "+(route.ending_point||"—");
+    const meta=document.createElement("div"); meta.className="trip-meta";
+    [formatDate(t.departure_time),"Coach: "+(t.coach_number||bus.registration_number||bus.bus_name||"—"),"৳"+(t.ticket_price??"—"),route.region||""].filter(Boolean).forEach(s=>{const span=document.createElement("span");span.textContent=s;meta.append(span);});
+    const button=document.createElement("button"); button.className="primary"; button.textContent="সিট / টিকিট"; button.addEventListener("click",()=>openTrip(t));
+    card.append(title,meta,button); $("tripList").append(card);
+  });
 }
 
-async function openTrip(trip){activeTrip=trip;const route=trip.route||{},bus=trip.bus||{};$("tripDetails").innerHTML="";const h=document.createElement("h2");h.textContent=(route.starting_point||"—")+" → "+(route.ending_point||"—");const p=document.createElement("p");p.textContent=formatDate(trip.departure_time)+" · "+(trip.coach_number||bus.registration_number||"");$("tripDetails").append(h,p);view("tripView");await loadSeats();}
-async function loadSeats(){if(!activeTrip)return;$("seatGrid").innerHTML="";message("seatMessage","সিটের অবস্থা লোড হচ্ছে...");const {data,error}=await supabase.from("trip_seats").select("seat_number,status").eq("trip_id",activeTrip.id).order("seat_number",{ascending:true});if(error){message("seatMessage","সিট লোড হয়নি: "+error.message,"error");return;}if(!data?.length){message("seatMessage","এই ট্রিপের সিট পাওয়া যায়নি।","error");return;}message("seatMessage",data.length+"টি সিট পাওয়া গেছে।","ok");data.forEach(s=>{const b=document.createElement("div");b.className="seat";const status=(s.status||"available").toLowerCase();if(status==="sold")b.classList.add("sold");else if(["held","reserved"].includes(status))b.classList.add("reserved");else if(status==="blocked")b.classList.add("blocked");b.textContent=s.seat_number;$("seatGrid").append(b);});}
+async function openTrip(trip) {
+  activeTrip=trip; selectedSeats.clear(); activeStops=[];
+  const route=trip.route||{}, bus=trip.bus||{};
+  $("tripDetails").innerHTML="";
+  const h=document.createElement("h2"); h.textContent=(route.starting_point||"—")+" → "+(route.ending_point||"—");
+  const p=document.createElement("p"); p.textContent=formatDate(trip.departure_time)+" · "+(trip.coach_number||bus.registration_number||"")+" · Fare ৳"+trip.ticket_price;
+  $("tripDetails").append(h,p); view("tripView");
+  await Promise.all([loadStops(),loadSeats()]);
+}
 
-$("loginForm").addEventListener("submit",async e=>{e.preventDefault();const button=$("loginButton");button.disabled=true;button.textContent="লগইন হচ্ছে...";message("loginMessage","");try{await login($("loginId").value.trim(),$("password").value);$("hello").textContent="স্বাগতম, "+(profile.full_name||profile.login_id);$("identity").textContent=roleName(profile.role)+" · "+profile.login_id;view("homeView");await loadTrips();}catch(err){message("loginMessage",err.message||"লগইন করা যায়নি।","error");}finally{button.disabled=false;button.textContent="লগইন করুন";}});
-$("refreshTrips").addEventListener("click",loadTrips);$("backTrips").addEventListener("click",()=>view("homeView"));$("refreshSeats").addEventListener("click",loadSeats);
-$("signOut").addEventListener("click",async()=>{await supabase.auth.signOut();profile=null;activeTrip=null;$("password").value="";view("loginView");});
-async function restore(){const {data}=await supabase.auth.getSession();if(!data.session)return;const {data:u,error}=await supabase.auth.getUser();if(error||!u?.user)return;const {data:p}=await supabase.from("profiles").select("id,login_id,full_name,role,company_id,counter_id,default_boarding_point,region,schedule_regions,is_active,mobile_number").eq("id",u.user.id).maybeSingle();if(!p||p.role!=="counter_operator"||p.is_active===false)return;profile=p;$("hello").textContent="স্বাগতম, "+(p.full_name||p.login_id);$("identity").textContent=roleName(p.role)+" · "+p.login_id;view("homeView");await loadTrips();}
+async function loadStops() {
+  const {data,error}=await supabase.from("trip_stops")
+    .select("id,stop_name,stop_type,stop_order,scheduled_time,is_active")
+    .eq("trip_id",activeTrip.id).eq("is_active",true).order("stop_order",{ascending:true});
+  if(error) { message("actionMessage","Boarding/Dropping point লোড হয়নি: "+error.message,"error"); return; }
+  activeStops=data||[];
+  const boarding=activeStops.filter(x=>x.stop_type==="boarding"), dropping=activeStops.filter(x=>x.stop_type==="dropping");
+  const fill=(id,items,placeholder)=>{
+    const select=$(id);select.innerHTML="";
+    const first=document.createElement("option");first.value="";first.textContent=placeholder;select.append(first);
+    items.forEach(x=>{const opt=document.createElement("option");opt.value=x.id;opt.textContent=x.stop_name+(x.scheduled_time?" · "+x.scheduled_time:"");select.append(opt);});
+  };
+  fill("boardingStop",boarding,"Boarding Point নির্বাচন করুন");
+  fill("droppingStop",dropping,"Dropping Point নির্বাচন করুন");
+  const def=profile.default_boarding_point;
+  if(def){const opt=[...$("boardingStop").options].find(x=>x.textContent.split(" · ")[0]===def);if(opt)$("boardingStop").value=opt.value;}
+  if(!boarding.length||!dropping.length)message("actionMessage","এই ট্রিপে সক্রিয় Boarding/Dropping Stop নেই। Manager-কে Stop যোগ করতে বলুন।","error");
+}
+
+async function loadSeats() {
+  $("seatGrid").innerHTML=""; message("seatMessage","সিটের অবস্থা লোড হচ্ছে...");
+  const {data,error}=await supabase.from("trip_seats").select("seat_number,status,hold_until,held_by")
+    .eq("trip_id",activeTrip.id).order("seat_number",{ascending:true});
+  if(error){message("seatMessage","সিট লোড হয়নি: "+error.message,"error");return;}
+  seatRows=data||[];
+  if(!seatRows.length){message("seatMessage","এই ট্রিপের সিট পাওয়া যায়নি।","error");return;}
+  message("seatMessage",seatRows.length+"টি সিট পাওয়া গেছে। Available সিট চাপ দিয়ে নির্বাচন করুন (সর্বোচ্চ ৮টি)।","ok");
+  renderSeats();
+}
+function renderSeats() {
+  $("seatGrid").innerHTML="";
+  seatRows.forEach(s=>{
+    const b=document.createElement("button");b.type="button";b.className="seat";
+    const status=(s.status||"available").toLowerCase();
+    if(selectedSeats.has(s.seat_number))b.classList.add("selected");
+    else if(status==="sold")b.classList.add("sold");
+    else if(["held","reserved"].includes(status))b.classList.add("reserved");
+    else if(status==="blocked")b.classList.add("blocked");
+    else b.classList.add("available");
+    b.textContent=s.seat_number;b.disabled=holdBusy||(!selectedSeats.has(s.seat_number)&&status!=="available");
+    b.title=status==="available"?"Seat নির্বাচন করুন":status;
+    b.addEventListener("click",()=>toggleSeat(s));$("seatGrid").append(b);
+  });
+  $("selectedSeatText").textContent=selectedSeats.size?[...selectedSeats].join(", "):"কোনো Seat নির্বাচন করা হয়নি";
+  $("selectedCount").textContent=selectedSeats.size+"/8";
+  $("sellButton").disabled=!selectedSeats.size;
+  $("reserveButton").disabled=!selectedSeats.size;
+}
+async function toggleSeat(seat) {
+  if(holdBusy)return;const n=seat.seat_number;
+  if(selectedSeats.has(n)){
+    holdBusy=true;renderSeats();
+    try{
+      const {error}=await supabase.rpc("busnex_release_own_seat_hold",{p_trip_id:activeTrip.id,p_seat_number:n});
+      if(error)throw error;selectedSeats.delete(n);
+    }catch(e){message("actionMessage","Seat Hold ছাড়ানো যায়নি: "+e.message,"error");}
+    finally{holdBusy=false;renderSeats();}
+    return;
+  }
+  if(selectedSeats.size>=8){message("actionMessage","একবারে সর্বোচ্চ ৮টি Seat নির্বাচন করা যাবে।","error");return;}
+  holdBusy=true;renderSeats();
+  try{
+    const {data,error}=await supabase.rpc("busnex_hold_seat",{p_trip_id:activeTrip.id,p_seat_number:n,p_confirm_past_date:false});
+    if(error)throw error;
+    selectedSeats.add(n);message("actionMessage","Seat "+n+" আপনার Counter-এর জন্য Hold হয়েছে।","ok");
+    if(data?.hold_until)seat.hold_until=data.hold_until;
+  }catch(e){message("actionMessage","Seat Hold হয়নি: "+e.message,"error");await loadSeats();}
+  finally{holdBusy=false;renderSeats();}
+}
+function getPassenger() {
+  const name=cleanText($("passengerName").value),phone=cleanText($("passengerPhone").value),gender=$("passengerGender").value;
+  const boarding=$("boardingStop").value,dropping=$("droppingStop").value;
+  if(!name||!phone||!gender||!boarding||!dropping)throw new Error("Passenger Name, Phone, Gender, Boarding ও Dropping পূরণ করুন।");
+  const b=activeStops.find(x=>x.id===boarding),d=activeStops.find(x=>x.id===dropping);
+  if(!b||!d||b.stop_order>=d.stop_order)throw new Error("Boarding Stop অবশ্যই Dropping Stop-এর আগে হতে হবে।");
+  return {name,phone,gender,boarding,dropping};
+}
+async function sellSelected() {
+  if(!selectedSeats.size)return;let passenger;
+  try{passenger=getPassenger();}catch(e){message("actionMessage",e.message,"error");return;}
+  if(!confirm("Seat "+[...selectedSeats].join(", ")+"-এর Ticket বিক্রি করবেন?"))return;
+  $("sellButton").disabled=true;
+  try{
+    const seats=[...selectedSeats],discounts=seats.map(()=>0);
+    const {data,error}=await supabase.rpc("busnex_sell_tickets_batch_with_discount",{
+      p_trip_id:activeTrip.id,p_seat_numbers:seats,p_discount_amounts:discounts,
+      p_passenger_name:passenger.name,p_passenger_phone:passenger.phone,
+      p_boarding_stop_id:passenger.boarding,p_dropping_stop_id:passenger.dropping,
+      p_passenger_gender:passenger.gender,p_confirm_past_date:false
+    });
+    if(error)throw error;
+    if(!Array.isArray(data)||data.length!==seats.length)throw new Error("Ticket sale result সম্পূর্ণ পাওয়া যায়নি।");
+    selectedSeats.clear();message("actionMessage",seats.length+"টি Ticket সফলভাবে বিক্রি হয়েছে।","ok");
+    $("passengerName").value="";$("passengerPhone").value="";
+    await loadSeats();
+  }catch(e){message("actionMessage","Ticket বিক্রি হয়নি: "+e.message,"error");await loadSeats();}
+  finally{renderSeats();}
+}
+async function reserveSelected() {
+  if(!selectedSeats.size)return;let passenger;
+  try{passenger=getPassenger();}catch(e){message("actionMessage",e.message,"error");return;}
+  const validTill=$("reservationTill").value;
+  if(!validTill||new Date(validTill)<=new Date()){message("actionMessage","Reservation Valid Till ভবিষ্যতের সময় দিন।","error");return;}
+  const type=$("reservationType").value;
+  if(!confirm("Seat "+[...selectedSeats].join(", ")+" Reservation করবেন? Counter-এর Reservation Permission প্রয়োজন হতে পারে।"))return;
+  $("reserveButton").disabled=true;
+  try{
+    const {data,error}=await supabase.rpc("busnex_create_reservation",{
+      p_trip_id:activeTrip.id,p_reservation_type:type,p_seat_numbers:[...selectedSeats],
+      p_passenger_name:passenger.name,p_passenger_phone:passenger.phone,p_passenger_gender:passenger.gender,
+      p_boarding_stop_id:passenger.boarding,p_dropping_stop_id:passenger.dropping,
+      p_valid_till:new Date(validTill).toISOString(),p_counter_id:null
+    });
+    if(error)throw error;
+    selectedSeats.clear();message("actionMessage","Reservation তৈরি হয়েছে। Reservation ID: "+data,"ok");
+    $("passengerName").value="";$("passengerPhone").value="";
+    await loadSeats();
+  }catch(e){message("actionMessage","Reservation হয়নি: "+e.message,"error");await loadSeats();}
+  finally{renderSeats();}
+}
+
+$("loginForm").addEventListener("submit",async e=>{
+  e.preventDefault();const button=$("loginButton");button.disabled=true;button.textContent="লগইন হচ্ছে...";message("loginMessage","");
+  try{await login($("loginId").value.trim(),$("password").value);$("hello").textContent="স্বাগতম, "+(profile.full_name||profile.login_id);$("identity").textContent=roleName(profile.role)+" · "+profile.login_id;view("homeView");await loadTrips();}
+  catch(err){message("loginMessage",err.message||"লগইন করা যায়নি।","error");}
+  finally{button.disabled=false;button.textContent="লগইন করুন";}
+});
+$("refreshTrips").addEventListener("click",loadTrips);
+$("backTrips").addEventListener("click",()=>{selectedSeats.clear();view("homeView");});
+$("refreshSeats").addEventListener("click",async()=>{await loadSeats();});
+$("sellButton").addEventListener("click",sellSelected);
+$("reserveButton").addEventListener("click",reserveSelected);
+$("signOut").addEventListener("click",async()=>{await supabase.auth.signOut();profile=null;activeTrip=null;selectedSeats.clear();$("password").value="";view("loginView");});
+async function restore(){
+  const {data}=await supabase.auth.getSession();if(!data.session)return;
+  const {data:u,error}=await supabase.auth.getUser();if(error||!u?.user)return;
+  const {data:p}=await supabase.from("profiles").select("id,login_id,full_name,role,company_id,counter_id,default_boarding_point,region,schedule_regions,is_active,mobile_number").eq("id",u.user.id).maybeSingle();
+  if(!p||p.role!=="counter_operator"||p.is_active===false||!p.company_id||!p.counter_id)return;
+  profile=p;$("hello").textContent="স্বাগতম, "+(p.full_name||p.login_id);$("identity").textContent=roleName(p.role)+" · "+p.login_id;view("homeView");await loadTrips();
+}
 restore();
-if("serviceWorker" in navigator && location.protocol!=="file:"){navigator.serviceWorker.register("./sw.js").catch(error=>console.warn("PWA shell cache unavailable",error));}
+if("serviceWorker" in navigator && location.protocol!=="file:")navigator.serviceWorker.register("./sw.js").catch(error=>console.warn("PWA shell cache unavailable",error));
