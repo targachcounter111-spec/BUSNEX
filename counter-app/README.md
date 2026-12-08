@@ -10,7 +10,7 @@ This isolated app is developed on the \`busnex-counter-app\` branch. It does not
 - Uses existing seat hold/release RPCs.
 - Supports single passenger details with up to 8 selected seats, per-seat discount, batch ticket sale, and standard/VIP reservation using existing RPCs.
 - Loads seat order from the saved trip seat layout and supports passenger ticket preview/printing with company footer and boarding/reporting times.
-- Provides a one-tap route to the full BUSNEX web workspace for management features; the app does not reimplement company/admin management yet.
+- Provides a one-tap route to the full BUSNEX web workspace for management features; the installed PWA scope includes the main web workspace so the user can continue in app mode. The app does not reimplement company/admin management natively yet.
 - Shows sold tickets belonging to the logged-in operator's assigned counter and offers batch cancellation; the database verifies cancel permission.
 - PWA manifest and static-shell service worker; authenticated API data is not cached.
 

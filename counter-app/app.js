@@ -78,7 +78,7 @@ function renderRoleTools() {
   const cfg=configs[role];if(!cfg)return;
   $("roleToolsTitle").textContent=cfg.title;$("roleToolsDescription").textContent=cfg.description;
   const grid=$("roleToolsGrid");grid.innerHTML="";
-  cfg.cards.forEach(([icon,title,desc])=>{const a=document.createElement("a");a.className="role-tool-card";a.href="https://busnex.vercel.app/";a.target="_blank";a.rel="noopener noreferrer";const i=document.createElement("span");i.className="role-tool-icon";i.textContent=icon;const h=document.createElement("strong");h.textContent=title;const p=document.createElement("small");p.textContent=desc;a.append(i,h,p);grid.append(a);});
+  cfg.cards.forEach(([icon,title,desc])=>{const a=document.createElement("a");a.className="role-tool-card";a.href="https://busnex.vercel.app/";a.target="_self";a.rel="noopener noreferrer";const i=document.createElement("span");i.className="role-tool-icon";i.textContent=icon;const h=document.createElement("strong");h.textContent=title;const p=document.createElement("small");p.textContent=desc;a.append(i,h,p);grid.append(a);});
 }
 
 async function loadTrips() {
