@@ -87,7 +87,7 @@ async function loadStops() {
     .eq("trip_id",activeTrip.id).eq("is_active",true).order("stop_order",{ascending:true});
   if(error) { message("actionMessage","Boarding/Dropping point লোড হয়নি: "+error.message,"error"); return; }
   activeStops=data||[];
-  const boarding=activeStops.filter(x=>x.stop_type==="boarding"), dropping=activeStops.filter(x=>x.stop_type==="dropping");
+  const boarding=activeStops.filter(x=>["boarding","both"].includes(x.stop_type)), dropping=activeStops.filter(x=>["dropping","both"].includes(x.stop_type));
   const fill=(id,items,placeholder)=>{
     const select=$(id);select.innerHTML="";
     const first=document.createElement("option");first.value="";first.textContent=placeholder;select.append(first);
@@ -107,7 +107,8 @@ async function loadSeats() {
     .eq("trip_id",activeTrip.id).order("seat_number",{ascending:true});
   if(error){message("seatMessage","সিট লোড হয়নি: "+error.message,"error");return;}
   seatRows=data||[];
-  seatRows.forEach(s=>{if((s.status||"").toLowerCase()==="held"&&s.held_by===profile.id&&(!s.hold_until||new Date(s.hold_until)>new Date()))selectedSeats.add(s.seat_number);});
+  selectedSeats.forEach(n=>{const row=seatRows.find(x=>x.seat_number===n);if(!row||((row.status||"").toLowerCase()!=="available"&& !((row.status||"").toLowerCase()==="held"&&row.held_by===profile.id&&row.hold_until&&new Date(row.hold_until)>new Date())))selectedSeats.delete(n);});
+  seatRows.forEach(s=>{if((s.status||"").toLowerCase()==="held"&&s.held_by===profile.id&&s.hold_until&&new Date(s.hold_until)>new Date())selectedSeats.add(s.seat_number);});
   if(!seatRows.length){message("seatMessage","এই ট্রিপের সিট পাওয়া যায়নি।","error");return;}
   message("seatMessage",seatRows.length+"টি সিট পাওয়া গেছে। Available সিট চাপ দিয়ে নির্বাচন করুন (সর্বোচ্চ ৮টি)।","ok");
   renderSeats();
@@ -191,7 +192,7 @@ async function sellSelected() {
     if(!Array.isArray(data)||data.length!==seats.length)throw new Error("Ticket sale result সম্পূর্ণ পাওয়া যায়নি।");
     selectedSeats.clear();message("actionMessage",seats.length+"টি Ticket সফলভাবে বিক্রি হয়েছে।","ok");
     $("passengerName").value="";$("passengerPhone").value="";
-    await loadSeats();
+    await Promise.all([loadSeats(),loadTickets()]);
   }catch(e){message("actionMessage","Ticket বিক্রি হয়নি: "+e.message,"error");await loadSeats();}
   finally{renderSeats();}
 }
@@ -229,7 +230,7 @@ async function releaseSelectedHolds() {
 }
 
 async function loadTickets() {
-  selectedCancelIds.clear();
+  selectedCancelIds.clear();$("cancelTicketsButton").disabled=true;$("cancelTicketsButton").textContent="Selected Ticket Cancel";
   $("ticketList").innerHTML='<div class="empty">বিক্রি হওয়া Ticket লোড হচ্ছে...</div>';
   message("ticketMessage","");
   const {data,error}=await supabase.from("tickets")
