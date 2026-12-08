@@ -377,10 +377,9 @@ async function loadTickets() {
   selectedCancelIds.clear();$("cancelTicketsButton").disabled=true;$("cancelTicketsButton").textContent="Selected Ticket Cancel";
   $("ticketList").innerHTML='<div class="empty">বিক্রি হওয়া Ticket লোড হচ্ছে...</div>';
   message("ticketMessage","");
-  const {data,error}=await supabase.from("tickets")
-    .select("id,seat_number,passenger_name,passenger_phone,ticket_price,discount_amount,paid_price,created_at,status,counter_id")
-    .eq("trip_id",activeTrip.id).eq("status","sold")
-    .order("created_at",{ascending:false}).limit(100);
+  let ticketQuery=supabase.from("tickets").select("id,seat_number,passenger_name,passenger_phone,ticket_price,discount_amount,paid_price,created_at,status,counter_id").eq("trip_id",activeTrip.id).eq("status","sold").order("created_at",{ascending:false}).limit(200);
+  if(profile.role==="counter_operator")ticketQuery=ticketQuery.eq("counter_id",profile.counter_id);
+  const {data,error}=await ticketQuery;
   if(error){$("ticketList").innerHTML="";message("ticketMessage","Ticket list লোড হয়নি: "+error.message,"error");return;}
   const rows=data||[];
   if(!rows.length){$("ticketList").innerHTML='<div class="empty">এই Counter-এর কোনো Active Sold Ticket নেই।</div>';message("ticketMessage","Counter-এর sold ticket দেখানো হচ্ছে।");return;}
