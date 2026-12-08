@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#15803d"><meta name="description" content="BUSNEX Counter mobile app for authorized bus counter operators.">
+<link rel="manifest" href="./manifest.webmanifest"><link rel="stylesheet" href="./styles.css">
+<title>BUSNEX Counter</title>
+</head>
+<body>
+<header class="topbar"><div class="brand"><span class="brand-mark">B</span><div><strong>BUSNEX</strong><small>COUNTER</small></div></div><button id="signOut" class="quiet hidden" type="button">লগআউট</button></header>
+<main>
+<section id="loginView" class="login-shell">
+ <div class="welcome"><div class="eyebrow">COUNTER OPERATIONS</div><h1>আপনার কাউন্টার,<br>এখন হাতের মুঠোয়।</h1><p>BUSNEX Counter-এ লগইন করে আপনার অনুমোদিত ট্রিপ দেখুন।</p></div>
+ <form id="loginForm" class="panel login-form">
+  <label for="loginId">Login ID</label><input id="loginId" autocomplete="username" required placeholder="আপনার Operator ID">
+  <label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required placeholder="আপনার Password">
+  <button class="primary wide" id="loginButton">লগইন করুন</button><p id="loginMessage" class="message" role="status"></p>
+ </form>
+</section>
+<section id="homeView" class="hidden">
+ <div class="welcome compact"><div class="eyebrow">BUSNEX WORKSPACE</div><h1 id="hello">স্বাগতম</h1><p id="identity"></p></div>
+ <section id="roleTools" class="role-tools hidden"><div class="role-tools-head"><span class="eyebrow">YOUR WORKSPACE</span><h2 id="roleToolsTitle">আপনার অনুমোদিত কাজ</h2><p id="roleToolsDescription">Role অনুযায়ী BUSNEX-এর কাজ নির্বাচন করুন।</p></div><div id="roleToolsGrid" class="role-tools-grid"></div><p class="hint">Manager ও Admin-এর পূর্ণ management module বিদ্যমান BUSNEX Web-এ খুলবে। নিরাপত্তার জন্য Web-এ আলাদা করে লগইন করতে হতে পারে।</p></section>
+ <div id="tripToolbar" class="toolbar"><div><strong>আপনার শিডিউল</strong><small>আপনার Counter-এর অনুমোদিত ট্রিপ</small></div><button id="refreshTrips" class="secondary">↻ রিফ্রেশ</button></div>
+ <div id="tripMessage" class="message" role="status"></div><div id="tripList" class="trip-list"><div class="empty">শিডিউল লোড হচ্ছে...</div></div>
+</section>
+<section id="tripView" class="hidden">
+ <button id="backTrips" class="back">← শিডিউলে ফিরুন</button><div id="tripDetails" class="panel"></div>
+ <div class="toolbar"><div><strong>সিট নির্বাচন</strong><small>সর্বোচ্চ ৮টি Seat · Selected <span id="selectedCount">0/8</span></small></div><button id="refreshSeats" class="secondary">↻ সিট রিফ্রেশ</button></div>
+ <div id="seatMessage" class="message"></div><div id="seatGrid" class="seat-grid"></div>\n <section class="panel reservation-panel"><div class="toolbar"><div><strong>Reservation Management</strong><small>নিজের Counter-এর Reservation Confirm / Cancel</small></div><button id="refreshReservations" class="secondary">↻</button></div><div id="reservationMessage" class="message"></div><div id="reservationList" class="reservation-list"></div></section>
+ <section class="panel ticket-panel"><div class="toolbar"><div><strong>এই Counter-এর Sold Ticket</strong><small>Cancel করার জন্য Ticket নির্বাচন করুন</small></div><button id="refreshTickets" class="secondary">↻</button></div><div id="ticketMessage" class="message"></div><div id="ticketList" class="ticket-list"></div><button id="cancelTicketsButton" class="danger wide" disabled>Selected Ticket Cancel</button></section>
+ <div class="panel passenger-form">
+  <h2>Passenger / Ticket Details</h2><p class="hint">Selected Seat: <strong id="selectedSeatText">কোনো Seat নির্বাচন করা হয়নি</strong></p>
+  <label for="passengerName">Passenger Name</label><input id="passengerName" autocomplete="name" placeholder="যাত্রীর নাম">
+  <label for="passengerPhone">Passenger Phone</label><input id="passengerPhone" inputmode="tel" autocomplete="tel" placeholder="মোবাইল নম্বর">
+  <label for="passengerGender">Gender</label><select id="passengerGender"><option value="">নির্বাচন করুন</option><option value="Male">Male</option><option value="Female">Female</option></select>
+  <label for="boardingStop">Boarding Point</label><select id="boardingStop"><option value="">Boarding Point লোড হচ্ছে...</option></select>
+  <label for="droppingStop">Dropping Point</label><select id="droppingStop"><option value="">Dropping Point লোড হচ্ছে...</option></select>
+  <div class="reservation-box"><label for="reservationType">Reservation Type</label><select id="reservationType"><option value="standard">Standard</option><option value="vip">VIP</option></select>
+   <label for="reservationTill">Reservation Valid Till</label><input id="reservationTill" type="datetime-local"></div>
+  <div class="action-buttons"><button id="sellButton" class="primary" disabled>Ticket Sell</button><button id="reserveButton" class="secondary" disabled>Reserve Seat</button></div>
+  <p id="actionMessage" class="message" role="status"></p>
+  <p class="hint">Ticket sale ও reservation BUSNEX-এর বিদ্যমান server-side permission/RPC ব্যবহার করে। Permission না থাকলে server action প্রত্যাখ্যান করবে।</p>
+ </div>
+</section>
+</main>
+<footer>BUSNEX BD CONCERN OF TAFSIR</footer>
+<script type="module" src="./app.js"></script>
+</body></html>
