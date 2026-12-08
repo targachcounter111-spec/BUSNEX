@@ -80,6 +80,7 @@ function renderRoleTools() {
   const role=profile?.role;
   const isCounter=role==="counter_operator";
   $("roleTools").classList.toggle("hidden",isCounter);
+  $("counterSchedule").classList.toggle("hidden",!isCounter);
   $("tripToolbar").classList.toggle("hidden",!isCounter);
   $("tripList").classList.toggle("hidden",!isCounter);
   if(isCounter)return;
