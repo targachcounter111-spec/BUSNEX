@@ -7,7 +7,7 @@
 <title>BUSNEX Counter</title>
 </head>
 <body>
-<header class="topbar"><div class="brand"><span class="brand-mark">B</span><div><strong>BUSNEX</strong><small>COUNTER</small></div></div><button id="signOut" class="quiet hidden" type="button">লগআউট</button></header>
+<header class="topbar"><div class="brand"><span class="brand-mark">B</span><div><strong>BUSNEX</strong><small>COUNTER</small></div></div><div class="top-actions"><button id="openWebWorkspace" class="secondary hidden" type="button">Full Workspace</button><button id="signOut" class="quiet hidden" type="button">লগআউট</button></div></header>
 <main>
 <section id="loginView" class="login-shell">
  <div class="welcome"><div class="eyebrow">COUNTER OPERATIONS</div><h1>আপনার কাউন্টার,<br>এখন হাতের মুঠোয়।</h1><p>BUSNEX Counter-এ লগইন করে আপনার অনুমোদিত ট্রিপ দেখুন।</p></div>
@@ -33,6 +33,7 @@
   <label for="passengerName">Passenger Name</label><input id="passengerName" autocomplete="name" placeholder="যাত্রীর নাম">
   <label for="passengerPhone">Passenger Phone</label><input id="passengerPhone" inputmode="tel" autocomplete="tel" placeholder="মোবাইল নম্বর">
   <label for="passengerGender">Gender</label><select id="passengerGender"><option value="">নির্বাচন করুন</option><option value="Male">Male</option><option value="Female">Female</option></select>
+  <label for="discountAmount">Discount per Seat (৳)</label><input id="discountAmount" type="number" min="0" step="0.01" value="0" inputmode="decimal">
   <label for="boardingStop">Boarding Point</label><select id="boardingStop"><option value="">Boarding Point লোড হচ্ছে...</option></select>
   <label for="droppingStop">Dropping Point</label><select id="droppingStop"><option value="">Dropping Point লোড হচ্ছে...</option></select>
   <div class="reservation-box"><label for="reservationType">Reservation Type</label><select id="reservationType"><option value="standard">Standard</option><option value="vip">VIP</option></select>
