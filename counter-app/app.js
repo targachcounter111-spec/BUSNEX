@@ -6,7 +6,7 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
 });
 const $ = id => document.getElementById(id);
-let profile = null, activeTrip = null, activeStops = [], seatRows = [], seatGenderByNumber = new Map(), selectedSeats = new Set(), selectedCancelIds = new Set(), holdBusy = false;
+let profile = null, activeTrip = null, activeStops = [], seatRows = [], seatLayoutRows = [], seatGenderByNumber = new Map(), selectedSeats = new Set(), selectedCancelIds = new Set(), holdBusy = false, allTrips = [], selectedTripDate = "";
 
 function message(id, text, type="") {
   const el = $(id); el.textContent = text; el.className = "message " + type;
@@ -23,6 +23,20 @@ function formatDate(value) {
   return value ? new Date(value).toLocaleString("bn-BD",{dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Dhaka"}) : "—";
 }
 function cleanText(value) { return String(value || "").trim(); }
+function tripDateKey(value) { return new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Dhaka",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(value)); }
+function tripDateParts(key) { const [year,month,day]=key.split("-").map(Number); return new Date(Date.UTC(year,month-1,day,6)); }
+function tripDateLabel(key) { const date=tripDateParts(key); return {weekday:new Intl.DateTimeFormat("bn-BD",{weekday:"short",timeZone:"Asia/Dhaka"}).format(date),day:new Intl.DateTimeFormat("bn-BD",{day:"2-digit",timeZone:"Asia/Dhaka"}).format(date),month:new Intl.DateTimeFormat("bn-BD",{month:"short",timeZone:"Asia/Dhaka"}).format(date),full:new Intl.DateTimeFormat("bn-BD",{dateStyle:"full",timeZone:"Asia/Dhaka"}).format(date)}; }
+function tripTime(value) { return value ? new Date(value).toLocaleTimeString("bn-BD",{hour:"2-digit",minute:"2-digit",hour12:true,timeZone:"Asia/Dhaka"}) : "—"; }
+function renderSchedule() {
+ const days=$("scheduleDays"),summary=$("scheduleSummary"),list=$("tripList");days.innerHTML="";list.innerHTML="";
+ const grouped=new Map();allTrips.forEach(trip=>{const key=tripDateKey(trip.departure_time);if(!grouped.has(key))grouped.set(key,[]);grouped.get(key).push(trip);});
+ const keys=[...grouped.keys()].sort();
+ if(!keys.length){days.innerHTML='<div class="empty">কোনো শিডিউল পাওয়া যায়নি</div>';summary.textContent="";list.innerHTML='<div class="empty">এই সময়ের মধ্যে আপনার অনুমোদিত শিডিউল নেই।</div>';return;}
+ if(!keys.includes(selectedTripDate))selectedTripDate=keys[0];
+ keys.forEach(key=>{const label=tripDateLabel(key),button=document.createElement("button");button.type="button";button.className="day-chip"+(key===selectedTripDate?" active":"");button.innerHTML='<span class="day-week"></span><strong class="day-number"></strong><small class="day-month"></small><em class="day-count"></em>';button.querySelector(".day-week").textContent=label.weekday;button.querySelector(".day-number").textContent=label.day;button.querySelector(".day-month").textContent=label.month;button.querySelector(".day-count").textContent=grouped.get(key).length+" trip";button.addEventListener("click",()=>{selectedTripDate=key;renderSchedule();});days.append(button);});
+ const trips=grouped.get(selectedTripDate)||[];summary.textContent=tripDateLabel(selectedTripDate).full+" · "+trips.length+"টি শিডিউল";
+ trips.forEach(t=>{const route=t.route||{},bus=t.bus||{},card=document.createElement("article");card.className="trip-card";const top=document.createElement("div");top.className="trip-card-top";const coach=document.createElement("span");coach.className="trip-coach";coach.textContent=t.coach_number||bus.registration_number||bus.bus_name||"Coach";const fare=document.createElement("strong");fare.className="trip-fare";fare.textContent="৳"+(t.ticket_price??"—");top.append(coach,fare);const title=document.createElement("div");title.className="trip-route";title.textContent=(route.starting_point||"—")+" → "+(route.ending_point||"—");const time=document.createElement("div");time.className="trip-time";time.textContent=tripTime(t.departure_time);const meta=document.createElement("div");meta.className="trip-meta";[route.region||"",bus.bus_name||"",t.supervisor_name?"Supervisor: "+t.supervisor_name:""].filter(Boolean).forEach(value=>{const span=document.createElement("span");span.textContent=value;meta.append(span);});const button=document.createElement("button");button.className="primary trip-open";button.textContent="সিট ও টিকিট খুলুন";button.addEventListener("click",()=>openTrip(t));card.append(top,title,time,meta,button);list.append(card);});
+}
 
 async function login(login_id, password) {
   const {data,error} = await supabase.functions.invoke("clever-service",{body:{login_id,password}});
@@ -82,28 +96,13 @@ function renderRoleTools() {
 }
 
 async function loadTrips() {
-  renderRoleTools();
-  if(profile?.role!=="counter_operator") { $("tripList").innerHTML=""; message("tripMessage","আপনার Role-এর management tools উপরে দেখানো হয়েছে।","ok"); return; }
-  $("tripList").innerHTML = '<div class="empty">শিডিউল লোড হচ্ছে...</div>';
-  message("tripMessage","");
-  const now = new Date(), end = new Date(now.getTime()+14*86400000);
-  const {data,error} = await supabase.from("trips")
-    .select("id,company_id,departure_time,arrival_time,ticket_price,status,coach_number,supervisor_name,supervisor_phone,route:routes(starting_point,ending_point,region),bus:buses(bus_name,registration_number,total_seats)")
-    .eq("company_id",profile.company_id).is("archived_at",null).eq("is_active",true)
-    .gte("departure_time",now.toISOString()).lt("departure_time",end.toISOString())
-    .order("departure_time",{ascending:true}).limit(100);
-  if(error) { $("tripList").innerHTML=""; message("tripMessage","শিডিউল লোড হয়নি: "+error.message,"error"); return; }
-  const rows = data || [];
-  if(!rows.length) { $("tripList").innerHTML='<div class="empty">আগামী ১৪ দিনের অনুমোদিত শিডিউল পাওয়া যায়নি।</div>'; return; }
-  $("tripList").innerHTML="";
-  rows.forEach(t=>{
-    const route=t.route||{}, bus=t.bus||{}, card=document.createElement("article"); card.className="trip-card";
-    const title=document.createElement("div"); title.className="trip-route"; title.textContent=(route.starting_point||"—")+" → "+(route.ending_point||"—");
-    const meta=document.createElement("div"); meta.className="trip-meta";
-    [formatDate(t.departure_time),"Coach: "+(t.coach_number||bus.registration_number||bus.bus_name||"—"),"৳"+(t.ticket_price??"—"),route.region||""].filter(Boolean).forEach(s=>{const span=document.createElement("span");span.textContent=s;meta.append(span);});
-    const button=document.createElement("button"); button.className="primary"; button.textContent="সিট / টিকিট"; button.addEventListener("click",()=>openTrip(t));
-    card.append(title,meta,button); $("tripList").append(card);
-  });
+ renderRoleTools();
+ if(profile?.role!=="counter_operator"){$("tripList").innerHTML="";$("scheduleDays").innerHTML="";$("scheduleSummary").textContent="";message("tripMessage","আপনার Role-এর management tools উপরে দেখানো হয়েছে।","ok");return;}
+ $("tripList").innerHTML='<div class="empty">শিডিউল লোড হচ্ছে...</div>';message("tripMessage","");
+ const now=new Date(),end=new Date(now.getTime()+30*86400000);
+ const {data,error}=await supabase.from("trips").select("id,company_id,departure_time,arrival_time,ticket_price,status,coach_number,supervisor_name,supervisor_phone,route:routes(starting_point,ending_point,region),bus:buses(bus_name,registration_number,total_seats)").eq("company_id",profile.company_id).is("archived_at",null).eq("is_active",true).gte("departure_time",now.toISOString()).lt("departure_time",end.toISOString()).order("departure_time",{ascending:true}).limit(200);
+ if(error){allTrips=[];$("tripList").innerHTML="";message("tripMessage","শিডিউল লোড হয়নি: "+error.message,"error");return;}
+ allTrips=data||[];selectedTripDate=allTrips.length?tripDateKey(allTrips[0].departure_time):"";renderSchedule();message("tripMessage",allTrips.length+"টি শিডিউল পাওয়া গেছে · তারিখ নির্বাচন করে দেখুন","ok");
 }
 
 async function openTrip(trip) {
@@ -147,8 +146,9 @@ async function loadSeats() {
   if(!genderError) (genderRows||[]).forEach(row=>seatGenderByNumber.set(String(row.seat_number),String(row.passenger_gender||"").toLowerCase()));
   const {data:layoutRows,error:layoutError}=await supabase.from("trip_seat_layouts")
     .select("seat_number,row_label,seat_position,seat_order").eq("trip_id",activeTrip.id).order("seat_order",{ascending:true});
-  if(!layoutError && layoutRows?.length) {
-    const order=new Map(layoutRows.map((row,index)=>[String(row.seat_number),Number.isFinite(row.seat_order)?row.seat_order:index]));
+  seatLayoutRows=!layoutError&&layoutRows?.length?layoutRows:[];
+  if(seatLayoutRows.length) {
+    const order=new Map(seatLayoutRows.map((row,index)=>[String(row.seat_number),Number.isFinite(row.seat_order)?row.seat_order:index]));
     seatRows.sort((a,b)=>(order.get(String(a.seat_number))??Number.MAX_SAFE_INTEGER)-(order.get(String(b.seat_number))??Number.MAX_SAFE_INTEGER));
   }
   selectedSeats.forEach(n=>{const row=seatRows.find(x=>x.seat_number===n);if(!row||row.reservation_id||((row.status||"").toLowerCase()!=="available"&& !((row.status||"").toLowerCase()==="held"&&row.held_by===profile.id&&row.hold_until&&new Date(row.hold_until)>new Date())))selectedSeats.delete(n);});
@@ -158,31 +158,13 @@ async function loadSeats() {
   renderSeats();
 }
 function renderSeats() {
-  $("seatGrid").innerHTML="";
-  seatRows.forEach(s=>{
-    const b=document.createElement("button");b.type="button";b.className="seat";
-    const status=(s.status||"available").toLowerCase();
-    const effectiveStatus=s.reservation_id?"reserved":status;
-    if(selectedSeats.has(s.seat_number))b.classList.add("selected");
-    else if(["sold","male_sold","female_sold","sold_male","sold_female"].includes(effectiveStatus)) {
-      b.classList.add("sold");
-      const gender=seatGenderByNumber.get(String(s.seat_number))||effectiveStatus;
-      if(gender.includes("female"))b.classList.add("female-sold");
-      else if(gender.includes("male"))b.classList.add("male-sold");
-    }
-    else if(["held","reserved"].includes(effectiveStatus))b.classList.add("reserved");
-    else if(effectiveStatus==="blocked")b.classList.add("blocked");
-    else if(effectiveStatus==="available")b.classList.add("available");
-    else b.classList.add("unknown");
-    b.textContent=s.seat_number;b.disabled=holdBusy||(!selectedSeats.has(s.seat_number)&&(effectiveStatus!=="available"));
-    b.title=effectiveStatus==="available"?"Seat নির্বাচন করুন":effectiveStatus;
-    b.addEventListener("click",()=>toggleSeat(s));$("seatGrid").append(b);
-  });
-  $("selectedSeatText").textContent=selectedSeats.size?[...selectedSeats].join(", "):"কোনো Seat নির্বাচন করা হয়নি";
-  $("selectedCount").textContent=selectedSeats.size+"/8";
-  $("sellButton").disabled=!selectedSeats.size;
-  $("reserveButton").disabled=!selectedSeats.size;
+ const grid=$("seatGrid");grid.innerHTML="";const seatByNumber=new Map(seatRows.map(seat=>[String(seat.seat_number),seat]));const layout=seatLayoutRows.filter(row=>seatByNumber.has(String(row.seat_number)));
+ const renderSeat=s=>{s=s||{seat_number:""};const b=document.createElement("button");b.type="button";b.className="seat";const status=(s.status||"available").toLowerCase(),effectiveStatus=s.reservation_id?"reserved":status;if(selectedSeats.has(s.seat_number))b.classList.add("selected");else if(["sold","male_sold","female_sold","sold_male","sold_female"].includes(effectiveStatus)){b.classList.add("sold");const gender=seatGenderByNumber.get(String(s.seat_number))||effectiveStatus;if(gender.includes("female"))b.classList.add("female-sold");else if(gender.includes("male"))b.classList.add("male-sold");}else if(["held","reserved"].includes(effectiveStatus))b.classList.add("reserved");else if(effectiveStatus==="blocked")b.classList.add("blocked");else if(effectiveStatus==="available")b.classList.add("available");else b.classList.add("unknown");b.textContent=s.seat_number;b.disabled=holdBusy||(!selectedSeats.has(s.seat_number)&&(effectiveStatus!=="available"));b.title=effectiveStatus==="available"?"Seat নির্বাচন করুন":effectiveStatus;b.addEventListener("click",()=>toggleSeat(s));return b;};
+ if(layout.length){const rows=new Map();layout.forEach(item=>{const key=String(item.row_label??"");if(!rows.has(key))rows.set(key,[]);rows.get(key).push(item);});[...rows.entries()].sort((a,b)=>Math.min(...a[1].map(x=>x.seat_order))-Math.min(...b[1].map(x=>x.seat_order))).forEach(([label,items])=>{const row=document.createElement("div");row.className="bus-row";const rowTag=document.createElement("span");rowTag.className="row-tag";rowTag.textContent=label==="@"?"":label;row.append(rowTag);const left=document.createElement("div");left.className="seat-side left";const aisle=document.createElement("div");aisle.className="seat-aisle";const right=document.createElement("div");right.className="seat-side right";const sorted=items.slice().sort((a,b)=>Number(a.seat_position)-Number(b.seat_position));const lastFive=sorted.length===5;const leftItems=sorted.filter(x=>Number(x.seat_position)<=2);const rightItems=lastFive?[sorted.find(x=>Number(x.seat_position)===5),sorted.find(x=>Number(x.seat_position)===3),sorted.find(x=>Number(x.seat_position)===4)].filter(Boolean):sorted.filter(x=>Number(x.seat_position)>=3);leftItems.forEach(item=>left.append(renderSeat(seatByNumber.get(String(item.seat_number)))));rightItems.forEach(item=>right.append(renderSeat(seatByNumber.get(String(item.seat_number)))));row.append(left,aisle,right);grid.append(row);});}
+ else{const fallback=document.createElement("div");fallback.className="seat-fallback";seatRows.forEach(s=>fallback.append(renderSeat(s)));grid.append(fallback);}
+ $("selectedSeatText").textContent=selectedSeats.size?[...selectedSeats].join(", "):"কোনো Seat নির্বাচন করা হয়নি";$("selectedCount").textContent=selectedSeats.size+"/8";$("sellButton").disabled=!selectedSeats.size;$("reserveButton").disabled=!selectedSeats.size;
 }
+
 async function toggleSeat(seat) {
   if(holdBusy)return;const n=seat.seat_number;
   if(selectedSeats.has(n)){
