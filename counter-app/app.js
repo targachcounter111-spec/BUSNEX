@@ -78,7 +78,7 @@ async function openTrip(trip) {
   const h=document.createElement("h2"); h.textContent=(route.starting_point||"—")+" → "+(route.ending_point||"—");
   const p=document.createElement("p"); p.textContent=formatDate(trip.departure_time)+" · "+(trip.coach_number||bus.registration_number||"")+" · Fare ৳"+trip.ticket_price;
   $("tripDetails").append(h,p); view("tripView");
-  await Promise.all([loadStops(),loadSeats(),loadTickets()]);
+  await Promise.all([loadStops(),loadSeats(),loadTickets(),loadReservations()]);
 }
 
 async function loadStops() {
@@ -214,7 +214,7 @@ async function reserveSelected() {
     if(error)throw error;
     selectedSeats.clear();message("actionMessage","Reservation তৈরি হয়েছে। Reservation ID: "+data,"ok");
     $("passengerName").value="";$("passengerPhone").value="";
-    await loadSeats();
+    await Promise.all([loadSeats(),loadReservations()]);
   }catch(e){message("actionMessage","Reservation হয়নি: "+e.message,"error");await loadSeats();}
   finally{renderSeats();}
 }
@@ -227,6 +227,56 @@ async function releaseSelectedHolds() {
     try{await supabase.rpc("busnex_release_own_seat_hold",{p_trip_id:activeTrip.id,p_seat_number:seat});}
     catch(e){console.warn("Could not release selected hold",e);}
   }
+}
+
+
+async function loadReservations() {
+  $("reservationList").innerHTML='<div class="empty">Reservation লোড হচ্ছে...</div>';
+  message("reservationMessage","");
+  const {data,error}=await supabase.from("ticket_reservations")
+    .select("id,reservation_type,status,expires_at,created_at,counter_id")
+    .eq("trip_id",activeTrip.id).eq("counter_id",profile.counter_id)
+    .in("status",["active","confirmed"]).order("created_at",{ascending:false}).limit(80);
+  if(error){$("reservationList").innerHTML="";message("reservationMessage","Reservation লোড হয়নি: "+error.message,"error");return;}
+  const rows=data||[];
+  if(!rows.length){$("reservationList").innerHTML='<div class="empty">এই Counter-এর Active/Confirmed Reservation নেই।</div>';return;}
+  const ids=rows.map(x=>x.id);
+  const seatResult=await supabase.from("ticket_reservation_seats").select("reservation_id,seat_number,passenger_name").in("reservation_id",ids);
+  if(seatResult.error){message("reservationMessage","Reservation Seat list লোড হয়নি: "+seatResult.error.message,"error");}
+  const grouped={};(seatResult.data||[]).forEach(x=>{(grouped[x.reservation_id]||(grouped[x.reservation_id]=[])).push(x);});
+  $("reservationList").innerHTML="";
+  rows.forEach(r=>{
+    const card=document.createElement("article");card.className="reservation-card";
+    const title=document.createElement("strong");title.textContent=(r.reservation_type==="vip"?"VIP":"Standard")+" · "+r.status;
+    const detail=document.createElement("p");detail.textContent="Seat "+((grouped[r.id]||[]).map(x=>x.seat_number).join(", ")||"—")+" · Valid till "+formatDate(r.expires_at);
+    const idline=document.createElement("small");idline.textContent="Reservation ID: "+r.id;
+    const actions=document.createElement("div");actions.className="action-buttons";
+    if(r.status==="active"){
+      const confirmBtn=document.createElement("button");confirmBtn.className="primary";confirmBtn.textContent="Confirm";confirmBtn.addEventListener("click",()=>confirmReservation(r.id));actions.append(confirmBtn);
+    }
+    const cancelBtn=document.createElement("button");cancelBtn.className="danger";cancelBtn.textContent="Cancel Reservation";cancelBtn.addEventListener("click",()=>cancelReservation(r.id));actions.append(cancelBtn);
+    card.append(title,detail,idline,actions);$("reservationList").append(card);
+  });
+  message("reservationMessage",rows.length+"টি Reservation পাওয়া গেছে।","ok");
+}
+async function confirmReservation(id) {
+  if(!confirm("এই Reservation Confirm করবেন?"))return;
+  try{
+    const {data,error}=await supabase.rpc("busnex_confirm_reservation",{p_reservation_id:id});
+    if(error)throw error;
+    if(data!==true)throw new Error("Reservation expired অথবা Confirm হয়নি।");
+    message("reservationMessage","Reservation Confirm হয়েছে।","ok");
+    await Promise.all([loadReservations(),loadSeats()]);
+  }catch(e){message("reservationMessage","Confirm হয়নি: "+e.message,"error");}
+}
+async function cancelReservation(id) {
+  if(!confirm("এই Reservation Cancel করবেন?"))return;
+  try{
+    const {data,error}=await supabase.rpc("busnex_cancel_reservation",{p_reservation_id:id});
+    if(error)throw error;if(data!==true)throw new Error("Database Reservation Cancel নিশ্চিত করেনি।");
+    message("reservationMessage","Reservation Cancel হয়েছে।","ok");
+    await Promise.all([loadReservations(),loadSeats()]);
+  }catch(e){message("reservationMessage","Reservation Cancel হয়নি: "+e.message,"error");}
 }
 
 async function loadTickets() {
