@@ -1,7 +1,7 @@
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
 
 const SUPABASE_URL = "https://ikjjmiddgpruufxtyqmd.supabase.co";
-const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_8F63OX2XxhCXgGFUCEzWQA_0o";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_8F63OX2XxhCXgGFUCEzWQA_0oXG61Uo";
 const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
 });
@@ -25,7 +25,18 @@ function cleanText(value) { return String(value || "").trim(); }
 
 async function login(login_id, password) {
   const {data,error} = await supabase.functions.invoke("clever-service",{body:{login_id,password}});
-  if(error) throw error;
+  if(error) {
+    let detail = error.message || "Login request failed";
+    try {
+      const response = error.context;
+      if (response && typeof response.clone === "function") {
+        const payload = await response.clone().json();
+        if (payload?.error) detail = payload.error;
+        if (payload?.stage) detail += " (" + payload.stage + ")";
+      }
+    } catch (_) {}
+    throw new Error(detail);
+  }
   if(!data) throw new Error("সার্ভার থেকে উত্তর পাওয়া যায়নি।");
   const session = data.session || ((data.access_token && data.refresh_token) ? {access_token:data.access_token,refresh_token:data.refresh_token} : null);
   if(session) {
