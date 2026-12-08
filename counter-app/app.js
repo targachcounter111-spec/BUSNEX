@@ -98,6 +98,7 @@ async function loadStops() {
   const def=profile.default_boarding_point;
   if(def){const opt=[...$("boardingStop").options].find(x=>x.textContent.split(" · ")[0]===def);if(opt)$("boardingStop").value=opt.value;}
   if(!boarding.length||!dropping.length)message("actionMessage","এই ট্রিপে সক্রিয় Boarding/Dropping Stop নেই। Manager-কে Stop যোগ করতে বলুন।","error");
+  setDefaultReservationTill();
 }
 
 async function loadSeats() {
@@ -106,6 +107,7 @@ async function loadSeats() {
     .eq("trip_id",activeTrip.id).order("seat_number",{ascending:true});
   if(error){message("seatMessage","সিট লোড হয়নি: "+error.message,"error");return;}
   seatRows=data||[];
+  seatRows.forEach(s=>{if((s.status||"").toLowerCase()==="held"&&s.held_by===profile.id&&(!s.hold_until||new Date(s.hold_until)>new Date()))selectedSeats.add(s.seat_number);});
   if(!seatRows.length){message("seatMessage","এই ট্রিপের সিট পাওয়া যায়নি।","error");return;}
   message("seatMessage",seatRows.length+"টি সিট পাওয়া গেছে। Available সিট চাপ দিয়ে নির্বাচন করুন (সর্বোচ্চ ৮টি)।","ok");
   renderSeats();
@@ -119,7 +121,9 @@ function renderSeats() {
     else if(status==="sold")b.classList.add("sold");
     else if(["held","reserved"].includes(status))b.classList.add("reserved");
     else if(status==="blocked")b.classList.add("blocked");
-    else b.classList.add("available");
+    else if(status==="available")b.classList.add("available");
+    else if(["male_sold","female_sold","sold_male","sold_female"].includes(status))b.classList.add("sold");
+    else b.classList.add("unknown");
     b.textContent=s.seat_number;b.disabled=holdBusy||(!selectedSeats.has(s.seat_number)&&status!=="available");
     b.title=status==="available"?"Seat নির্বাচন করুন":status;
     b.addEventListener("click",()=>toggleSeat(s));$("seatGrid").append(b);
@@ -150,6 +154,18 @@ async function toggleSeat(seat) {
   }catch(e){message("actionMessage","Seat Hold হয়নি: "+e.message,"error");await loadSeats();}
   finally{holdBusy=false;renderSeats();}
 }
+function setDefaultReservationTill() {
+  if($("reservationType").value!=="standard"||!activeTrip)return;
+  const stop=activeStops.find(x=>x.id===$("boardingStop").value);if(!stop?.scheduled_time)return;
+  const dep=new Date(activeTrip.departure_time);const parts=String(stop.scheduled_time).split(":");
+  const target=new Date(dep.getFullYear(),dep.getMonth(),dep.getDate(),Number(parts[0]),Number(parts[1]||0),0,0);
+  if(target.getHours()<dep.getHours()||(target.getHours()===dep.getHours()&&target.getMinutes()<dep.getMinutes()))target.setDate(target.getDate()+1);
+  target.setMinutes(target.getMinutes()-15);
+  const pad=n=>String(n).padStart(2,"0");
+  $("reservationTill").value=target.getFullYear()+"-"+pad(target.getMonth()+1)+"-"+pad(target.getDate())+"T"+pad(target.getHours())+":"+pad(target.getMinutes());
+}
+$("boardingStop").addEventListener("change",setDefaultReservationTill);
+$("reservationType").addEventListener("change",()=>{if($("reservationType").value==="vip")$("reservationTill").value="";else setDefaultReservationTill();});
 function getPassenger() {
   const name=cleanText($("passengerName").value),phone=cleanText($("passengerPhone").value),gender=$("passengerGender").value;
   const boarding=$("boardingStop").value,dropping=$("droppingStop").value;
