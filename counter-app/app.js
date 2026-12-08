@@ -279,13 +279,13 @@ async function releaseSelectedHolds() {
 
 
 async function loadReservationAccess(){
- reservationPermissions=new Set();reservationCounters=[];selectedReservationCounter="";
+ const previousCounter=selectedReservationCounter;reservationPermissions=new Set();reservationCounters=[];selectedReservationCounter=previousCounter;
  try{
   const role=profile.role;
   const [pr,cr]=await Promise.all([supabase.rpc("busnex_get_reservation_permissions",{p_company_id:profile.company_id}),role==="counter_operator"?Promise.resolve({data:[],error:null}):supabase.rpc("busnex_get_reservation_booking_counters",{p_company_id:profile.company_id})]);
   if(pr.error)throw pr.error;const permissions=pr.data||[];
   if(role==="counter_operator")permissions.forEach(x=>reservationPermissions.add(x.reservation_type));
-  else{if(cr.error)throw cr.error;reservationCounters=cr.data||[];const sel=$("reservationCounter");sel.innerHTML="";const first=document.createElement("option");first.value="";first.textContent="Counter নির্বাচন করুন";sel.append(first);reservationCounters.forEach(c=>{const o=document.createElement("option");o.value=c.counter_id;o.textContent=c.counter_name;sel.append(o);});selectedReservationCounter=reservationCounters[0]?.counter_id||"";sel.value=selectedReservationCounter;permissions.filter(x=>x.counter_id===selectedReservationCounter).forEach(x=>reservationPermissions.add(x.reservation_type));$("reservationCounterWrap").classList.toggle("hidden",!reservationCounters.length);}
+  else{if(cr.error)throw cr.error;reservationCounters=cr.data||[];const sel=$("reservationCounter");sel.innerHTML="";const first=document.createElement("option");first.value="";first.textContent="Counter নির্বাচন করুন";sel.append(first);reservationCounters.forEach(c=>{const o=document.createElement("option");o.value=c.counter_id;o.textContent=c.counter_name;sel.append(o);});selectedReservationCounter=reservationCounters.some(c=>c.counter_id===previousCounter)?previousCounter:(reservationCounters[0]?.counter_id||"");sel.value=selectedReservationCounter;permissions.filter(x=>x.counter_id===selectedReservationCounter).forEach(x=>reservationPermissions.add(x.reservation_type));$("reservationCounterWrap").classList.toggle("hidden",!reservationCounters.length);}
   const box=$("reservationBox"),button=$("reserveButton"),type=$("reservationType"),allowed=[...reservationPermissions];box.classList.toggle("hidden",!allowed.length);button.classList.toggle("hidden",!allowed.length);$("reservationPanel").classList.toggle("hidden",!allowed.length);
   if(allowed.length){type.innerHTML="";allowed.forEach(v=>{const o=document.createElement("option");o.value=v;o.textContent=v==="vip"?"VIP Reservation":"Standard Reservation";type.append(o);});}
  }catch(e){$("reservationPanel").classList.add("hidden");message("actionMessage","Reservation Permission যাচাই হয়নি: "+e.message,"error");}
@@ -293,10 +293,9 @@ async function loadReservationAccess(){
 async function loadReservations() {
   $("reservationList").innerHTML='<div class="empty">Reservation লোড হচ্ছে...</div>';
   message("reservationMessage","");
-  const {data,error}=await supabase.from("ticket_reservations")
-    .select("id,reservation_type,status,expires_at,created_at,counter_id")
-    .eq("trip_id",activeTrip.id)
-    .in("status",["active","confirmed"]).order("created_at",{ascending:false}).limit(80);
+  let reservationQuery=supabase.from("ticket_reservations").select("id,reservation_type,status,expires_at,created_at,counter_id").eq("trip_id",activeTrip.id).in("status",["active","confirmed"]).order("created_at",{ascending:false}).limit(80);
+  if(profile.role==="counter_operator")reservationQuery=reservationQuery.eq("counter_id",profile.counter_id);
+  const {data,error}=await reservationQuery;
   if(error){$("reservationList").innerHTML="";message("reservationMessage","Reservation লোড হয়নি: "+error.message,"error");return;}
   const rows=data||[];
   if(!rows.length){$("reservationList").innerHTML='<div class="empty">এই Counter-এর Active/Confirmed Reservation নেই।</div>';return;}
