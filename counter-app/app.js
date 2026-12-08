@@ -6,7 +6,7 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
 });
 const $ = id => document.getElementById(id);
-let profile = null, activeTrip = null, activeStops = [], seatRows = [], selectedSeats = new Set(), selectedCancelIds = new Set(), holdBusy = false;
+let profile = null, activeTrip = null, activeStops = [], seatRows = [], seatGenderByNumber = new Map(), selectedSeats = new Set(), selectedCancelIds = new Set(), holdBusy = false;
 
 function message(id, text, type="") {
   const el = $(id); el.textContent = text; el.className = "message " + type;
@@ -142,6 +142,9 @@ async function loadSeats() {
     .eq("trip_id",activeTrip.id).order("seat_number",{ascending:true});
   if(error){message("seatMessage","সিট লোড হয়নি: "+error.message,"error");return;}
   seatRows=data||[];
+  seatGenderByNumber=new Map();
+  const {data:genderRows,error:genderError}=await supabase.from("tickets").select("seat_number,passenger_gender").eq("trip_id",activeTrip.id).eq("status","sold");
+  if(!genderError) (genderRows||[]).forEach(row=>seatGenderByNumber.set(String(row.seat_number),String(row.passenger_gender||"").toLowerCase()));
   const {data:layoutRows,error:layoutError}=await supabase.from("trip_seat_layouts")
     .select("seat_number,row_label,seat_position,seat_order").eq("trip_id",activeTrip.id).order("seat_order",{ascending:true});
   if(!layoutError && layoutRows?.length) {
@@ -161,7 +164,12 @@ function renderSeats() {
     const status=(s.status||"available").toLowerCase();
     const effectiveStatus=s.reservation_id?"reserved":status;
     if(selectedSeats.has(s.seat_number))b.classList.add("selected");
-    else if(["sold","male_sold","female_sold","sold_male","sold_female"].includes(effectiveStatus))b.classList.add("sold");
+    else if(["sold","male_sold","female_sold","sold_male","sold_female"].includes(effectiveStatus)) {
+      b.classList.add("sold");
+      const gender=seatGenderByNumber.get(String(s.seat_number))||effectiveStatus;
+      if(gender.includes("female"))b.classList.add("female-sold");
+      else if(gender.includes("male"))b.classList.add("male-sold");
+    }
     else if(["held","reserved"].includes(effectiveStatus))b.classList.add("reserved");
     else if(effectiveStatus==="blocked")b.classList.add("blocked");
     else if(effectiveStatus==="available")b.classList.add("available");
@@ -295,6 +303,8 @@ async function loadReservations() {
     const detail=document.createElement("p");detail.textContent="Seat "+((grouped[r.id]||[]).map(x=>x.seat_number).join(", ")||"—")+" · Valid till "+formatDate(r.expires_at);
     const idline=document.createElement("small");idline.textContent="Reservation ID: "+r.id;
     const actions=document.createElement("div");actions.className="action-buttons";
+    const slipBtn=document.createElement("button");slipBtn.className="secondary";slipBtn.textContent="Slip / Print";
+    slipBtn.addEventListener("click",()=>printReservationSlip(r,grouped[r.id]||[]));actions.append(slipBtn);
     if(r.status==="active"){
       const confirmBtn=document.createElement("button");confirmBtn.className="primary";confirmBtn.textContent="Confirm";confirmBtn.addEventListener("click",()=>confirmReservation(r.id));actions.append(confirmBtn);
     }
@@ -303,6 +313,39 @@ async function loadReservations() {
   });
   message("reservationMessage",rows.length+"টি Reservation পাওয়া গেছে।","ok");
 }
+
+async function printReservationSlip(reservation,seatItems) {
+  const win=window.open("about:blank","_blank");
+  if(!win){message("reservationMessage","Print window blocked হয়েছে। Browser popup allow করে আবার চেষ্টা করুন।","error");return;}
+  win.document.write("<p style='font:16px Arial;padding:24px'>Reservation Slip তৈরি হচ্ছে...</p>");
+  try {
+    const seats=seatItems||[],first=seats[0]||{};
+    const boarding=activeStops.find(x=>x.id===first.boarding_stop_id),dropping=activeStops.find(x=>x.id===first.dropping_stop_id);
+    let footer="BUSNEX THEKE TICKET KATUN GHORE BOSHEI",companyName="";
+    if(activeTrip.company_id) {
+      const [s,c]=await Promise.all([
+        supabase.from("company_ticket_settings").select("footer_text").eq("company_id",activeTrip.company_id).maybeSingle(),
+        supabase.from("companies").select("name").eq("id",activeTrip.company_id).maybeSingle()
+      ]);
+      if(!s.error&&s.data?.footer_text)footer=s.data.footer_text;
+      if(!c.error)companyName=c.data?.name||"";
+    }
+    const safe=escapeHtml,seatNames=seats.map(x=>x.seat_number).join(", ");
+    const expiry=reservation.expires_at?new Date(reservation.expires_at).toLocaleString("en-GB",{timeZone:"Asia/Dhaka"}):"—";
+    const journey=formatDate(activeTrip.departure_time);
+    const amount=seats.reduce((sum,x)=>sum+Number(x.ticket_price||0),0);
+    const doc="<!doctype html><html><head><meta charset='utf-8'><title>BUSNEX Reservation Slip</title><style>body{font-family:Arial,sans-serif;padding:18px;color:#173321}.slip{max-width:650px;margin:auto;border:1px solid #cbdccf;border-radius:12px;padding:22px}.head{display:flex;justify-content:space-between;border-bottom:2px solid #16834b;padding-bottom:12px}.head h1{margin:0;color:#16834b}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.item{padding:10px 0;border-bottom:1px solid #e5ece6;font-size:13px}.item b{display:block;font-size:11px;color:#6b7c70;margin-bottom:4px}.footer{text-align:center;margin-top:18px;padding:12px;background:#effaf2;color:#14532d;font-weight:bold}@media print{body{padding:0}.slip{border:0}}</style></head><body><article class='slip'>"+
+      "<header class='head'><div><h1>BUSNEX</h1><small>"+safe(companyName)+"</small></div><div style='text-align:right'><b>RESERVATION SLIP</b><br>"+safe(reservation.reservation_type.toUpperCase())+"</div></header>"+
+      "<h2>Passenger / Journey</h2><div class='grid'><div class='item'><b>Passenger</b>"+safe(first.passenger_name)+"</div><div class='item'><b>Mobile</b>"+safe(first.passenger_phone)+"</div>"+
+      "<div class='item'><b>Coach / Route</b>"+safe(activeTrip.coach_number||activeTrip.bus?.registration_number||"—")+" · "+safe(activeTrip.route?.starting_point)+" → "+safe(activeTrip.route?.ending_point)+"</div><div class='item'><b>Journey</b>"+safe(journey)+"</div>"+
+      "<div class='item'><b>Seats</b>"+safe(seatNames)+"</div><div class='item'><b>Boarding</b>"+safe(boarding?.stop_name)+" · "+safe(clockLabel(boarding?.scheduled_time))+"</div>"+
+      "<div class='item'><b>Dropping</b>"+safe(dropping?.stop_name)+" · "+safe(clockLabel(dropping?.scheduled_time))+"</div><div class='item'><b>Valid Till</b>"+safe(expiry)+"</div>"+
+      "<div class='item'><b>Reservation ID</b>"+safe(reservation.id)+"</div><div class='item'><b>Estimated Fare</b>BDT "+safe(amount.toFixed(2))+"</div></div>"+
+      "<div class='footer'>"+safe(footer)+"</div></article><script>window.onload=()=>setTimeout(()=>window.print(),250)</script></body></html>";
+    win.document.open();win.document.write(doc);win.document.close();
+  } catch(error){win.close();message("reservationMessage","Reservation Slip তৈরি হয়নি: "+error.message,"error");}
+}
+
 async function confirmReservation(id) {
   if(!confirm("এই Reservation Confirm করবেন?"))return;
   try{
