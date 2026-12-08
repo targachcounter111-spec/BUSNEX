@@ -1,24 +1,26 @@
-# BUSNEX Counter — initial mobile client
+# BUSNEX Counter — mobile client prototype
 
-This is an isolated first-stage mobile client on the `busnex-counter-app` branch. It does not modify the production `main` branch or deploy to the live BUSNEX website.
+This isolated app is developed on the \`busnex-counter-app\` branch. It does not modify production \`main\`, deploy the live website, or make schema changes.
 
-## Included in this stage
-- Existing BUSNEX `clever-service` login flow using the same Supabase publishable key.
-- Counter Operator-only role gate.
-- Profile-based company/counter assignment.
-- Upcoming 14-day trip list, filtered by the operator's configured `schedule_regions` when present.
-- Read-only trip seat status display.
-- Installable PWA manifest.
+## Current app functions
+- Uses the existing BUSNEX \`clever-service\` login and publishable key.
+- Allows only active Counter Operator profiles with assigned company and counter.
+- Shows upcoming 14-day schedules returned by existing RLS; schedule region is not client-filtered or widened.
+- Loads active boarding and dropping stops and seat availability.
+- Uses existing seat hold/release RPCs.
+- Supports single passenger details with up to 8 selected seats, batch ticket sale at zero discount, and standard/VIP reservation using existing RPCs.
+- Shows sold tickets belonging to the logged-in operator's assigned counter and offers batch cancellation; the database verifies cancel permission.
+- PWA manifest and static-shell service worker; authenticated API data is not cached.
 
-## Not yet enabled
-Ticket sale, reservation, confirmation, cancellation, trip management, ticket printing and offline writes are intentionally not enabled until their exact production RPC contracts, permission checks and side effects are verified against the current BUSNEX frontend and database. Do not bypass the existing RLS policies.
+## Important limits
+This is still a prototype. It has not been end-to-end tested with a real Counter Operator session. Reservation permissions, ticket cancellation permission, and current live schedules must be verified in the app before relying on it for customer transactions. Ticket printing, reservation confirmation/slip, full trip management, offline transactions, signed APK/AAB and release hosting are not yet complete. Never bypass existing RLS or RPC permissions.
 
-## Local preview
-Serve this folder over HTTPS or localhost. Open `index.html` in Chrome on Android and use **Install app / Add to Home screen**. This is a PWA preview, not a signed APK yet.
+## Preview / install
+Serve this folder over HTTPS or localhost. On Android Chrome, open \`index.html\` and use **Install app / Add to Home screen**. This is a PWA preview, not an Android APK download.
 
-## Next steps
-1. Verify the login Edge Function response and RLS-filtered trip query against a real Counter Operator account.
-2. Verify route relationship filtering for schedule regions and adjust based on actual query results.
-3. Map the exact hold, sell, reservation, confirm and cancellation RPCs and their required parameters.
-4. Add actions only after each flow has been tested without touching production tickets.
-5. Package the validated app as an Android APK/AAB and publish the real download URL in the Counter Operator menu.
+## Next
+1. Run syntax checks and verify schema relationship queries.
+2. Test login and schedule display with a Counter Operator account without sharing their password.
+3. Test sale/reservation/cancellation only on an approved test trip or with explicit authorization for production test transactions.
+4. Add ticket slip/printing and complete the remaining counter workflow.
+5. Build, sign, and host the APK; only then add the verified download URL to the Counter Operator menu in a separately approved main-branch change.
