@@ -81,7 +81,7 @@ function renderRoleTools() {
   const isCounter=role==="counter_operator";
   $("roleTools").classList.toggle("hidden",isCounter);
   $("counterSchedule").classList.toggle("hidden",!["counter_operator","company_manager"].includes(role));
-  $("tripList").classList.toggle("hidden",!isCounter);
+  $("tripList").classList.toggle("hidden",!["counter_operator","company_manager"].includes(role));
   if(isCounter)return;
   const configs={
     company_manager:{title:"Company Manager Workspace",description:"আপনার Company-এর management কাজগুলো role অনুযায়ী সাজানো।",cards:[["📊","Company Dashboard","Company-এর dashboard ও operational overview"],["🚌","Trip Management","Schedule তৈরি, edit ও trip পরিচালনা"],["👥","Counter & Operator IDs","Counter, operator ID ও access management"],["📢","Company Notice","নিজের Company-এর notice পরিচালনা"],["৳","Billing","Company billing ও payment details"],["🎟️","Ticket Booking","Web-এর booking ও ticket workflow"]]},
