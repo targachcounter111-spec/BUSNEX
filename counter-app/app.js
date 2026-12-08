@@ -293,7 +293,7 @@ async function loadReservations() {
   const rows=data||[];
   if(!rows.length){$("reservationList").innerHTML='<div class="empty">এই Counter-এর Active/Confirmed Reservation নেই।</div>';return;}
   const ids=rows.map(x=>x.id);
-  const seatResult=await supabase.from("ticket_reservation_seats").select("reservation_id,seat_number,passenger_name").in("reservation_id",ids);
+  const seatResult=await supabase.from("ticket_reservation_seats").select("reservation_id,seat_number,passenger_name,passenger_phone,passenger_gender,boarding_stop_id,dropping_stop_id,ticket_price").in("reservation_id",ids);
   if(seatResult.error){message("reservationMessage","Reservation Seat list লোড হয়নি: "+seatResult.error.message,"error");}
   const grouped={};(seatResult.data||[]).forEach(x=>{(grouped[x.reservation_id]||(grouped[x.reservation_id]=[])).push(x);});
   $("reservationList").innerHTML="";
