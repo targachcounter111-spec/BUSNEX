@@ -44,11 +44,34 @@ async function login(login_id, password) {
   }
   if(!profile) throw new Error("আপনার BUSNEX Profile পাওয়া যায়নি।");
   if(profile.is_active === false) throw new Error("এই Login ID বর্তমানে বন্ধ রয়েছে।");
-  if(profile.role !== "counter_operator") throw new Error("এই সংস্করণ শুধু Counter Operator ID-এর জন্য।");
-  if(!profile.company_id || !profile.counter_id) throw new Error("আপনার Company বা Counter Assignment পাওয়া যায়নি।");
+  const allowedRoles=["counter_operator","company_manager","super_admin","nb_sub_manager","dhaka_sub_manager"];
+  if(!allowedRoles.includes(profile.role)) throw new Error("এই BUSNEX App-এ আপনার Role এখনো অনুমোদিত নয়।");
+  if(profile.role==="counter_operator"&&(!profile.company_id||!profile.counter_id)) throw new Error("আপনার Company বা Counter Assignment পাওয়া যায়নি।");
+  if(["company_manager","nb_sub_manager","dhaka_sub_manager"].includes(profile.role)&&!profile.company_id) throw new Error("আপনার Company Assignment পাওয়া যায়নি।");
+}
+
+function renderRoleTools() {
+  const role=profile?.role;
+  const isCounter=role==="counter_operator";
+  $("roleTools").classList.toggle("hidden",isCounter);
+  $("tripToolbar").classList.toggle("hidden",!isCounter);
+  $("tripList").classList.toggle("hidden",!isCounter);
+  if(isCounter)return;
+  const configs={
+    company_manager:{title:"Company Manager Workspace",description:"আপনার Company-এর management কাজগুলো role অনুযায়ী সাজানো।",cards:[["📊","Company Dashboard","Company-এর dashboard ও operational overview"],["🚌","Trip Management","Schedule তৈরি, edit ও trip পরিচালনা"],["👥","Counter & Operator IDs","Counter, operator ID ও access management"],["📢","Company Notice","নিজের Company-এর notice পরিচালনা"],["৳","Billing","Company billing ও payment details"],["🎟️","Ticket Booking","Web-এর booking ও ticket workflow"]]},
+    super_admin:{title:"Super Admin Workspace",description:"Global tools ও company-wise management access।",cards:[["🌐","Global Dashboard","Company নির্বাচন ও global overview"],["🏢","Company Management","Company workspace ও settings"],["👤","User & ID Management","User role ও account management"],["৳","Billing Control","Company-wise billing control"],["⚙️","System Settings","Global settings ও admin tools"],["🎟️","Ticket Operations","Company workspace-এ ticket operations"]]},
+    nb_sub_manager:{title:"NB Sub Manager",description:"NB region-এর অনুমোদিত schedule ও operations।",cards:[["🗓️","NB Schedule","NB region-এর schedule ও trip list"],["🪑","Seat & Trip Sheet","অনুমোদিত seat layout ও trip sheet"],["🎟️","Ticket / Reservation","আপনার permission অনুযায়ী ticket workflow"],["🔐","Access Rules","Company ও region permission web-এ যাচাই হবে"]]},
+    dhaka_sub_manager:{title:"Dhaka Sub Manager",description:"Dhaka region-এর অনুমোদিত schedule ও operations।",cards:[["🗓️","Dhaka Schedule","Dhaka region-এর schedule ও trip list"],["🪑","Seat & Trip Sheet","অনুমোদিত seat layout ও trip sheet"],["🎟️","Ticket / Reservation","আপনার permission অনুযায়ী ticket workflow"],["🔐","Access Rules","Company ও region permission web-এ যাচাই হবে"]]}
+  };
+  const cfg=configs[role];if(!cfg)return;
+  $("roleToolsTitle").textContent=cfg.title;$("roleToolsDescription").textContent=cfg.description;
+  const grid=$("roleToolsGrid");grid.innerHTML="";
+  cfg.cards.forEach(([icon,title,desc])=>{const a=document.createElement("a");a.className="role-tool-card";a.href="https://busnex.vercel.app/";a.target="_blank";a.rel="noopener noreferrer";const i=document.createElement("span");i.className="role-tool-icon";i.textContent=icon;const h=document.createElement("strong");h.textContent=title;const p=document.createElement("small");p.textContent=desc;a.append(i,h,p);grid.append(a);});
 }
 
 async function loadTrips() {
+  renderRoleTools();
+  if(profile?.role!=="counter_operator") { $("tripList").innerHTML=""; message("tripMessage","আপনার Role-এর management tools উপরে দেখানো হয়েছে।","ok"); return; }
   $("tripList").innerHTML = '<div class="empty">শিডিউল লোড হচ্ছে...</div>';
   message("tripMessage","");
   const now = new Date(), end = new Date(now.getTime()+14*86400000);
@@ -329,12 +352,14 @@ $("backTrips").addEventListener("click",async()=>{await releaseSelectedHolds();s
 $("refreshSeats").addEventListener("click",async()=>{await loadSeats();});
 $("sellButton").addEventListener("click",sellSelected);
 $("reserveButton").addEventListener("click",reserveSelected);
-$("signOut").addEventListener("click",async()=>{await releaseSelectedHolds();await supabase.auth.signOut();profile=null;activeTrip=null;selectedSeats.clear();$("password").value="";view("loginView");});
+$("signOut").addEventListener("click",async()=>{await releaseSelectedHolds();await supabase.auth.signOut();profile=null;activeTrip=null;selectedSeats.clear();$("password").value="";$("roleToolsGrid").innerHTML="";$("roleTools").classList.add("hidden");view("loginView");});
 async function restore(){
   const {data}=await supabase.auth.getSession();if(!data.session)return;
   const {data:u,error}=await supabase.auth.getUser();if(error||!u?.user)return;
   const {data:p}=await supabase.from("profiles").select("id,login_id,full_name,role,company_id,counter_id,default_boarding_point,region,schedule_regions,is_active,mobile_number").eq("id",u.user.id).maybeSingle();
-  if(!p||p.role!=="counter_operator"||p.is_active===false||!p.company_id||!p.counter_id)return;
+  if(!p||!["counter_operator","company_manager","super_admin","nb_sub_manager","dhaka_sub_manager"].includes(p.role)||p.is_active===false)return;
+  if(p.role==="counter_operator"&&(!p.company_id||!p.counter_id))return;
+  if(["company_manager","nb_sub_manager","dhaka_sub_manager"].includes(p.role)&&!p.company_id)return;
   profile=p;$("hello").textContent="স্বাগতম, "+(p.full_name||p.login_id);$("identity").textContent=roleName(p.role)+" · "+p.login_id;view("homeView");await loadTrips();
 }
 restore();
