@@ -7251,11 +7251,8 @@ async function fetchBookingTrips(dateValue) {
     .select(`
       id,company_id,departure_time,ticket_price,status,is_active,coach_number,supervisor,supervisor_name,supervisor_phone,
       buses(bus_name,bus_type,registration_number,total_seats),
-      routes!inner(starting_point,ending_point,region),
-      trip_stops(id,stop_name,stop_type,stop_order,scheduled_time,is_active)
+      routes!inner(starting_point,ending_point,region)
     `)
-    // Include BUS OFF trips too: they must remain visible in Ticket Booking.
-    // BUS OFF only blocks sale; it must never remove the schedule from this list.
     .eq("status","scheduled")
     .is("archived_at",null)
     .gte("departure_time",range.start)
@@ -7264,7 +7261,6 @@ async function fetchBookingTrips(dateValue) {
   if (currentProfile?.role === "super_admin" && activeCompanyId) {
     bookingQuery = bookingQuery.eq("company_id",activeCompanyId);
   } else if (currentProfile?.role === "counter_operator") {
-    // Keep Counter ID searches inside both its own Company and assigned Schedule Regions.
     if (!currentProfile.company_id) throw new Error("এই Counter ID-এর Company তথ্য পাওয়া যায়নি।");
     const assignedRegions = allowedTripRegions();
     if (!assignedRegions.length) throw new Error("এই Counter ID-এর Schedule Region সেট করা নেই। Company Manager-এর সঙ্গে যোগাযোগ করুন।");
@@ -7273,14 +7269,24 @@ async function fetchBookingTrips(dateValue) {
       .in("routes.region",assignedRegions);
   }
   const {data,error} = await bookingQuery;
-
   if (error) throw error;
-  return (data || []).map(trip => ({
-    ...trip,
-    trip_stops:(trip.trip_stops || [])
-      .filter(stop => stop.is_active)
-      .sort((a,b) => a.stop_order - b.stop_order)
-  }));
+
+  const trips = data || [];
+  const tripIds = trips.map(trip => trip.id).filter(Boolean);
+  const stopResult = tripIds.length
+    ? await supabase.from("trip_stops")
+        .select("id,trip_id,stop_name,stop_type,stop_order,scheduled_time,is_active")
+        .in("trip_id",tripIds)
+        .eq("is_active",true)
+        .order("stop_order",{ascending:true})
+    : {data:[],error:null};
+  if (stopResult.error) throw new Error("Boarding/Dropping Point তথ্য: " + stopResult.error.message);
+  const stopsByTrip = new Map();
+  (stopResult.data || []).forEach(stop => {
+    if (!stopsByTrip.has(stop.trip_id)) stopsByTrip.set(stop.trip_id,[]);
+    stopsByTrip.get(stop.trip_id).push(stop);
+  });
+  return trips.map(trip => ({...trip,trip_stops:stopsByTrip.get(trip.id)||[]}));
 }
 
 function fillBookingStopOptions(trips) {
