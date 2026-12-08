@@ -25,15 +25,15 @@
 <section id="tripView" class="hidden">
  <button id="backTrips" class="back">← শিডিউলে ফিরুন</button><div id="tripDetails" class="panel"></div>
  <div class="toolbar"><div><strong>সিট নির্বাচন</strong><small>সর্বোচ্চ ৮টি Seat · Selected <span id="selectedCount">0/8</span></small></div><button id="refreshSeats" class="secondary">↻ সিট রিফ্রেশ</button></div>
- <div id="seatMessage" class="message"></div><div id="seatGrid" class="seat-grid"></div>
+ <div id="seatMessage" class="message"></div><div id="seatGrid" class="seat-grid"></div>\n <section class="panel ticket-panel"><div class="toolbar"><div><strong>এই Counter-এর Sold Ticket</strong><small>Cancel করার জন্য Ticket নির্বাচন করুন</small></div><button id="refreshTickets" class="secondary">↻</button></div><div id="ticketMessage" class="message"></div><div id="ticketList" class="ticket-list"></div><button id="cancelTicketsButton" class="danger wide" disabled>Selected Ticket Cancel</button></section>
  <div class="panel passenger-form">
   <h2>Passenger / Ticket Details</h2><p class="hint">Selected Seat: <strong id="selectedSeatText">কোনো Seat নির্বাচন করা হয়নি</strong></p>
   <label for="passengerName">Passenger Name</label><input id="passengerName" autocomplete="name" placeholder="যাত্রীর নাম">
   <label for="passengerPhone">Passenger Phone</label><input id="passengerPhone" inputmode="tel" autocomplete="tel" placeholder="মোবাইল নম্বর">
-  <label for="passengerGender">Gender</label><select id="passengerGender"><option value="">নির্বাচন করুন</option><option value="male">Male</option><option value="female">Female</option><option value="other">Other</option></select>
+  <label for="passengerGender">Gender</label><select id="passengerGender"><option value="">নির্বাচন করুন</option><option value="Male">Male</option><option value="Female">Female</option></select>
   <label for="boardingStop">Boarding Point</label><select id="boardingStop"><option value="">Boarding Point লোড হচ্ছে...</option></select>
   <label for="droppingStop">Dropping Point</label><select id="droppingStop"><option value="">Dropping Point লোড হচ্ছে...</option></select>
-  <div class="reservation-box"><label for="reservationType">Reservation Type</label><select id="reservationType"><option value="normal">Normal</option><option value="vip">VIP</option></select>
+  <div class="reservation-box"><label for="reservationType">Reservation Type</label><select id="reservationType"><option value="standard">Standard</option><option value="vip">VIP</option></select>
    <label for="reservationTill">Reservation Valid Till</label><input id="reservationTill" type="datetime-local"></div>
   <div class="action-buttons"><button id="sellButton" class="primary" disabled>Ticket Sell</button><button id="reserveButton" class="secondary" disabled>Reserve Seat</button></div>
   <p id="actionMessage" class="message" role="status"></p>
