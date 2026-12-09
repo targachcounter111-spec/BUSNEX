@@ -107,3 +107,22 @@ main{width:min(900px,100%);padding:18px 14px 44px}.compact{background:linear-gra
 @media(max-width:420px){
  #tripView{padding-top:178px!important;padding-bottom:24px!important}
 }
+
+
+/* Live Trip Status belongs to the trip page flow, not a floating screen overlay. */
+.trip-status-dock{
+ position:relative!important;
+ inset:auto!important;
+ top:auto!important;
+ bottom:auto!important;
+ left:auto!important;
+ right:auto!important;
+ transform:none!important;
+ width:100%!important;
+ max-width:872px!important;
+ margin:0 auto 14px!important;
+ z-index:1!important;
+ backdrop-filter:none!important;
+}
+#tripView{padding-top:0!important;padding-bottom:28px!important}
+@media(max-width:420px){#tripView{padding-top:0!important;padding-bottom:24px!important}}
