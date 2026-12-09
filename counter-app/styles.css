@@ -89,3 +89,21 @@ main{width:min(900px,100%);padding:18px 14px 44px}.compact{background:linear-gra
 
 /* Dock is a body-level viewport overlay, never a child of the scrolling trip panel. */
 .trip-status-dock{position:fixed!important;inset:auto 12px calc(10px + env(safe-area-inset-bottom)) 12px!important;left:12px!important;right:12px!important;transform:none!important;width:auto!important;max-width:872px;margin-inline:auto!important;z-index:999!important;}
+
+/* Pin LIVE TRIP STATUS to the top of the viewport below the sticky app header. */
+.trip-status-dock{
+ position:fixed!important;
+ top:calc(66px + env(safe-area-inset-top) + 8px)!important;
+ bottom:auto!important;
+ left:12px!important;
+ right:12px!important;
+ transform:none!important;
+ width:auto!important;
+ max-width:872px;
+ margin-inline:auto!important;
+ z-index:40!important;
+}
+#tripView{padding-top:190px!important;padding-bottom:28px!important}
+@media(max-width:420px){
+ #tripView{padding-top:178px!important;padding-bottom:24px!important}
+}
