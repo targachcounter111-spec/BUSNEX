@@ -362,6 +362,7 @@ async function toggleSeat(seat,button) {
       const {error}=await supabase.rpc("busnex_release_own_seat_hold",{p_trip_id:activeTrip.id,p_seat_number:n});
       if(error)throw error;
       selectedSeats.delete(n);
+      clearSeatHoldTimer(n);
       seat.status="available";seat.held_by=null;seat.hold_until=null;
       message("actionMessage","Seat "+n+" Hold ছেড়ে দেওয়া হয়েছে।","ok");
     }catch(e){message("actionMessage","Seat Hold ছাড়ানো যায়নি: "+e.message,"error");}
@@ -374,8 +375,9 @@ async function toggleSeat(seat,button) {
   try{
     const {data,error}=await supabase.rpc("busnex_hold_seat",{p_trip_id:activeTrip.id,p_seat_number:n,p_confirm_past_date:false});
     if(error)throw error;
-    selectedSeats.add(n);seat.status="held";seat.held_by=profile.id;seat.hold_until=data?.hold_until||null;
-    message("actionMessage","Seat "+n+" আপনার Counter-এর জন্য Hold হয়েছে।","ok");
+    selectedSeats.add(n);seat.status="held";seat.held_by=profile.id;seat.hold_until=data?.hold_until||new Date(Date.now()+105000).toISOString();
+    startSeatHoldTimer(n,seat.hold_until);
+    message("actionMessage","Seat "+n+" আপনার Counter-এর জন্য ১ মিনিট ৪৫ সেকেন্ড Hold হয়েছে।","ok");
   }catch(e){message("actionMessage","Seat Hold হয়নি: "+e.message,"error");await loadSeats();}
   finally{pendingSeatHolds.delete(n);renderSeats();updateTripDock();}
 }
