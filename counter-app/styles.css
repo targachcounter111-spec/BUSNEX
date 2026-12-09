@@ -156,3 +156,15 @@ main{width:min(900px,100%);padding:18px 14px 44px}.compact{background:linear-gra
  #tripView .bus-row{grid-template-columns:14px minmax(0,1fr) 54px minmax(0,1fr)!important}
  #tripView .seat-aisle .aisle-center-seat{max-width:52px!important;height:40px!important;min-height:40px!important;font-size:10px!important}
 }
+
+/* Schedule cards: live seat counts and supervisor contact, visible without opening a trip. */
+.trip-supervisor{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:8px 0 10px;padding:9px 11px;border:1px solid #e1eee4;border-radius:11px;background:#f7fbf8;font-size:11px}
+.trip-supervisor strong{color:#245536;font-size:11px}
+.trip-supervisor a{color:#147a40;font-weight:800;text-decoration:none}
+.trip-seat-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:2px 0 12px}
+.trip-seat-stat{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:9px 8px;border-radius:10px;background:#f2f7f3;border:1px solid #e3ece5}
+.trip-seat-stat small{font-size:10px;color:#64766a}
+.trip-seat-stat strong{font-size:17px;color:#174b2b;font-weight:900;font-variant-numeric:tabular-nums}
+.trip-seat-stat.sold{background:#fff2f1;border-color:#f3d6d3}.trip-seat-stat.sold strong{color:#b42318}
+.trip-seat-stat.available{background:#effaf2;border-color:#d5ebda}.trip-seat-stat.available strong{color:#168348}
+.trip-seat-stat.reserved{background:#fff8e8;border-color:#f0e2bd}.trip-seat-stat.reserved strong{color:#946200}
