@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#15803d"><meta name="description" content="BUSNEX Counter mobile app for authorized bus counter operators.">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="BUSNEX"><link rel="apple-touch-icon" href="./icon.svg">
-<link rel="manifest" href="./manifest.webmanifest"><link rel="stylesheet" href="./styles.css?v=14">
+<link rel="manifest" href="./manifest.webmanifest"><link rel="stylesheet" href="./styles.css?v=15">
 <title>BUSNEX Counter</title>
 </head>
 <body>
@@ -45,10 +45,11 @@
   <p id="actionMessage" class="message" role="status"></p>
   <p class="hint">Ticket sale ও reservation BUSNEX-এর বিদ্যমান server-side permission/RPC ব্যবহার করে। Permission না থাকলে server action প্রত্যাখ্যান করবে।</p>
  </div>
-<section id="tripStatusDock" class="trip-status-dock" aria-label="Trip sheet status"><div class="trip-dock-top"><div><span class="eyebrow">LIVE TRIP STATUS</span><strong id="tripDockRoute">Trip Summary</strong><small id="tripDockMeta">Coach · Departure</small></div><button id="tripDockDetails" class="secondary" type="button">Trip Sheet</button></div><div id="tripDockCounts" class="trip-dock-counts"></div><div class="trip-dock-super"><span>Supervisor</span><strong id="tripDockSupervisor">—</strong><a id="tripDockSupervisorPhone" href="#" class="hidden">Call Supervisor</a></div></section>
+
 </section>
 </main>
+<section id="tripStatusDock" class="trip-status-dock hidden" aria-label="Trip sheet status"><div class="trip-dock-top"><div><span class="eyebrow">LIVE TRIP STATUS</span><strong id="tripDockRoute">Trip Summary</strong><small id="tripDockMeta">Coach · Departure</small></div><button id="tripDockDetails" class="secondary" type="button">Trip Sheet</button></div><div id="tripDockCounts" class="trip-dock-counts"></div><div class="trip-dock-super"><span>Supervisor</span><strong id="tripDockSupervisor">—</strong><a id="tripDockSupervisorPhone" href="#" class="hidden">Call Supervisor</a></div></section>
 <div id="detailModal" class="detail-modal hidden" role="dialog" aria-modal="true"><div class="detail-modal-card"><div class="detail-modal-head"><h2 id="detailModalTitle">Details</h2><button id="closeDetailModal" class="secondary" type="button">বন্ধ করুন</button></div><div id="detailModalBody"></div></div></div>
 <footer>BUSNEX BD CONCERN OF TAFSIR</footer>
-<script type="module" src="./app.js?v=14"></script>
+<script type="module" src="./app.js?v=15"></script>
 </body></html>
