@@ -528,6 +528,17 @@ input[type="date"],input[type="month"],input[type="time"]{color-scheme:light}
 
 
 #companyNoticeBannerArea{display:grid;gap:10px}.bnx-company-notice{position:relative;padding:15px 18px;border:1px solid #c9dfd2;border-left:5px solid #198754;border-radius:12px;background:linear-gradient(110deg,#f1fbf5,#fff);box-shadow:0 5px 18px #153d2b0d;margin:8px 0}.bnx-company-notice.important{border-color:#e8d39b;border-left-color:#d28a18;background:linear-gradient(110deg,#fff9e9,#fff)}.bnx-company-notice.urgent{border-color:#efc1bc;border-left-color:#c0392b;background:linear-gradient(110deg,#fff1ef,#fff)}.bnx-company-notice-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}.bnx-company-notice h3{margin:0;font-size:15px;color:#183b2d}.bnx-company-notice p{margin:0;white-space:pre-wrap;line-height:1.65;font-size:13px;color:#34445a}.bnx-company-notice small{color:#718096;font-size:11px}.bnx-notice-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.bnx-notice-actions button{padding:7px 10px;font-size:11px}.bnx-notice-tag{font-size:10px;font-weight:800;border-radius:20px;padding:4px 8px;background:#e3f3e9;color:#17643c;white-space:nowrap}
+
+/* BUSNEX brand lockup — header only */
+#appScreen .topbar:after{content:none!important}
+#appScreen .topbar .bnx-header-brand{width:auto;height:46px;display:inline-flex;align-items:center;justify-content:flex-start;gap:7px;flex:0 0 auto;color:#fff;font-size:0;letter-spacing:0;line-height:1}
+#appScreen .topbar .bnx-header-mark{display:block;width:43px;height:36px;flex:0 0 43px;overflow:visible}
+#appScreen .topbar .bnx-header-word{display:inline-flex;align-items:center;font-family:Inter,Arial,sans-serif;font-size:25px;font-weight:950;font-style:italic;letter-spacing:-1.4px;white-space:nowrap;text-shadow:0 1px 1px rgba(0,0,0,.12)}
+#appScreen .topbar .bnx-header-word i{font-style:italic;color:#25a765}
+#appScreen .topbar .bnx-header-word b{font-weight:950;color:#f39a19}
+#appScreen .topbar .bnx-header-brand:after{content:none!important}
+#appScreen .topbar .bnx-header-brand span{display:inline-flex}
+@media(max-width:650px){#appScreen .topbar .bnx-header-brand{gap:4px;height:38px}#appScreen .topbar .bnx-header-mark{width:33px;height:30px;flex-basis:33px}#appScreen .topbar .bnx-header-word{font-size:20px;letter-spacing:-1px}}
 </style>
 <style id="busnex-reference-dashboard">
 #page-booking{max-width:none;padding-top:0}.counter-reference-heading h1{font-size:18px;margin:0 0 10px;color:#172b3b}
@@ -1972,7 +1983,7 @@ html,body{background:var(--bnx-paper)!important;color:#1d3325!important}
   <header class="topbar">
     <div class="topbar-left">
       <button id="menuToggle" class="menu-toggle" type="button" aria-label="মেনু খুলুন" aria-expanded="false">☰</button>
-      <div class="brand">BUS<span>NEX</span></div>
+      <div class="brand bnx-header-brand" aria-label="BUSNEX"><svg class="bnx-header-mark" viewBox="0 0 64 48" aria-hidden="true"><path d="M8 4h25c12 0 19 6 19 15 0 6-3 10-9 12 8 2 12 7 12 14 0 9-8 14-20 14H8V4zm13 11v11h11c5 0 8-2 8-6s-3-5-8-5H21zm0 21v12h14c5 0 8-2 8-6s-3-6-8-6H21z" transform="translate(0,-7)" fill="#159451"/><path d="M2 37c13-5 24-15 37-29" fill="none" stroke="#f59a18" stroke-width="5" stroke-linecap="round"/><path d="M33 8l12-4-4 12" fill="none" stroke="#f59a18" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="bnx-header-word"><i>BUS</i><b>NEX</b></span></div>
       <div class="topbar-company" id="topbarCompany">BUSNEX Bus Counter</div>
     </div>
     <div class="topbar-search"><input id="topbarTicketSearch" type="search" placeholder="PNR or mobile number" aria-label="PNR or mobile number"><button id="topbarSearchButton" type="button" aria-label="Search">⌕</button></div>
