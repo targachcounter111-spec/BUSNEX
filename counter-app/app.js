@@ -298,7 +298,7 @@ function getPassenger() {
 }
 async function sellSelected() {
   if(!selectedSeats.size)return;let passenger;
-  try{passenger=getPassenger();}catch(e){message("actionMessage",e.message,"error");return;}
+  try{await lookupPassengerNameByPhone();passenger=getPassenger();}catch(e){message("actionMessage",e.message,"error");return;}
   if(!confirm("Seat "+[...selectedSeats].join(", ")+"-এর Ticket বিক্রি করবেন?"))return;
   $("sellButton").disabled=true;
   try{
@@ -322,7 +322,7 @@ async function sellSelected() {
 }
 async function reserveSelected() {
   if(!selectedSeats.size)return;let passenger;
-  try{passenger=getPassenger();}catch(e){message("actionMessage",e.message,"error");return;}
+  try{await lookupPassengerNameByPhone();passenger=getPassenger();}catch(e){message("actionMessage",e.message,"error");return;}
   const validTill=$("reservationTill").value;
   if(!validTill||new Date(validTill)<=new Date()){message("actionMessage","Reservation Valid Till ভবিষ্যতের সময় দিন।","error");return;}
   const type=$("reservationType").value;
