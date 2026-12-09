@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#15803d"><meta name="description" content="BUSNEX Counter mobile app for authorized bus counter operators.">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="BUSNEX"><link rel="apple-touch-icon" href="./icon.svg">
-<link rel="manifest" href="./manifest.webmanifest"><link rel="stylesheet" href="./styles.css?v=22">
+<link rel="manifest" href="./manifest.webmanifest"><link rel="stylesheet" href="./styles.css?v=23">
 <title>BUSNEX Counter</title>
 <style>
 .app-update-banner{position:sticky;top:0;z-index:80;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;margin:0 auto 12px;max-width:980px;border:1px solid #cce7d2;border-radius:14px;background:#f0faf2;box-shadow:0 5px 18px rgba(20,83,45,.08);color:#14532d}
@@ -46,7 +46,7 @@
   <label for="boardingStop">Boarding Point</label><select id="boardingStop"><option value="">Boarding Point লোড হচ্ছে...</option></select>
   <label for="droppingStop">Dropping Point</label><select id="droppingStop"><option value="">Dropping Point লোড হচ্ছে...</option></select>
   <div id="reservationBox" class="reservation-box"><div id="reservationCounterWrap" class="hidden"><label for="reservationCounter">Reservation Counter</label><select id="reservationCounter"></select></div><label for="reservationType">Reservation Type</label><select id="reservationType"><option value="standard">Standard</option><option value="vip">VIP</option></select>
-   <label for="reservationTill">Reservation Valid Till</label><select id="reservationTill"><option value="">Valid Till সময় নির্বাচন করুন</option></select></div>
+   <label for="reservationDate">Reservation Valid Till Date</label><input id="reservationDate" type="date" disabled><label for="reservationTill">Valid Till Time (প্রতি ১৫ মিনিট)</label><select id="reservationTill"><option value="">আগে তারিখ নির্বাচন করুন</option></select></div>
   <div class="action-buttons"><button id="sellButton" class="primary" disabled>Ticket Sell</button><button id="reserveButton" class="secondary" disabled>Reserve Seat</button></div>
   <p id="actionMessage" class="message" role="status"></p>
   <p class="hint">Ticket sale ও reservation BUSNEX-এর বিদ্যমান server-side permission/RPC ব্যবহার করে। Permission না থাকলে server action প্রত্যাখ্যান করবে।</p>
@@ -57,5 +57,5 @@
 
 <div id="detailModal" class="detail-modal hidden" role="dialog" aria-modal="true"><div class="detail-modal-card"><div class="detail-modal-head"><h2 id="detailModalTitle">Details</h2><button id="closeDetailModal" class="secondary" type="button">বন্ধ করুন</button></div><div id="detailModalBody"></div></div></div>
 <footer>BUSNEX BD CONCERN OF TAFSIR</footer>
-<script type="module" src="./app.js?v=31"></script>
+<script type="module" src="./app.js?v=32"></script>
 </body></html>
