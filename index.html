@@ -8866,11 +8866,31 @@ async function appendBookingSeatPicker(trip,card,confirmPastDate,readOnly = fals
         const offset=date.getTimezoneOffset()*60000;
         return new Date(date.getTime()-offset).toISOString().slice(0,16);
       };
-      validTillInput.value=toLocalDateTimeValue(new Date(Date.now()+30*60000));
+      const getReservationCutoff=()=>{
+        const firstBoarding=stops.filter(x=>["boarding","both"].includes(x.stop_type)&&x.scheduled_time)
+          .sort((a,b)=>Number(a.stop_order)-Number(b.stop_order))[0];
+        if(!firstBoarding||!trip?.departure_time)return null;
+        const departure=new Date(trip.departure_time);
+        if(!Number.isFinite(departure.getTime()))return null;
+        const parts=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Dhaka",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(departure);
+        const part=Object.fromEntries(parts.map(x=>[x.type,x.value]));
+        const clock=String(firstBoarding.scheduled_time).slice(0,5).split(":").map(Number);
+        let localDate=Date.UTC(Number(part.year),Number(part.month)-1,Number(part.day),clock[0],clock[1]||0,0);
+        const departureClock=Number(part.hour)*60+Number(part.minute);
+        if(clock[0]*60+(clock[1]||0)<departureClock)localDate+=86400000;
+        return new Date(localDate+3600000-21600000);
+      };
+      const reservationCutoff=getReservationCutoff();
+      if(reservationCutoff){
+        validTillInput.max=toLocalDateTimeValue(reservationCutoff);
+        validTillInput.value=toLocalDateTimeValue(reservationCutoff);
+      }else{
+        validTillInput.value=toLocalDateTimeValue(new Date(Date.now()+30*60000));
+      }
       validTillInput.min=toLocalDateTimeValue(new Date(Date.now()+60000));
       validTillLabel.appendChild(validTillInput);
       const validTillHint=document.createElement("small");
-      validTillHint.textContent="Valid Till সময় Trip-এর Boarding সময়ের পরে দেওয়া যাবে না।";
+      validTillHint.textContent="প্রথম Boarding Point-এর ছাড়ার সময়ের ১ ঘণ্টা পর্যন্ত Reservation করা যাবে।";
       validTillWrap.append(validTillLabel,validTillHint);
       reservationActions.appendChild(validTillWrap);
       async function createInlineReservation(type,button) {
@@ -8886,7 +8906,10 @@ async function appendBookingSeatPicker(trip,card,confirmPastDate,readOnly = fals
         if(!boarding||!dropping||boarding.stop_order>=dropping.stop_order){alert("Boarding Stop অবশ্যই Dropping Stop-এর আগে হতে হবে।");return;}
         if(!validTillInput.value){alert("Reservation-এর Valid Till তারিখ ও সময় নির্বাচন করুন।");validTillInput.focus();return;}
         const validTillDate=new Date(validTillInput.value);
+        const liveCutoff=getReservationCutoff();
+        if(!liveCutoff||Date.now()>=liveCutoff.getTime()){reservationActions.hidden=true;alert("বাসের প্রথম ছাড়ার সময়ের ১ ঘণ্টা পার হয়েছে। এখন শুধু Ticket Sell করা যাবে।");return;}
         if(!Number.isFinite(validTillDate.getTime())||validTillDate.getTime()<=Date.now()){alert("Valid Till অবশ্যই বর্তমান সময়ের পরে হতে হবে।");validTillInput.focus();return;}
+        if(validTillDate.getTime()>liveCutoff.getTime()){alert("Valid Till প্রথম ছাড়ার সময়ের ১ ঘণ্টার বেশি হতে পারবে না।");validTillInput.value=toLocalDateTimeValue(liveCutoff);validTillInput.focus();return;}
         const seatsToReserve=[...selectedSeats];button.disabled=true;const oldText=button.textContent;button.textContent="Reservation হচ্ছে...";
         try{
           const {data,error}=await supabase.rpc("busnex_create_reservation",{
@@ -8966,6 +8989,19 @@ async function appendBookingSeatPicker(trip,card,confirmPastDate,readOnly = fals
         const vipReserve=document.createElement("button");vipReserve.type="button";
         vipReserve.className="booking-vip-reserve";vipReserve.textContent="VIP Reservation";
         vipReserve.addEventListener("click",()=>createInlineReservation("vip",vipReserve));reservationActions.appendChild(vipReserve);
+      }
+      if(reservationActions.childElementCount){
+        const refreshReservationAvailability=()=>{
+          const stillOpen=!!reservationCutoff&&Date.now()<reservationCutoff.getTime();
+          reservationActions.hidden=!stillOpen;
+          validTillInput.disabled=!stillOpen;
+          if(!stillOpen)validTillHint.textContent="Reservation সময় শেষ। এখন শুধু Ticket Sell করা যাবে।";
+        };
+        refreshReservationAvailability();
+        if(reservationCutoff&&Date.now()<reservationCutoff.getTime()){
+          const cutoffTimer=setTimeout(refreshReservationAvailability,Math.max(0,reservationCutoff.getTime()-Date.now()+100));
+          passengerPanel.addEventListener("DOMNodeRemoved",()=>clearTimeout(cutoffTimer),{once:true});
+        }
       }
       const bookingActions = document.createElement("div");
       bookingActions.className = "booking-action-choice";
