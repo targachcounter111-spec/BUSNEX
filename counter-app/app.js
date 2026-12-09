@@ -347,7 +347,7 @@ window.addEventListener("pagehide",()=>{
  for(const seatNumber of selectedSeats){
   void supabase.rpc("busnex_release_own_seat_hold",{p_trip_id:activeTrip.id,p_seat_number:seatNumber});
  }
-},{once:true});
+});
 async function toggleSeat(seat,button) {
   const n=seat.seat_number;
   if(pendingSeatHolds.has(n))return;
