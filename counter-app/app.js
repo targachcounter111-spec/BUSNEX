@@ -231,13 +231,18 @@ function updateTripDock() {
 }
 
 async function openTrip(trip) {
+  if(holdPollTimer){clearInterval(holdPollTimer);holdPollTimer=null;}
+  seatHoldTimers.forEach(timer=>clearTimeout(timer));seatHoldTimers.clear();
   activeTrip=trip; selectedSeats.clear(); activeStops=[];
   const route=trip.route||{}, bus=trip.bus||{};
   $("tripDetails").innerHTML="";
   const h=document.createElement("h2"); h.textContent=(route.starting_point||"—")+" → "+(route.ending_point||"—");
   const p=document.createElement("p"); p.textContent=formatDate(trip.departure_time)+" · "+(trip.coach_number||bus.registration_number||"")+" · Fare ৳"+trip.ticket_price;
   $("tripDetails").append(h,p);if(trip.is_active===false){const offBanner=document.createElement("div");offBanner.className="bus-off-banner";offBanner.textContent="BUS OFF / OMIT — এই Schedule বন্ধ আছে। নতুন Ticket বিক্রি ও Reservation করা যাবে না। Schedule এবং আগের Sold Ticket-এর তথ্য অক্ষত আছে।";$("tripDetails").append(offBanner);}const statusButton=document.createElement("button");statusButton.type="button";statusButton.className="secondary trip-status-button";statusButton.textContent="Trip Status ও Supervisor";statusButton.addEventListener("click",showTripStatus);$("tripDetails").append(statusButton);view("tripView");updateTripDock();
+  try{const {error}=await supabase.rpc("busnex_release_own_trip_seat_holds",{p_trip_id:trip.id});if(error)console.warn("Own old holds cleanup failed:",error);}catch(e){console.warn("Own old holds cleanup failed:",e);}
+  try{const {error}=await supabase.rpc("busnex_expire_trip_seat_holds",{p_trip_id:trip.id});if(error)console.warn("Expired holds cleanup failed:",error);}catch(e){console.warn("Expired holds cleanup failed:",e);}
   await Promise.all([loadStops(),loadSeats(),loadReservationAccess()]);
+  startSeatHoldPolling();
   updateBookingModeUI();
   const off=trip.is_active===false;$("sellButton").classList.toggle("hidden",off);$("reserveButton").classList.toggle("hidden",off);
 }
