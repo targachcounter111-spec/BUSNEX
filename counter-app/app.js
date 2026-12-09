@@ -116,6 +116,31 @@ async function loadTrips() {
  }
 }
 
+function updateTripDock() {
+  if (!activeTrip) return;
+  const route = activeTrip.route || {}, bus = activeTrip.bus || {};
+  const put = (id, value) => { const el = $(id); if (el) el.textContent = value; };
+  put("tripDockRoute", (route.starting_point || "—") + " → " + (route.ending_point || "—"));
+  put("tripDockMeta", (activeTrip.coach_number || bus.registration_number || bus.bus_name || "Coach") + " · " + tripTime(activeTrip.departure_time));
+  const counts = { available: 0, sold: 0, reserved: 0, held: 0, blocked: 0 };
+  seatRows.forEach(seat => {
+    let status = seat.reservation_id ? "reserved" : String(seat.status || "unknown").toLowerCase();
+    if (["male_sold", "female_sold", "sold_male", "sold_female"].includes(status)) status = "sold";
+    if (Object.prototype.hasOwnProperty.call(counts, status)) counts[status]++;
+  });
+  const total = seatRows.length;
+  const countEl = $("tripDockCounts");
+  if (countEl) countEl.innerHTML = [["Total", total], ["Available", counts.available], ["Sold", counts.sold], ["Reserved", counts.reserved], ["Blocked", counts.blocked]].map(([label, value]) => "<span>" + label + "<b>" + value + "</b></span>").join("");
+  put("tripDockSupervisor", activeTrip.supervisor_name || activeTrip.supervisor || "—");
+  const phone = $("tripDockSupervisorPhone");
+  if (phone) {
+    const number = cleanText(activeTrip.supervisor_phone);
+    phone.classList.toggle("hidden", !number);
+    phone.href = number ? "tel:" + number.replace(/[^+0-9]/g, "") : "#";
+    phone.textContent = number ? "Call " + number : "Call Supervisor";
+  }
+}
+
 async function openTrip(trip) {
   activeTrip=trip; selectedSeats.clear(); activeStops=[];
   const route=trip.route||{}, bus=trip.bus||{};
@@ -169,7 +194,7 @@ async function loadSeats() {
   if(!seatRows.length){message("seatMessage","এই ট্রিপের সিট পাওয়া যায়নি।","error");return;}
   message("seatMessage",seatRows.length+"টি সিট পাওয়া গেছে। Available সিট চাপ দিয়ে নির্বাচন করুন (সর্বোচ্চ ৮টি)।","ok");
   renderSeats();
-   updateTripDock();
+  updateTripDock();
  }
  function renderSeats() {
  const grid=$("seatGrid");grid.innerHTML="";const seatByNumber=new Map(seatRows.map(seat=>[String(seat.seat_number),seat]));const layout=seatLayoutRows.filter(row=>seatByNumber.has(String(row.seat_number)));
