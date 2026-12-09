@@ -1888,6 +1888,12 @@ html,body{background:var(--bnx-paper)!important;color:#1d3325!important}
  #appScreen .top-actions{gap:6px!important;flex-wrap:wrap!important}
 }
 </style>
+<style id="busnex-counter-app-link-style">
+#appScreen>.layout>.sidebar.bnx-glass-sidebar .bnx-app-download-link{display:flex;align-items:center;gap:12px;min-height:47px;padding:10px 12px;border:1px solid rgba(35,132,79,.15);border-radius:15px;background:linear-gradient(110deg,#effaf1,#f8fcf8);color:#17643d;text-decoration:none;font-size:12px;font-weight:800}
+#appScreen>.layout>.sidebar.bnx-glass-sidebar .bnx-app-download-link .bnx-nav-icon{display:grid;place-items:center;flex:0 0 31px;width:31px;height:31px;border-radius:11px;background:#dff3e4;color:#187447;font-size:17px}
+#appScreen>.layout>.sidebar.bnx-glass-sidebar .bnx-app-download-link .bnx-nav-arrow{margin-left:auto;color:#7da58b;font-size:20px}
+#appScreen>.layout>.sidebar.bnx-glass-sidebar .bnx-app-download-link:hover{background:#e2f4e7;border-color:#b9dfc4}
+</style>
 </head>
 
 <body>
@@ -2094,6 +2100,7 @@ html,body{background:var(--bnx-paper)!important;color:#1d3325!important}
         <button class="nav-btn manager-only nb-counter-manager-only" data-page="counters"><span class="bnx-nav-icon">♙</span><span>Counters & Access</span><span class="bnx-nav-arrow">›</span></button>
         <button class="nav-btn company-manager-notice-nav hidden" data-page="notices"><span class="bnx-nav-icon">📢</span><span>Notice</span><span class="bnx-nav-arrow">›</span></button>
         <button class="nav-btn admin-only" data-page="billing"><span class="bnx-nav-icon">৳</span><span>Billing</span><span class="bnx-nav-arrow">›</span></button></div>
+      <div class="bnx-nav-group"><span class="bnx-nav-caption">MOBILE APP</span><a class="bnx-app-download-link" href="/counter-app/" target="_blank" rel="noopener"><span class="bnx-nav-icon">⬇</span><span>Download Counter App</span><span class="bnx-nav-arrow">›</span></a></div>
       <div class="bnx-sidebar-footer"><span class="bnx-footer-mark">✦</span><span><strong>BUSNEX</strong><small>Smart Bus Operations</small></span></div>
     </aside>
 
