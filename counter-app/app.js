@@ -481,12 +481,12 @@ async function showTripStatus(){
  const soldSeats=soldTicketRows.slice().sort((a,b)=>String(a.seat_number).localeCompare(String(b.seat_number),undefined,{numeric:true}));
  const details=[["Trip Status",t.status],["Route",(route.starting_point||"—")+" → "+(route.ending_point||"—")],["Journey Date",formatDate(t.departure_time)],["Arrival",formatDate(t.arrival_time)],["Coach",t.coach_number||b.registration_number||b.bus_name],["Ticket Fare","৳"+(t.ticket_price??"—")],["Supervisor",t.supervisor_name||t.supervisor],["Supervisor Mobile",t.supervisor_phone],["Total Seats",seatRows.length],["Available",counts.available],["Sold",counts.sold],["Reserved",counts.reserved],["On Hold",counts.held],["Blocked",counts.blocked]];
  const grid="<div class=\"detail-grid\">"+details.map(([label,value])=>"<div><small>"+escapeHtml(label)+"</small><strong>"+escapeHtml(value)+"</strong></div>").join("")+"</div>";
- let rows=[];
- for(const ticket of soldSeats){
-  let sellerLabel="বিক্রেতার তথ্য পাওয়া যায়নি";
-  try{const seller=await loadTicketSeller(ticket.id);sellerLabel=[seller.seller_name,seller.counter_name,seller.counter_mobile_number?"Mobile: "+seller.counter_mobile_number:""].filter(Boolean).join(" · ")||sellerLabel;}catch(e){console.warn("Trip status seller lookup failed",ticket.id,e);}
-  rows.push("<tr><td>"+escapeHtml(ticket.seat_number)+"</td><td>"+escapeHtml(ticket.passenger_name)+"</td><td>"+escapeHtml(ticket.passenger_phone)+"</td><td>"+escapeHtml(ticket.passenger_gender)+"</td><td>"+escapeHtml(ticket.counter_id||"—")+"</td><td>"+escapeHtml(sellerLabel)+"</td><td>৳"+escapeHtml(ticket.paid_price??ticket.ticket_price)+"</td></tr>");
- }
+ const sellerResults=await Promise.all(soldSeats.map(async ticket=>{
+  try{const seller=await loadTicketSeller(ticket.id);return [ticket.id,[seller.seller_name,seller.counter_name,seller.counter_mobile_number?"Mobile: "+seller.counter_mobile_number:""].filter(Boolean).join(" · ")||"বিক্রেতার তথ্য পাওয়া যায়নি"];}
+  catch(e){console.warn("Trip status seller lookup failed",ticket.id,e);return [ticket.id,"বিক্রেতার তথ্য পাওয়া যায়নি"];}
+ }));
+ const sellerById=new Map(sellerResults);
+ const rows=soldSeats.map(ticket=>"<tr><td>"+escapeHtml(ticket.seat_number)+"</td><td>"+escapeHtml(ticket.passenger_name)+"</td><td>"+escapeHtml(ticket.passenger_phone)+"</td><td>"+escapeHtml(ticket.passenger_gender)+"</td><td>"+escapeHtml(ticket.counter_id||"—")+"</td><td>"+escapeHtml(sellerById.get(ticket.id))+"</td><td>৳"+escapeHtml(ticket.paid_price??ticket.ticket_price)+"</td></tr>");
  const soldTable='<div class="trip-sheet-seat-list"><small>Sold Ticket Details · '+soldSeats.length+'টি</small><div class="sold-group-table"><table><thead><tr><th>Seat</th><th>Passenger</th><th>Mobile</th><th>Gender</th><th>Counter ID</th><th>Seller / Counter / Mobile</th><th>Paid</th></tr></thead><tbody>'+(rows.join("")||'<tr><td colspan="7">কোনো Sold Ticket নেই</td></tr>')+'</tbody></table></div></div>';
  const points=activeStops.map(x=>x.stop_name+" · "+clockLabel(x.scheduled_time)).join(" → ");
  showModal("Trip Sheet · Full Status",grid+soldTable+'<div class="trip-sheet-seat-list"><small>Boarding / Dropping Stops</small><strong>'+escapeHtml(points||"—")+'</strong></div><div class="detail-grid"><div><small>Supervisor</small><strong>'+escapeHtml(t.supervisor_name||t.supervisor)+'</strong></div><div><small>Supervisor Mobile</small><strong>'+escapeHtml(t.supervisor_phone)+'</strong></div></div>');
