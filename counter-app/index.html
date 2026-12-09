@@ -18,10 +18,10 @@
 <main>
 <section id="loginView" class="login-shell">
  <div class="welcome"><div class="eyebrow">COUNTER OPERATIONS</div><h1>আপনার কাউন্টার,<br>এখন হাতের মুঠোয়।</h1><p>BUSNEX Counter-এ লগইন করে আপনার অনুমোদিত ট্রিপ দেখুন।</p></div>
- <form id="loginForm" class="panel login-form">
-  <label for="loginId">Login ID</label><input id="loginId" autocomplete="username" required placeholder="আপনার Operator ID">
-  <label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required placeholder="আপনার Password">
-  <button class="primary wide" id="loginButton">লগইন করুন</button><p id="loginMessage" class="message" role="status"></p>
+ <form id="loginForm" class="panel login-form" autocomplete="on">
+  <label for="loginId">Login ID</label><input id="loginId" name="username" type="text" autocomplete="username" required placeholder="আপনার Operator ID">
+  <label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password" required placeholder="আপনার Password">
+  <button class="primary wide" id="loginButton" type="submit">লগইন করুন</button><p class="hint">Browser-এর Save Password / Google Password Manager এ Save দিলে পরেরবার নিজে থেকেই Login ID ও Password বসবে।</p><p id="loginMessage" class="message" role="status"></p>
  </form>
 </section>
 <section id="homeView" class="hidden">
@@ -57,5 +57,5 @@
 
 <div id="detailModal" class="detail-modal hidden" role="dialog" aria-modal="true"><div class="detail-modal-card"><div class="detail-modal-head"><h2 id="detailModalTitle">Details</h2><button id="closeDetailModal" class="secondary" type="button">বন্ধ করুন</button></div><div id="detailModalBody"></div></div></div>
 <footer>BUSNEX BD CONCERN OF TAFSIR</footer>
-<script type="module" src="./app.js?v=20"></script>
+<script type="module" src="./app.js?v=21"></script>
 </body></html>
