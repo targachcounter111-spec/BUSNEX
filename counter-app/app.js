@@ -6,7 +6,7 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
 });
 const $ = id => document.getElementById(id);
-let profile = null, activeTrip = null, activeStops = [], seatRows = [], seatLayoutRows = [], seatGenderByNumber = new Map(), soldTicketRows = [], soldTicketReadOk = false, selectedSeats = new Set(), pendingSeatHolds = new Set(), selectedCancelIds = new Set(), holdBusy = false, allTrips = [], selectedTripDate = "", reservationPermissions = new Set(), reservationCounters = [], selectedReservationCounter = "", scheduleSeatSummary = new Map(), bookingMode = "sold";
+let profile = null, activeTrip = null, activeStops = [], seatRows = [], seatLayoutRows = [], seatGenderByNumber = new Map(), soldTicketRows = [], soldTicketReadOk = false, selectedSeats = new Set(), pendingSeatHolds = new Set(), selectedCancelIds = new Set(), holdBusy = false, seatHoldTimers = new Map(), holdPollTimer = null, holdPollBusy = false, allTrips = [], selectedTripDate = "", reservationPermissions = new Set(), reservationCounters = [], selectedReservationCounter = "", scheduleSeatSummary = new Map(), bookingMode = "sold";
 
 function message(id, text, type="") {
   const el = $(id); el.textContent = text; el.className = "message " + type;
@@ -290,7 +290,7 @@ async function loadSeats() {
     seatRows.sort((a,b)=>String(a.seat_number).localeCompare(String(b.seat_number),undefined,{numeric:true,sensitivity:"base"}));
   }
   selectedSeats.forEach(n=>{const row=seatRows.find(x=>x.seat_number===n);if(!row||row.reservation_id||((row.status||"").toLowerCase()!=="available"&& !((row.status||"").toLowerCase()==="held"&&row.held_by===profile.id&&row.hold_until&&new Date(row.hold_until)>new Date())))selectedSeats.delete(n);});
-  seatRows.forEach(s=>{if((s.status||"").toLowerCase()==="held"&&s.held_by===profile.id&&s.hold_until&&new Date(s.hold_until)>new Date())selectedSeats.add(s.seat_number);});
+  seatRows.forEach(s=>{if((s.status||"").toLowerCase()==="held"&&s.held_by===profile.id&&s.hold_until&&new Date(s.hold_until)>new Date()){selectedSeats.add(s.seat_number);startSeatHoldTimer(s.seat_number,s.hold_until);}});
   if(!seatRows.length){message("seatMessage","এই ট্রিপের সিট পাওয়া যায়নি।","error");return;}
   message("seatMessage",seatRows.length+"টি সিট পাওয়া গেছে। Available সিট চাপ দিয়ে নির্বাচন করুন (সর্বোচ্চ ৮টি)।","ok");
   renderSeats();
@@ -304,6 +304,50 @@ async function loadSeats() {
  $("selectedSeatText").textContent=selectedSeats.size?[...selectedSeats].join(", "):"কোনো Seat নির্বাচন করা হয়নি";$("selectedCount").textContent=selectedSeats.size+"/8";$("sellButton").disabled=!selectedSeats.size;$("reserveButton").disabled=!selectedSeats.size;
 }
 
+function clearSeatHoldTimer(seatNumber){
+ const timer=seatHoldTimers.get(String(seatNumber));if(timer)clearTimeout(timer);seatHoldTimers.delete(String(seatNumber));
+}
+function startSeatHoldTimer(seatNumber,holdUntil){
+ clearSeatHoldTimer(seatNumber);
+ const expires=holdUntil?new Date(holdUntil).getTime():Date.now()+105000;
+ const delay=Math.max(0,expires-Date.now());
+ const timer=setTimeout(async()=>{
+  if(!selectedSeats.has(seatNumber)||!activeTrip)return;
+  try{
+   const {error}=await supabase.rpc("busnex_expire_trip_seat_holds",{p_trip_id:activeTrip.id});
+   if(error)throw error;
+   selectedSeats.delete(seatNumber);
+   const row=seatRows.find(x=>String(x.seat_number)===String(seatNumber));
+   if(row){row.status="available";row.held_by=null;row.hold_until=null;}
+   message("actionMessage","Seat "+seatNumber+" Hold-এর ১ মিনিট ৪৫ সেকেন্ড শেষ। Seat Available।","ok");
+   await loadSeats();
+  }catch(e){console.warn("Seat hold expiry failed:",e);}
+  finally{clearSeatHoldTimer(seatNumber);}
+ },delay);
+ seatHoldTimers.set(String(seatNumber),timer);
+}
+function startSeatHoldPolling(){
+ if(holdPollTimer)clearInterval(holdPollTimer);
+ let lastExpirySweepAt=Date.now();
+ holdPollTimer=setInterval(async()=>{
+  if(document.hidden||holdPollBusy||!activeTrip)return;
+  holdPollBusy=true;
+  try{
+   if(Date.now()-lastExpirySweepAt>=60000){
+    const {error}=await supabase.rpc("busnex_expire_trip_seat_holds",{p_trip_id:activeTrip.id});
+    if(error)throw error;lastExpirySweepAt=Date.now();
+   }
+   await loadSeats();
+  }catch(e){console.warn("Seat availability refresh failed:",e);}
+  finally{holdPollBusy=false;}
+ },15000);
+}
+window.addEventListener("pagehide",()=>{
+ if(!activeTrip)return;
+ for(const seatNumber of selectedSeats){
+  void supabase.rpc("busnex_release_own_seat_hold",{p_trip_id:activeTrip.id,p_seat_number:seatNumber});
+ }
+},{once:true});
 async function toggleSeat(seat,button) {
   const n=seat.seat_number;
   if(pendingSeatHolds.has(n))return;
@@ -509,7 +553,7 @@ async function sellSelected() {
     });
     if(error)throw error;
     if(!Array.isArray(data)||data.length!==seats.length)throw new Error("Ticket sale result সম্পূর্ণ পাওয়া যায়নি।");
-    selectedSeats.clear();message("actionMessage",seats.length+"টি Ticket সফলভাবে বিক্রি হয়েছে।","ok");
+    selectedSeats.forEach(clearSeatHoldTimer);selectedSeats.clear();message("actionMessage",seats.length+"টি Ticket সফলভাবে বিক্রি হয়েছে।","ok");
     $("passengerName").value="";$("passengerPhone").value="";
     await loadSeats();
   }catch(e){message("actionMessage","Ticket বিক্রি হয়নি: "+e.message,"error");await loadSeats();}
@@ -540,7 +584,7 @@ async function reserveSelected() {
       p_valid_till:new Date(validTill).toISOString(),p_counter_id:targetCounter
     });
     if(error)throw error;
-    selectedSeats.clear();message("actionMessage","Reservation তৈরি হয়েছে। Reservation ID: "+data,"ok");
+    selectedSeats.forEach(clearSeatHoldTimer);selectedSeats.clear();message("actionMessage","Reservation তৈরি হয়েছে। Reservation ID: "+data,"ok");
     $("passengerName").value="";$("passengerPhone").value="";
     await loadSeats();
   }catch(e){message("actionMessage","Reservation হয়নি: "+e.message,"error");await loadSeats();}
