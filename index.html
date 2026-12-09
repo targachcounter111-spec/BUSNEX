@@ -8856,13 +8856,27 @@ async function appendBookingSeatPicker(trip,card,confirmPastDate,readOnly = fals
       const validTillWrap=document.createElement("div");
       validTillWrap.className="field booking-reservation-valid-till";
       validTillWrap.style.margin="10px 0";
+      const validTillDateLabel=document.createElement("label");
+      validTillDateLabel.textContent="Reservation Valid Till Date";
+      const validTillDateInput=document.createElement("input");
+      validTillDateInput.type="date";
+      validTillDateInput.required=true;
       const validTillLabel=document.createElement("label");
-      validTillLabel.textContent="Reservation Valid Till (তারিখ ও সময়)";
+      validTillLabel.textContent="Valid Till Time (প্রতি ১৫ মিনিট)";
       const validTillInput=document.createElement("select");
       validTillInput.required=true;
       const toLocalDateTimeValue=(date)=>{
         const offset=date.getTimezoneOffset()*60000;
         return new Date(date.getTime()-offset).toISOString().slice(0,16);
+      };
+      const dhakaDateParts=(date)=>{
+        const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Dhaka",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(date);
+        return Object.fromEntries(parts.map(x=>[x.type,x.value]));
+      };
+      const dhakaDateValue=(date)=>{const p=dhakaDateParts(date);return p.year+"-"+p.month+"-"+p.day;};
+      const dhakaDateStart=(value)=>{
+        const [year,month,day]=value.split("-").map(Number);
+        return new Date(Date.UTC(year,month-1,day)-21600000);
       };
       const getReservationCutoff=()=>{
         const firstBoarding=stops.filter(x=>["boarding","both"].includes(x.stop_type)&&x.scheduled_time)
@@ -8881,30 +8895,49 @@ async function appendBookingSeatPicker(trip,card,confirmPastDate,readOnly = fals
       const reservationCutoff=getReservationCutoff();
       const validTillPlaceholder=document.createElement("option");
       validTillPlaceholder.value="";
-      validTillPlaceholder.textContent="Valid Till সময় নির্বাচন করুন";
+      validTillPlaceholder.textContent="আগে তারিখ নির্বাচন করুন";
       validTillInput.appendChild(validTillPlaceholder);
       if(reservationCutoff){
-        const now=Date.now();
-        const firstOptionTime=Math.ceil((now+1)/300000)*300000;
-        const optionTimes=[];
-        for(let time=firstOptionTime;time<=reservationCutoff.getTime();time+=15*60000)optionTimes.push(time);
-        if(reservationCutoff.getTime()>now&&!optionTimes.includes(reservationCutoff.getTime()))optionTimes.push(reservationCutoff.getTime());
-        optionTimes.sort((a,b)=>a-b);
-        const formatter=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Dhaka",day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit",hour12:true});
-        optionTimes.forEach(time=>{
+        const today=dhakaDateValue(new Date()),lastDate=dhakaDateValue(reservationCutoff);
+        validTillDateInput.min=today;
+        validTillDateInput.max=lastDate;
+        validTillDateInput.value=today<=lastDate?today:lastDate;
+      }else{
+        validTillDateInput.disabled=true;
+      }
+      const buildValidTillTimes=()=>{
+        validTillInput.innerHTML="";
+        const placeholder=document.createElement("option");
+        placeholder.value="";
+        placeholder.textContent="Valid Till সময় নির্বাচন করুন";
+        validTillInput.appendChild(placeholder);
+        const selectedDate=validTillDateInput.value;
+        if(!selectedDate||!reservationCutoff){validTillInput.disabled=true;return;}
+        const now=Date.now(),first=Math.max(dhakaDateStart(selectedDate).getTime(),Math.ceil(now/900000)*900000);
+        const cutoff=reservationCutoff.getTime(),times=[];
+        for(let time=first;time<=cutoff;time+=15*60000)times.push(time);
+        const cutoffValue=toLocalDateTimeValue(reservationCutoff);
+        if(selectedDate===dhakaDateValue(reservationCutoff)&&cutoff>now&&!times.includes(cutoff))times.push(cutoff);
+        times.sort((a,b)=>a-b);
+        const formatter=new Intl.DateTimeFormat("en-US",{timeZone:"Asia/Dhaka",hour:"2-digit",minute:"2-digit",hour12:true});
+        times.forEach(time=>{
           const date=new Date(time),option=document.createElement("option");
           option.value=toLocalDateTimeValue(date);
-          option.textContent=formatter.format(date);
+          option.textContent=formatter.format(date)+(time===cutoff?" (সর্বশেষ সময়)":"");
           validTillInput.appendChild(option);
         });
-        const preferredTime=Math.min(reservationCutoff.getTime(),now+30*60000);
-        const preferred=optionTimes.reduce((best,time)=>best===null||Math.abs(time-preferredTime)<Math.abs(best-preferredTime)?time:best,null);
+        const preferredTime=Math.min(cutoff,now+30*60000);
+        const preferred=times.reduce((best,time)=>best===null||Math.abs(time-preferredTime)<Math.abs(best-preferredTime)?time:best,null);
         if(preferred!==null)validTillInput.value=toLocalDateTimeValue(new Date(preferred));
-      }
+        validTillInput.disabled=!times.length;
+      };
+      validTillDateInput.addEventListener("change",buildValidTillTimes);
+      buildValidTillTimes();
+      validTillDateLabel.appendChild(validTillDateInput);
       validTillLabel.appendChild(validTillInput);
       const validTillHint=document.createElement("small");
-      validTillHint.textContent="প্রথম Boarding Point-এর ছাড়ার সময়ের ১ ঘণ্টা পর্যন্ত Reservation করা যাবে।";
-      validTillWrap.append(validTillLabel,validTillHint);
+      validTillHint.textContent="প্রথম Boarding Point-এর ছাড়ার সময়ের ১ ঘণ্টা পর্যন্ত Reservation করা যাবে। আগে তারিখ বেছে নিন, তারপর ১৫ মিনিটের সময় নির্বাচন করুন।";
+      validTillWrap.append(validTillDateLabel,validTillLabel,validTillHint);
       reservationActions.appendChild(validTillWrap);
       async function createInlineReservation(type,button) {
         if (button.disabled) return;
