@@ -31,9 +31,10 @@ function tripTime(value) { return value ? new Date(value).toLocaleTimeString("bn
 function renderSchedule() {
  const days=$("scheduleDays"),summary=$("scheduleSummary"),list=$("tripList");days.innerHTML="";list.innerHTML="";
  const grouped=new Map();allTrips.forEach(trip=>{const key=tripDateKey(trip.departure_time);if(!grouped.has(key))grouped.set(key,[]);grouped.get(key).push(trip);});
+ const todayKey=tripDateKey(new Date());
+ if(!grouped.has(todayKey))grouped.set(todayKey,[]);
  const keys=[...grouped.keys()].sort();
- if(!keys.length){days.innerHTML='<div class="empty">কোনো শিডিউল পাওয়া যায়নি</div>';summary.textContent="";list.innerHTML='<div class="empty">এই সময়ের মধ্যে আপনার অনুমোদিত শিডিউল নেই।</div>';return;}
- if(!keys.includes(selectedTripDate))selectedTripDate=keys[0];
+ if(!keys.includes(selectedTripDate))selectedTripDate=todayKey;
  keys.forEach(key=>{const label=tripDateLabel(key),button=document.createElement("button");button.type="button";button.className="day-chip"+(key===selectedTripDate?" active":"");button.innerHTML='<span class="day-week"></span><strong class="day-number"></strong><small class="day-month"></small><em class="day-count"></em>';button.querySelector(".day-week").textContent=label.weekday;button.querySelector(".day-number").textContent=label.day;button.querySelector(".day-month").textContent=label.month;button.querySelector(".day-count").textContent=grouped.get(key).length+" trip";button.addEventListener("click",()=>{selectedTripDate=key;renderSchedule();});days.append(button);});
  const trips=grouped.get(selectedTripDate)||[];summary.textContent=tripDateLabel(selectedTripDate).full+" · "+trips.length+"টি শিডিউল";
  trips.forEach(t=>{const route=t.route||{},bus=t.bus||{},card=document.createElement("article");card.className="trip-card";const top=document.createElement("div");top.className="trip-card-top";const coach=document.createElement("span");coach.className="trip-coach";coach.textContent=t.coach_number||bus.registration_number||bus.bus_name||"Coach";const fare=document.createElement("strong");fare.className="trip-fare";fare.textContent="৳"+(t.ticket_price??"—");top.append(coach,fare);const title=document.createElement("div");title.className="trip-route";title.textContent=(route.starting_point||"—")+" → "+(route.ending_point||"—");const time=document.createElement("div");time.className="trip-time";time.textContent=tripTime(t.departure_time);const meta=document.createElement("div");meta.className="trip-meta";[route.region||"",bus.bus_name||"",t.supervisor_name?"Supervisor: "+t.supervisor_name:""].filter(Boolean).forEach(value=>{const span=document.createElement("span");span.textContent=value;meta.append(span);});const button=document.createElement("button");button.className="primary trip-open";button.textContent="সিট ও টিকিট খুলুন";button.addEventListener("click",()=>openTrip(t));card.append(top,title,time,meta,button);list.append(card);});
@@ -115,7 +116,7 @@ async function loadTrips() {
   const {data,error}=await Promise.race([request,timeout]);
   if(error)throw error;
   allTrips=data||[];
-  selectedTripDate=allTrips.length?tripDateKey(allTrips[0].departure_time):"";
+  selectedTripDate=tripDateKey(new Date());
   renderSchedule();
   message("tripMessage",allTrips.length+"টি শিডিউল পাওয়া গেছে · তারিখ নির্বাচন করে দেখুন","ok");
  } catch(error) {
