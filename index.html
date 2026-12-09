@@ -25,7 +25,7 @@
  window.addEventListener('orientationchange',function(){setTimeout(setViewport,100);},{passive:true});
 })();
 </script>
-<link rel="icon" type="image/svg+xml" href="/counter-app/icon.svg">
+<link rel="icon" type="image/svg+xml" href="/busnex-mark.svg">
 <title>BUSNEX | Bus Counter Management &amp; Ticketing Software in Bangladesh</title>
 <meta name="description" content="BUSNEX হলো বাস কাউন্টার ম্যানেজমেন্ট ও অনলাইন টিকিটিং সফটওয়্যার। ট্রিপ, সিট, টিকিট বিক্রি, কাউন্টার ও কোম্পানির কার্যক্রম সহজে পরিচালনা করুন।">
 <meta name="robots" content="index,follow,max-image-preview:large">
@@ -1972,7 +1972,7 @@ html,body{background:var(--bnx-paper)!important;color:#1d3325!important}
   <header class="topbar">
     <div class="topbar-left">
       <button id="menuToggle" class="menu-toggle" type="button" aria-label="মেনু খুলুন" aria-expanded="false">☰</button>
-      <div class="brand">BUS<span>NEX</span></div>
+      <div class="brand"><img src="/busnex-mark.svg" alt="" aria-hidden="true"><strong>BUSNEX</strong></div>
       <div class="topbar-company" id="topbarCompany">BUSNEX Bus Counter</div>
     </div>
     <div class="topbar-search"><input id="topbarTicketSearch" type="search" placeholder="PNR or mobile number" aria-label="PNR or mobile number"><button id="topbarSearchButton" type="button" aria-label="Search">⌕</button></div>
@@ -10722,6 +10722,23 @@ body{background:#f2f6f3!important;color:#172b20!important;font-family:Inter,"Not
  #appScreen .grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:11px!important}
  #appScreen .card,#appScreen .trip-card{padding:15px!important;border-radius:13px!important}
  #appScreen th,#appScreen td{padding:10px!important}
+}
+
+/* BUSNEX brand mark in the main workspace header */
+#appScreen .topbar:after{content:none!important;display:none!important}
+#appScreen .topbar .brand{
+  display:flex;align-items:center;gap:10px;width:auto;height:auto;
+  color:#fff;font-size:0;letter-spacing:0;white-space:nowrap
+}
+#appScreen .topbar .brand:after{content:none!important;display:none!important}
+#appScreen .topbar .brand img{display:block;width:43px;height:43px;object-fit:contain;flex:0 0 43px}
+#appScreen .topbar .brand strong{display:block;color:#fff;font-size:22px;font-weight:900;letter-spacing:1.6px;line-height:1}
+#appScreen .topbar .brand span{display:none}
+#appScreen .topbar .topbar-company{display:none!important}
+@media(max-width:650px){
+ #appScreen .topbar .brand{gap:7px}
+ #appScreen .topbar .brand img{width:36px;height:36px;flex-basis:36px}
+ #appScreen .topbar .brand strong{font-size:19px}
 }
 </style>
 
