@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#15803d"><meta name="description" content="BUSNEX Counter mobile app for authorized bus counter operators.">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="BUSNEX"><link rel="icon" type="image/svg+xml" href="./icon.svg"><link rel="apple-touch-icon" href="./icon.svg">
-<link rel="manifest" href="./manifest.webmanifest"><link rel="stylesheet" href="./styles.css?v=23">
+<link rel="manifest" href="./manifest.webmanifest"><link rel="stylesheet" href="./styles.css?v=24">
 <title>BUSNEX Counter</title>
 <style>
 .app-update-banner{position:sticky;top:0;z-index:80;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;margin:0 auto 12px;max-width:980px;border:1px solid #cce7d2;border-radius:14px;background:#f0faf2;box-shadow:0 5px 18px rgba(20,83,45,.08);color:#14532d}
@@ -35,10 +35,10 @@
 <section id="tripView" class="hidden">
  <section id="tripStatusDock" class="trip-status-dock hidden" aria-label="Trip sheet status"><div class="trip-dock-top"><div><span class="eyebrow">LIVE TRIP STATUS</span><strong id="tripDockRoute">Trip Summary</strong><small id="tripDockMeta">Coach · Departure</small></div><button id="tripDockDetails" class="secondary" type="button">Trip Sheet</button></div><div id="tripDockCounts" class="trip-dock-counts"></div><div class="trip-dock-super"><span>Supervisor</span><strong id="tripDockSupervisor">—</strong><a id="tripDockSupervisorPhone" href="#" class="hidden">Call Supervisor</a></div></section>
  <button id="backTrips" class="back">← শিডিউলে ফিরুন</button><div id="tripDetails" class="panel"></div>
- <div id="bookingModeSwitch" class="booking-mode-switch hidden" role="group" aria-label="Booking Type"><button type="button" class="active" data-booking-mode="sold" aria-pressed="true">Ticket Sold</button><button type="button" data-booking-mode="reserve" aria-pressed="false">Reservation</button></div>
+ <div id="bookingModeSwitch" class="booking-mode-switch" role="group" aria-label="Booking Type"><button type="button" class="active" data-booking-mode="sold" aria-pressed="true">SOLD · টিকিট বিক্রি</button><button type="button" data-booking-mode="reserve" aria-pressed="false">RESERVATION · রিজার্ভ</button></div>
  <div class="toolbar"><div><strong>সিট নির্বাচন</strong><small>সর্বোচ্চ ৮টি Seat · Selected <span id="selectedCount">0/8</span></small></div><button id="refreshSeats" class="secondary">↻ সিট রিফ্রেশ</button></div>
  <div id="seatMessage" class="message"></div><div class="seat-legend"><span><i class="legend-dot available-dot"></i> Available</span><span><i class="legend-dot selected-dot"></i> Selected</span><span><i class="legend-dot male-dot"></i> Male Sold</span><span><i class="legend-dot female-dot"></i> Female Sold</span><span><i class="legend-dot reserved-dot"></i> Hold / Reserved</span></div><div class="bus-shell"><div class="bus-front"><span>DRIVER</span><b>FRONT</b></div><div id="seatGrid" class="seat-map"></div><div class="bus-rear">REAR</div></div>\n <div class="panel passenger-form">
-  <h2>Passenger / Ticket Details</h2><p class="hint">Selected Seat: <strong id="selectedSeatText">কোনো Seat নির্বাচন করা হয়নি</strong></p>
+  <h2 id="passengerFormTitle">Ticket Sold Details · যাত্রীর তথ্য</h2><p class="hint">Selected Seat: <strong id="selectedSeatText">কোনো Seat নির্বাচন করা হয়নি</strong></p>
   <label for="passengerName">Passenger Name</label><input id="passengerName" autocomplete="name" placeholder="যাত্রীর নাম">
   <label for="passengerPhone">Passenger Phone</label><input id="passengerPhone" inputmode="tel" autocomplete="tel" placeholder="মোবাইল নম্বর">
   <label for="passengerGender">Gender</label><select id="passengerGender"><option value="">নির্বাচন করুন</option><option value="Male">Male</option><option value="Female">Female</option></select>
@@ -57,5 +57,5 @@
 
 <div id="detailModal" class="detail-modal hidden" role="dialog" aria-modal="true"><div class="detail-modal-card"><div class="detail-modal-head"><h2 id="detailModalTitle">Details</h2><button id="closeDetailModal" class="secondary" type="button">বন্ধ করুন</button></div><div id="detailModalBody"></div></div></div>
 <footer>BUSNEX BD CONCERN OF TAFSIR</footer>
-<script type="module" src="./app.js?v=32"></script>
+<script type="module" src="./app.js?v=35"></script>
 </body></html>
