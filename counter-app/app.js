@@ -364,10 +364,10 @@ function buildReservationTimeOptions(){
  timeInput.innerHTML="";
  const placeholder=document.createElement("option");placeholder.value="";placeholder.textContent="Valid Till সময় নির্বাচন করুন";timeInput.append(placeholder);
  if(!selectedDate){timeInput.disabled=true;return;}
- const start=dhakaDateStart(selectedDate),now=Date.now();
+ const start=dhakaDateStart(selectedDate),selectedEnd=start.getTime()+24*60*60*1000,now=Date.now();
  const first=Math.max(start.getTime(),Math.ceil(now/900000)*900000);
- const cutoff=reservationCutoffAt.getTime(),options=[];
- for(let t=first;t<=cutoff;t+=900000){
+ const cutoff=reservationCutoffAt.getTime(),last=Math.min(cutoff,selectedEnd-1),options=[];
+ for(let t=first;t<=last;t+=900000){
   const d=new Date(t),value=dhakaDateTimeValue(d),option=document.createElement("option");
   option.value=value;option.textContent=d.toLocaleTimeString("en-US",{timeZone:"Asia/Dhaka",hour:"2-digit",minute:"2-digit",hour12:true});
   timeInput.append(option);options.push(value);
