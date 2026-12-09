@@ -368,16 +368,25 @@ function updateBookingModeUI(){
  });
 }
 function setBookingMode(mode){
- if(mode==="reserve"){
-  const canReserve=reservationPermissions.size>0&&activeTrip?.is_active!==false&&reservationCutoffAt instanceof Date&&Date.now()<reservationCutoffAt.getTime();
-  if(!canReserve){message("actionMessage","এই Trip/Counter-এ Reservation Permission নেই অথবা Reservation-এর Valid Till সময় শেষ।","error");return;}
-  bookingMode="reserve";
-  message("actionMessage","Reservation নির্বাচন করা হয়েছে। যাত্রীর নাম, মোবাইল ও Valid Till দিয়ে Seat নির্বাচন করে Reserve Seat চাপুন।","");
+ bookingMode=mode==="reserve"?"reserve":"sold";
+ updateBookingModeUI();
+ if(bookingMode==="reserve"){
+  if(!reservationPermissions.size){
+   message("actionMessage","এই Trip/Counter-এ Reservation Permission দেওয়া নেই। Manager-এর কাছ থেকে Reservation Permission চালু করান।","error");
+   return;
+  }
+  if(activeTrip?.is_active===false){
+   message("actionMessage","এই Bus BUS OFF / OMIT করা আছে। নতুন Reservation বন্ধ।","error");
+   return;
+  }
+  if(!(reservationCutoffAt instanceof Date)||Date.now()>=reservationCutoffAt.getTime()){
+   message("actionMessage","Reservation-এর সময় শেষ। এখন শুধু Ticket Sell করা যাবে।","error");
+   return;
+  }
+  message("actionMessage","Reservation নির্বাচন করা হয়েছে। যাত্রীর তথ্য ও Valid Till দিয়ে Seat নির্বাচন করে Reserve Seat চাপুন।","");
  }else{
-  bookingMode="sold";
   message("actionMessage","Ticket Sold নির্বাচন করা হয়েছে। যাত্রীর তথ্য দিয়ে Seat নির্বাচন করে Ticket Sell চাপুন।","");
  }
- updateBookingModeUI();
 }
 function setReservationAvailability(){
  const allowed=!!reservationPermissions.size&&activeTrip?.is_active!==false&&reservationCutoffAt instanceof Date&&Date.now()<reservationCutoffAt.getTime();
