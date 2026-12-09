@@ -8858,10 +8858,8 @@ async function appendBookingSeatPicker(trip,card,confirmPastDate,readOnly = fals
       validTillWrap.style.margin="10px 0";
       const validTillLabel=document.createElement("label");
       validTillLabel.textContent="Reservation Valid Till (তারিখ ও সময়)";
-      const validTillInput=document.createElement("input");
-      validTillInput.type="datetime-local";
+      const validTillInput=document.createElement("select");
       validTillInput.required=true;
-      validTillInput.step="60";
       const toLocalDateTimeValue=(date)=>{
         const offset=date.getTimezoneOffset()*60000;
         return new Date(date.getTime()-offset).toISOString().slice(0,16);
@@ -8881,13 +8879,28 @@ async function appendBookingSeatPicker(trip,card,confirmPastDate,readOnly = fals
         return new Date(localDate+3600000-21600000);
       };
       const reservationCutoff=getReservationCutoff();
+      const validTillPlaceholder=document.createElement("option");
+      validTillPlaceholder.value="";
+      validTillPlaceholder.textContent="Valid Till সময় নির্বাচন করুন";
+      validTillInput.appendChild(validTillPlaceholder);
       if(reservationCutoff){
-        validTillInput.max=toLocalDateTimeValue(reservationCutoff);
-        validTillInput.value=toLocalDateTimeValue(reservationCutoff);
-      }else{
-        validTillInput.value=toLocalDateTimeValue(new Date(Date.now()+30*60000));
+        const now=Date.now();
+        const firstOptionTime=Math.ceil((now+1)/300000)*300000;
+        const optionTimes=[];
+        for(let time=firstOptionTime;time<=reservationCutoff.getTime();time+=15*60000)optionTimes.push(time);
+        if(reservationCutoff.getTime()>now&&!optionTimes.includes(reservationCutoff.getTime()))optionTimes.push(reservationCutoff.getTime());
+        optionTimes.sort((a,b)=>a-b);
+        const formatter=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Dhaka",day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit",hour12:true});
+        optionTimes.forEach(time=>{
+          const date=new Date(time),option=document.createElement("option");
+          option.value=toLocalDateTimeValue(date);
+          option.textContent=formatter.format(date);
+          validTillInput.appendChild(option);
+        });
+        const preferredTime=Math.min(reservationCutoff.getTime(),now+30*60000);
+        const preferred=optionTimes.reduce((best,time)=>best===null||Math.abs(time-preferredTime)<Math.abs(best-preferredTime)?time:best,null);
+        if(preferred!==null)validTillInput.value=toLocalDateTimeValue(new Date(preferred));
       }
-      validTillInput.min=toLocalDateTimeValue(new Date(Date.now()+60000));
       validTillLabel.appendChild(validTillInput);
       const validTillHint=document.createElement("small");
       validTillHint.textContent="প্রথম Boarding Point-এর ছাড়ার সময়ের ১ ঘণ্টা পর্যন্ত Reservation করা যাবে।";
