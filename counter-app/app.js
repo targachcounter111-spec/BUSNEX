@@ -101,8 +101,10 @@ async function loadTrips() {
  if(!["counter_operator","company_manager"].includes(profile?.role)){$("tripList").innerHTML="";$("scheduleDays").innerHTML="";$("scheduleSummary").textContent="";message("tripMessage","এই Role-এর জন্য App Schedule এখনো চালু নেই।","ok");return;}
  $("tripList").innerHTML='<div class="empty">শিডিউল লোড হচ্ছে...</div>';message("tripMessage","");
  const now=new Date(),end=new Date(now.getTime()+30*86400000);
+ const [localYear,localMonth,localDay]=tripDateKey(now).split("-").map(Number);
+ const historyStart=new Date(Date.UTC(localYear,localMonth-1,localDay-2,-6));
  try {
-  let request=supabase.from("trips").select("id,company_id,departure_time,arrival_time,ticket_price,status,coach_number,supervisor_name,supervisor_phone,route:routes!inner(starting_point,ending_point,region),bus:buses(bus_name,registration_number,total_seats)").eq("company_id",profile.company_id).is("archived_at",null).eq("is_active",true).gte("departure_time",now.toISOString()).lt("departure_time",end.toISOString()).order("departure_time",{ascending:true}).limit(200);
+  let request=supabase.from("trips").select("id,company_id,departure_time,arrival_time,ticket_price,status,coach_number,supervisor_name,supervisor_phone,route:routes!inner(starting_point,ending_point,region),bus:buses(bus_name,registration_number,total_seats)").eq("company_id",profile.company_id).is("archived_at",null).eq("is_active",true).gte("departure_time",historyStart.toISOString()).lt("departure_time",end.toISOString()).order("departure_time",{ascending:true}).limit(300);
   if(profile.role==="counter_operator") {
    const assigned=Array.isArray(profile.schedule_regions)?profile.schedule_regions:(profile.region?[profile.region]:[]);
    const allowed=[...new Set(assigned.map(region=>String(region||"").trim().toUpperCase()).filter(region=>["NB","DHAKA","SB"].includes(region)))];
@@ -254,6 +256,38 @@ function setDefaultReservationTill() {
 }
 $("boardingStop").addEventListener("change",setDefaultReservationTill);
 $("reservationType").addEventListener("change",()=>{if($("reservationType").value==="vip")$("reservationTill").value="";else setDefaultReservationTill();});
+async function lookupPassengerNameByPhone() {
+  const phone=cleanText($("passengerPhone").value);
+  if(!phone||!profile?.company_id||cleanText($("passengerName").value))return;
+  const digits=phone.replace(/\D/g,"");
+  if(digits.length<10)return;
+  const local=digits.startsWith("00880")?digits.slice(5):digits.startsWith("880")?digits.slice(3):digits.startsWith("0")?digits.slice(1):digits;
+  const variants=[...new Set([phone,digits,local,"0"+local,"880"+local,"+880"+local,"00880"+local])];
+  $("passengerName").placeholder="নম্বরের আগের যাত্রীর নাম খোঁজা হচ্ছে...";
+  try {
+    const {data,error}=await supabase.from("tickets")
+      .select("passenger_name,passenger_phone,created_at,trip:trips!inner(company_id)")
+      .eq("trip.company_id",profile.company_id)
+      .in("passenger_phone",variants)
+      .eq("status","sold")
+      .not("passenger_name","is",null)
+      .order("created_at",{ascending:false})
+      .limit(1);
+    if(error)throw error;
+    const found=data?.[0]?.passenger_name;
+    if(found&&!cleanText($("passengerName").value)){
+      $("passengerName").value=found;
+      $("passengerName").title="এই নম্বরের আগের টিকিট থেকে নাম স্বয়ংক্রিয়ভাবে নেওয়া হয়েছে।";
+    } else if(!found) {
+      $("passengerName").placeholder="যাত্রীর নাম লিখুন";
+    }
+  } catch(error) {
+    console.warn("Passenger name lookup failed:",error);
+    $("passengerName").placeholder="যাত্রীর নাম লিখুন";
+  }
+}
+$("passengerPhone").addEventListener("blur",lookupPassengerNameByPhone);
+
 function getPassenger() {
   const name=cleanText($("passengerName").value),phone=cleanText($("passengerPhone").value),gender=$("passengerGender").value;
   const boarding=$("boardingStop").value,dropping=$("droppingStop").value;
