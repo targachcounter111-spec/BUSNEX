@@ -611,6 +611,7 @@ $("refreshTrips").addEventListener("click",loadTrips);
 $("openWebWorkspace").addEventListener("click",()=>{window.location.href="https://busnex.vercel.app/";});
 $("backTrips").addEventListener("click",async()=>{await releaseSelectedHolds();selectedSeats.clear();view("homeView");});
 $("refreshSeats").addEventListener("click",async()=>{await loadSeats();});
+$("reservationCounter").addEventListener("change",async e=>{selectedReservationCounter=e.target.value;await loadReservationAccess();});
 $("closeDetailModal").addEventListener("click",closeModal);
 $("tripDockDetails").addEventListener("click",showTripStatus);
 $("detailModal").addEventListener("click",e=>{if(e.target===$("detailModal"))closeModal();});
