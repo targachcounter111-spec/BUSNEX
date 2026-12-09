@@ -27,7 +27,8 @@ function cleanText(value) { return String(value || "").trim(); }
 function tripDateKey(value) { return new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Dhaka",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(value)); }
 function tripDateParts(key) { const [year,month,day]=key.split("-").map(Number); return new Date(Date.UTC(year,month-1,day,6)); }
 function tripDateLabel(key) { const date=tripDateParts(key); return {weekday:new Intl.DateTimeFormat("bn-BD",{weekday:"short",timeZone:"Asia/Dhaka"}).format(date),day:new Intl.DateTimeFormat("bn-BD",{day:"2-digit",timeZone:"Asia/Dhaka"}).format(date),month:new Intl.DateTimeFormat("bn-BD",{month:"short",timeZone:"Asia/Dhaka"}).format(date),full:new Intl.DateTimeFormat("bn-BD",{dateStyle:"full",timeZone:"Asia/Dhaka"}).format(date)}; }
-function tripTime(value) { return value ? new Date(value).toLocaleTimeString("bn-BD",{hour:"2-digit",minute:"2-digit",hour12:true,timeZone:"Asia/Dhaka"}) : "—"; }
+function tripTime(value) { return value ? new Date(value).toLocaleTimeString("en-US",{hour:"2-digit",minute:"2-digit",hour12:true,timeZone:"Asia/Dhaka"}) : "—"; }
+function formatStopTime(value) { if(!value)return ""; const parts=String(value).split(":"); let hour=Number(parts[0]); if(!Number.isFinite(hour))return String(value); const minute=String(parts[1]||"00").slice(0,2).padStart(2,"0"); const suffix=hour>=12?"PM":"AM"; hour=hour%12||12; return String(hour).padStart(2,"0")+":"+minute+" "+suffix; }
 function renderSchedule() {
  const days=$("scheduleDays"),summary=$("scheduleSummary"),list=$("tripList");days.innerHTML="";list.innerHTML="";
  const grouped=new Map();allTrips.forEach(trip=>{const key=tripDateKey(trip.departure_time);if(!grouped.has(key))grouped.set(key,[]);grouped.get(key).push(trip);});
@@ -139,22 +140,30 @@ async function loadTrips() {
   allTrips=data||[];
   scheduleSeatSummary=new Map();
   if(allTrips.length){
-   const {data:summaryRows,error:summaryError}=await supabase.from("trip_seats")
-    .select("trip_id,status,reservation_id")
-    .in("trip_id",allTrips.map(trip=>trip.id));
-   if(summaryError){
-    console.warn("Schedule seat summaries unavailable:",summaryError);
+   const tripIds=allTrips.map(trip=>trip.id);
+   const [seatSummaryResult,ticketSummaryResult]=await Promise.all([
+    supabase.from("trip_seats").select("trip_id,status,reservation_id").in("trip_id",tripIds),
+    supabase.from("tickets").select("trip_id,seat_number").in("trip_id",tripIds).eq("status","sold")
+   ]);
+   if(seatSummaryResult.error){
+    console.warn("Schedule seat summaries unavailable:",seatSummaryResult.error);
     allTrips.forEach(trip=>scheduleSeatSummary.set(trip.id,null));
    }else{
-    const groupedSeats=new Map();
-    (summaryRows||[]).forEach(seat=>{
+    const groupedSeats=new Map(),soldByTrip=new Map();
+    (seatSummaryResult.data||[]).forEach(seat=>{
      if(!groupedSeats.has(seat.trip_id))groupedSeats.set(seat.trip_id,{sold:0,available:0,reserved:0});
      const count=groupedSeats.get(seat.trip_id),status=String(seat.status||"").toLowerCase();
      if(seat.reservation_id||status==="reserved")count.reserved++;
      else if(["sold","male_sold","female_sold","sold_male","sold_female"].includes(status))count.sold++;
      else if(status==="available")count.available++;
     });
-    allTrips.forEach(trip=>scheduleSeatSummary.set(trip.id,groupedSeats.get(trip.id)||{sold:0,available:0,reserved:0}));
+    if(!ticketSummaryResult.error)(ticketSummaryResult.data||[]).forEach(ticket=>{if(!soldByTrip.has(ticket.trip_id))soldByTrip.set(ticket.trip_id,new Set());soldByTrip.get(ticket.trip_id).add(String(ticket.seat_number).trim().toUpperCase());});
+    allTrips.forEach(trip=>{
+     const count=groupedSeats.get(trip.id)||{sold:0,available:0,reserved:0};
+     const ticketSeats=soldByTrip.get(trip.id);
+     if(ticketSeats?.size)count.sold=Math.max(count.sold,ticketSeats.size);
+     scheduleSeatSummary.set(trip.id,count);
+    });
    }
   }
   selectedTripDate=tripDateKey(new Date());
@@ -179,6 +188,8 @@ function updateTripDock() {
     if (["male_sold", "female_sold", "sold_male", "sold_female"].includes(status)) status = "sold";
     if (Object.prototype.hasOwnProperty.call(counts, status)) counts[status]++;
   });
+  const soldTicketNumbers=new Set((soldTicketRows||[]).map(ticket=>String(ticket.seat_number).trim().toUpperCase()));
+  if(soldTicketNumbers.size)counts.sold=Math.max(counts.sold,soldTicketNumbers.size);
   const total = seatRows.length;
   const countEl = $("tripDockCounts");
   if (countEl) countEl.innerHTML = [["Total", total], ["Available", counts.available], ["Sold", counts.sold], ["Reserved", counts.reserved], ["Blocked", counts.blocked]].map(([label, value]) => "<span>" + label + "<b>" + value + "</b></span>").join("");
@@ -213,7 +224,7 @@ async function loadStops() {
   const fill=(id,items,placeholder)=>{
     const select=$(id);select.innerHTML="";
     const first=document.createElement("option");first.value="";first.textContent=placeholder;select.append(first);
-    items.forEach(x=>{const opt=document.createElement("option");opt.value=x.id;opt.textContent=x.stop_name+(x.scheduled_time?" · "+x.scheduled_time:"");select.append(opt);});
+    items.forEach(x=>{const opt=document.createElement("option");opt.value=x.id;opt.textContent=x.stop_name+(x.scheduled_time?" · "+formatStopTime(x.scheduled_time):"");select.append(opt);});
   };
   fill("boardingStop",boarding,"Boarding Point নির্বাচন করুন");
   fill("droppingStop",dropping,"Dropping Point নির্বাচন করুন");
@@ -225,16 +236,16 @@ async function loadStops() {
 
 async function loadSeats() {
   $("seatGrid").innerHTML=""; message("seatMessage","সিটের অবস্থা লোড হচ্ছে...");
-  const {data,error}=await supabase.from("trip_seats").select("seat_number,status,hold_until,held_by,reservation_id")
-    .eq("trip_id",activeTrip.id).order("seat_number",{ascending:true});
-  if(error){message("seatMessage","সিট লোড হয়নি: "+error.message,"error");return;}
-  seatRows=data||[];
-  seatGenderByNumber=new Map(); soldTicketRows=[];
-  const {data:genderRows,error:genderError}=await supabase.from("tickets")
-    .select("id,seat_number,passenger_name,passenger_phone,passenger_gender,ticket_price,discount_amount,paid_price,created_at,counter_id,status")
-    .eq("trip_id",activeTrip.id).eq("status","sold").order("seat_number",{ascending:true});
-  if(genderError) console.warn("Sold ticket details unavailable:",genderError);
-  soldTicketRows=genderRows||[];
+  const [seatResult,ticketResult,layoutResult]=await Promise.all([
+    supabase.from("trip_seats").select("seat_number,status,hold_until,held_by,reservation_id").eq("trip_id",activeTrip.id).order("seat_number",{ascending:true}),
+    supabase.from("tickets").select("id,seat_number,passenger_name,passenger_phone,passenger_gender,ticket_price,discount_amount,paid_price,created_at,counter_id,status").eq("trip_id",activeTrip.id).eq("status","sold").order("seat_number",{ascending:true}),
+    supabase.from("trip_seat_layouts").select("seat_number,row_label,seat_position,seat_order").eq("trip_id",activeTrip.id).order("seat_order",{ascending:true})
+  ]);
+  if(seatResult.error){message("seatMessage","সিট লোড হয়নি: "+seatResult.error.message,"error");return;}
+  seatRows=seatResult.data||[];
+  seatGenderByNumber=new Map();
+  if(ticketResult.error)console.warn("Sold ticket details unavailable:",ticketResult.error);
+  soldTicketRows=ticketResult.data||[];
   const normalizeGender=value=>{
     const raw=String(value||"").trim().toLowerCase();
     if(["male","m","man","পুরুষ","ছেলে","ছাত্র"].includes(raw))return "male";
@@ -242,9 +253,7 @@ async function loadSeats() {
     return "";
   };
   soldTicketRows.forEach(row=>{const gender=normalizeGender(row.passenger_gender);if(gender)seatGenderByNumber.set(String(row.seat_number).trim().toUpperCase(),gender);});
-  const {data:layoutRows,error:layoutError}=await supabase.from("trip_seat_layouts")
-    .select("seat_number,row_label,seat_position,seat_order").eq("trip_id",activeTrip.id).order("seat_order",{ascending:true});
-  seatLayoutRows=!layoutError&&layoutRows?.length?layoutRows:[];
+  seatLayoutRows=!layoutResult.error&&layoutResult.data?.length?layoutResult.data:[];
   if(seatLayoutRows.length) {
     const order=new Map(seatLayoutRows.map((row,index)=>[String(row.seat_number),Number.isFinite(Number(row.seat_order))?Number(row.seat_order):index]));
     seatRows.sort((a,b)=>(order.get(String(a.seat_number))??Number.MAX_SAFE_INTEGER)-(order.get(String(b.seat_number))??Number.MAX_SAFE_INTEGER));
@@ -319,9 +328,12 @@ function setDefaultReservationTill() {
  const input=$("reservationTill");
  if(!reservationCutoffAt){input.value="";input.removeAttribute("max");setReservationAvailability();return;}
  const pad=n=>String(n).padStart(2,"0");
- const localValue=reservationCutoffAt.getFullYear()+"-"+pad(reservationCutoffAt.getMonth()+1)+"-"+pad(reservationCutoffAt.getDate())+"T"+pad(reservationCutoffAt.getHours())+":"+pad(reservationCutoffAt.getMinutes());
- input.max=localValue;
- input.value=localValue;
+ const toLocalInput=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())+"T"+pad(d.getHours())+":"+pad(d.getMinutes());
+ const cutoffValue=toLocalInput(reservationCutoffAt),now=new Date(),suggested=new Date(Math.min(now.getTime()+30*60000,reservationCutoffAt.getTime()));
+ input.min=toLocalInput(now);
+ input.max=cutoffValue;
+ if(!input.value||new Date(input.value)<=now||new Date(input.value)>reservationCutoffAt)input.value=toLocalInput(suggested);
+ input.step="60";
  setReservationAvailability();
 }
 $("boardingStop").addEventListener("change",setDefaultReservationTill);
@@ -442,6 +454,7 @@ async function loadReservationAccess(){
   else{if(cr.error)throw cr.error;reservationCounters=cr.data||[];const sel=$("reservationCounter");sel.innerHTML="";const first=document.createElement("option");first.value="";first.textContent="Counter নির্বাচন করুন";sel.append(first);reservationCounters.forEach(c=>{const o=document.createElement("option");o.value=c.counter_id;o.textContent=c.counter_name;sel.append(o);});selectedReservationCounter=reservationCounters.some(c=>c.counter_id===previousCounter)?previousCounter:(reservationCounters[0]?.counter_id||"");sel.value=selectedReservationCounter;permissions.filter(x=>x.counter_id===selectedReservationCounter).forEach(x=>reservationPermissions.add(x.reservation_type));$("reservationCounterWrap").classList.toggle("hidden",!reservationCounters.length);}
   const box=$("reservationBox"),button=$("reserveButton"),type=$("reservationType"),allowed=[...reservationPermissions];box.classList.toggle("hidden",!allowed.length);button.classList.toggle("hidden",!allowed.length);
   if(allowed.length){type.innerHTML="";allowed.forEach(v=>{const o=document.createElement("option");o.value=v;o.textContent=v==="vip"?"VIP Reservation":"Standard Reservation";type.append(o);});}
+  setDefaultReservationTill();
  }catch(e){reservationPermissions.clear();$("reservationBox").classList.add("hidden");$("reserveButton").classList.add("hidden");message("actionMessage","Reservation Permission যাচাই হয়নি: "+e.message,"error");}
 }
 async function loadTickets() {
