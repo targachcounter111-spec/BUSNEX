@@ -210,3 +210,8 @@ main{width:min(900px,100%);padding:18px 14px 44px}.compact{background:linear-gra
 /* Ensure booking mode tabs remain visible in installed Counter PWA. */
 #tripView #bookingModeSwitch{display:grid!important;visibility:visible!important;opacity:1!important;position:relative!important;z-index:5!important}
 #tripView #bookingModeSwitch.hidden{display:grid!important}
+
+/* Booking mode belongs to the passenger details section, not seat inventory. */
+#tripView .passenger-form #bookingModeSwitch{margin:0 0 8px;}
+#tripView .passenger-form #bookingModeSwitch button{touch-action:manipulation;pointer-events:auto;}
+#tripView .passenger-form .action-buttons #reserveButton{touch-action:manipulation;pointer-events:auto;}
