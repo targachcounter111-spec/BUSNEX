@@ -189,3 +189,8 @@ main{width:min(900px,100%);padding:18px 14px 44px}.compact{background:linear-gra
  border-radius:11px;background:#fff2f1;color:#991b1b;font-size:13px;
  font-weight:800;line-height:1.6;
 }
+
+/* Counter App booking mode selector: mirror Main Web Sold / Reservation choice. */
+.booking-mode-switch{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 8px;padding:5px;border:1px solid #dce9df;border-radius:13px;background:#f4f8f5}
+.booking-mode-switch button{min-height:44px;border:1px solid transparent;border-radius:9px;background:transparent;color:#315b40;font-weight:850;font-size:14px;cursor:pointer}
+.booking-mode-switch button.active{background:#16834b;color:#fff;border-color:#16834b;box-shadow:0 2px 7px rgba(22,131,75,.18)}
