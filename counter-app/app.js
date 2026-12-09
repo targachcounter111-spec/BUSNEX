@@ -603,6 +603,7 @@ async function reserveSelected() {
 async function releaseSelectedHolds() {
   if(!activeTrip||!selectedSeats.size)return;
   for(const seat of [...selectedSeats]){
+    clearSeatHoldTimer(seat);
     try{await supabase.rpc("busnex_release_own_seat_hold",{p_trip_id:activeTrip.id,p_seat_number:seat});}
     catch(e){console.warn("Could not release selected hold",e);}
   }
