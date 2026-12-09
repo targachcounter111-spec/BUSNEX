@@ -632,4 +632,44 @@ async function restore(){
   profile=p;$("hello").textContent="স্বাগতম, "+(p.full_name||p.login_id);$("identity").textContent=roleName(p.role)+" · "+p.login_id;view("homeView");await loadTrips();
 }
 restore();
-if("serviceWorker" in navigator && location.protocol!=="file:")navigator.serviceWorker.register("./sw.js").catch(error=>console.warn("PWA shell cache unavailable",error));
+// PWA install + safe, user-confirmed app updates
+let deferredInstallPrompt=null;
+const updateBanner=$("appUpdateBanner"),upgradeButton=$("upgradeAppButton"),installButton=$("installAppButton");
+function showAppBanner(title,message){$("appUpdateTitle").textContent=title;$("appUpdateMessage").textContent=message;updateBanner.classList.remove("hidden");}
+function showUpgradeAvailable(registration){
+ if(!registration.waiting)return;
+ showAppBanner("BUSNEX-এর নতুন Update প্রস্তুত","নতুন সুবিধা পেতে Upgrade Now চাপুন।");
+ upgradeButton.classList.remove("hidden");
+ upgradeButton.onclick=()=>{upgradeButton.disabled=true;upgradeButton.textContent="Updating…";registration.waiting?.postMessage({type:"SKIP_WAITING"});};
+}
+if("serviceWorker" in navigator && location.protocol!=="file:"){
+ navigator.serviceWorker.addEventListener("controllerchange",()=>{if(!window.__busnexUpdateReloaded){window.__busnexUpdateReloaded=true;location.reload();}});
+ navigator.serviceWorker.register("./sw.js").then(registration=>{
+  showUpgradeAvailable(registration);
+  registration.addEventListener("updatefound",()=>{
+   const installing=registration.installing;if(!installing)return;
+   installing.addEventListener("statechange",()=>{
+    if(installing.state==="installed"&&navigator.serviceWorker.controller)showUpgradeAvailable(registration);
+   });
+  });
+  const checkForUpdate=()=>{if(navigator.onLine)registration.update().catch(error=>console.warn("BUSNEX update check failed",error));};
+  window.addEventListener("focus",checkForUpdate);
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkForUpdate();});
+  window.addEventListener("online",checkForUpdate);
+ }).catch(error=>console.warn("PWA shell cache unavailable",error));
+}
+window.addEventListener("beforeinstallprompt",event=>{
+ event.preventDefault();deferredInstallPrompt=event;
+ showAppBanner("BUSNEX Counter App ইনস্টল করুন","হোম স্ক্রিন থেকে দ্রুত App চালু করুন।");
+ installButton.classList.remove("hidden");
+});
+installButton.addEventListener("click",async()=>{
+ if(!deferredInstallPrompt)return;
+ deferredInstallPrompt.prompt();
+ await deferredInstallPrompt.userChoice;
+ deferredInstallPrompt=null;installButton.classList.add("hidden");updateBanner.classList.add("hidden");
+});
+window.addEventListener("appinstalled",()=>{deferredInstallPrompt=null;installButton.classList.add("hidden");updateBanner.classList.add("hidden");});
+if(/iphone|ipad|ipod/i.test(navigator.userAgent)&&!window.navigator.standalone&&!matchMedia("(display-mode: standalone)").matches){
+ showAppBanner("BUSNEX App ইনস্টল করুন","Safari-তে Share → Add to Home Screen নির্বাচন করুন।");
+}
