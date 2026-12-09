@@ -764,7 +764,7 @@ async function cancelSelectedTickets() {
 
 $("loginForm").addEventListener("submit",async e=>{
   e.preventDefault();const button=$("loginButton");button.disabled=true;button.textContent="লগইন হচ্ছে...";message("loginMessage","");
-  try{await login($("loginId").value.trim(),$("password").value);$("hello").textContent="স্বাগতম, "+(profile.full_name||profile.login_id);$("identity").textContent=roleName(profile.role)+" · "+profile.login_id;view("homeView");await loadTrips();}
+  try{await login($("loginId").value.trim(),$("password").value);$("hello").textContent="স্বাগতম, "+(profile.full_name||profile.login_id);let identityText=roleName(profile.role);if(profile.counter_id&&profile.company_id){try{const {data:assignedCounter,error:counterError}=await supabase.from("counters").select("name").eq("id",profile.counter_id).eq("company_id",profile.company_id).maybeSingle();if(counterError)throw counterError;if(assignedCounter?.name)identityText+=" · "+assignedCounter.name;}catch(counterLookupError){console.warn("Assigned counter name unavailable:",counterLookupError);}}$("identity").textContent=identityText+" · "+profile.login_id;view("homeView");await loadTrips();}
   catch(err){message("loginMessage",err.message||"লগইন করা যায়নি।","error");}
   finally{button.disabled=false;button.textContent="লগইন করুন";}
 });
