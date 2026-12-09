@@ -356,8 +356,8 @@ function updateBookingModeUI(){
  const soldTab=switcher.querySelector('[data-booking-mode="sold"]');
  const reserveTab=switcher.querySelector('[data-booking-mode="reserve"]');
  soldTab.disabled=activeTrip?.is_active===false;
- reserveTab.disabled=!canReserve;
- reserveTab.title=canReserve?"Reservation mode খুলুন":"এই Trip/Counter-এ Reservation Permission বা সময়সীমা নেই";
+ reserveTab.disabled=false;
+ reserveTab.title=canReserve?"Reservation mode খুলুন":"চাপ দিলে Reservation permission/সময় সংক্রান্ত কারণ দেখাবে";
  $("sellButton").classList.toggle("hidden",bookingMode!=="sold");
  $("reserveButton").classList.toggle("hidden",bookingMode!=="reserve"||!canReserve);
  $("reservationBox").classList.toggle("hidden",bookingMode!=="reserve"||!canReserve);
@@ -507,6 +507,8 @@ async function sellSelected() {
   finally{renderSeats();}
 }
 async function reserveSelected() {
+  if(bookingMode!=="reserve"){message("actionMessage","আগে উপরের RESERVATION নির্বাচন করুন।","error");return;}
+  if(!reservationPermissions.size){message("actionMessage","এই Trip/Counter-এ Reservation Permission দেওয়া নেই। Manager-এর কাছ থেকে permission চালু করুন।","error");return;}
   if(activeTrip?.is_active===false){message("actionMessage","এই Bus BUS OFF / OMIT করা আছে। নতুন Reservation বন্ধ।","error");return;}
   if(!selectedSeats.size)return;let passenger;
   try{await lookupPassengerNameByPhone();passenger=getPassenger();}catch(e){message("actionMessage",e.message,"error");return;}
