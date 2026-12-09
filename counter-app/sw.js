@@ -1,5 +1,5 @@
-const CACHE="busnex-counter-shell-v12";
-const FILES=["./","./index.html","./styles.css?v=15","./app.js?v=16","./manifest.webmanifest","./icon.svg"];
+const CACHE="busnex-counter-shell-v13";
+const FILES=["./","./index.html","./styles.css?v=16","./app.js?v=16","./manifest.webmanifest","./icon.svg"];
 
 self.addEventListener("install",event=>{
   event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(FILES)).then(()=>self.skipWaiting()));
