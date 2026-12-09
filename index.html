@@ -8913,9 +8913,11 @@ async function appendBookingSeatPicker(trip,card,confirmPastDate,readOnly = fals
         validTillInput.appendChild(placeholder);
         const selectedDate=validTillDateInput.value;
         if(!selectedDate||!reservationCutoff){validTillInput.disabled=true;return;}
-        const now=Date.now(),first=Math.max(dhakaDateStart(selectedDate).getTime(),Math.ceil(now/900000)*900000);
-        const cutoff=reservationCutoff.getTime(),times=[];
-        for(let time=first;time<=cutoff;time+=15*60000)times.push(time);
+        const selectedStart=dhakaDateStart(selectedDate).getTime();
+        const selectedEnd=selectedStart+24*60*60*1000;
+        const now=Date.now(),first=Math.max(selectedStart,Math.ceil(now/900000)*900000);
+        const cutoff=reservationCutoff.getTime(),last=Math.min(cutoff,selectedEnd-1),times=[];
+        for(let time=first;time<=last;time+=15*60000)times.push(time);
         const cutoffValue=toLocalDateTimeValue(reservationCutoff);
         if(selectedDate===dhakaDateValue(reservationCutoff)&&cutoff>now&&!times.includes(cutoff))times.push(cutoff);
         times.sort((a,b)=>a-b);
