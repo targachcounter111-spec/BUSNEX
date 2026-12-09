@@ -6,7 +6,7 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
 });
 const $ = id => document.getElementById(id);
-let profile = null, activeTrip = null, activeStops = [], seatRows = [], seatLayoutRows = [], seatGenderByNumber = new Map(), soldTicketRows = [], selectedSeats = new Set(), selectedCancelIds = new Set(), holdBusy = false, allTrips = [], selectedTripDate = "", reservationPermissions = new Set(), reservationCounters = [], selectedReservationCounter = "", scheduleSeatSummary = new Map();
+let profile = null, activeTrip = null, activeStops = [], seatRows = [], seatLayoutRows = [], seatGenderByNumber = new Map(), soldTicketRows = [], soldTicketReadOk = false, selectedSeats = new Set(), selectedCancelIds = new Set(), holdBusy = false, allTrips = [], selectedTripDate = "", reservationPermissions = new Set(), reservationCounters = [], selectedReservationCounter = "", scheduleSeatSummary = new Map();
 
 function message(id, text, type="") {
   const el = $(id); el.textContent = text; el.className = "message " + type;
@@ -161,7 +161,7 @@ async function loadTrips() {
     allTrips.forEach(trip=>{
      const count=groupedSeats.get(trip.id)||{sold:0,available:0,reserved:0};
      const ticketSeats=soldByTrip.get(trip.id);
-     if(ticketSeats?.size)count.sold=Math.max(count.sold,ticketSeats.size);
+     if(!ticketSummaryResult.error)count.sold=ticketSeats?.size||0;
      scheduleSeatSummary.set(trip.id,count);
     });
    }
@@ -189,7 +189,7 @@ function updateTripDock() {
     if (Object.prototype.hasOwnProperty.call(counts, status)) counts[status]++;
   });
   const soldTicketNumbers=new Set((soldTicketRows||[]).map(ticket=>String(ticket.seat_number).trim().toUpperCase()));
-  if(soldTicketNumbers.size)counts.sold=Math.max(counts.sold,soldTicketNumbers.size);
+  if(soldTicketReadOk)counts.sold=soldTicketNumbers.size;
   const total = seatRows.length;
   const countEl = $("tripDockCounts");
   if (countEl) countEl.innerHTML = [["Total", total], ["Available", counts.available], ["Sold", counts.sold], ["Reserved", counts.reserved], ["Blocked", counts.blocked]].map(([label, value]) => "<span>" + label + "<b>" + value + "</b></span>").join("");
@@ -244,6 +244,7 @@ async function loadSeats() {
   if(seatResult.error){message("seatMessage","সিট লোড হয়নি: "+seatResult.error.message,"error");return;}
   seatRows=seatResult.data||[];
   seatGenderByNumber=new Map();
+  soldTicketReadOk=!ticketResult.error;
   if(ticketResult.error)console.warn("Sold ticket details unavailable:",ticketResult.error);
   soldTicketRows=ticketResult.data||[];
   const normalizeGender=value=>{
