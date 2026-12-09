@@ -293,11 +293,15 @@ function getFirstBoardingCutoff(){
  const first=activeStops.filter(x=>["boarding","both"].includes(x.stop_type)&&x.scheduled_time)
    .sort((a,b)=>Number(a.stop_order)-Number(b.stop_order))[0];
  if(!first||!activeTrip)return null;
- const dep=new Date(activeTrip.departure_time),parts=String(first.scheduled_time).slice(0,5).split(":").map(Number);
- const target=new Date(dep.getFullYear(),dep.getMonth(),dep.getDate(),parts[0],parts[1]||0,0,0);
- if(target.getTime()<dep.getTime()-60000)target.setDate(target.getDate()+1);
- target.setHours(target.getHours()+1);
- return target;
+ const dep=new Date(activeTrip.departure_time);
+ if(!Number.isFinite(dep.getTime()))return null;
+ const parts=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Dhaka",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(dep);
+ const part=Object.fromEntries(parts.map(x=>[x.type,x.value]));
+ const clock=String(first.scheduled_time).slice(0,5).split(":").map(Number);
+ let localDate=Date.UTC(Number(part.year),Number(part.month)-1,Number(part.day),clock[0],clock[1]||0,0);
+ const departureClock=Number(part.hour)*60+Number(part.minute);
+ if(clock[0]*60+(clock[1]||0)<departureClock)localDate+=86400000;
+ return new Date(localDate+3600000-21600000);
 }
 function setReservationAvailability(){
  const allowed=!!reservationPermissions.size&&activeTrip?.is_active!==false&&reservationCutoffAt instanceof Date&&Date.now()<reservationCutoffAt.getTime();
