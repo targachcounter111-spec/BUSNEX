@@ -197,3 +197,11 @@ main{width:min(900px,100%);padding:18px 14px 44px}.compact{background:linear-gra
 
 /* Calendar-first reservation expiry picker */
 #reservationDate{width:100%;min-height:44px;padding:10px 12px;border:1px solid #cbd9cf;border-radius:10px;background:#fff;color:#173b25;font:inherit;margin:4px 0 10px}
+
+/* Clear Sold / Reservation controls above seat information. */
+.booking-mode-switch{position:relative;z-index:2;display:grid!important;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 10px;padding:5px;background:#f1f8f3;border:1px solid #cfe3d4;border-radius:13px;}
+.booking-mode-switch button{min-height:48px;padding:9px 7px;border:1px solid #cbdccf;border-radius:10px;background:#fff;color:#245536;font-weight:850;font-size:13px;cursor:pointer;}
+.booking-mode-switch button.active{background:#16834b;color:#fff;border-color:#16834b;box-shadow:0 3px 10px rgba(22,131,75,.2);}
+.booking-mode-switch button:disabled{opacity:.42;cursor:not-allowed;}
+#passengerFormTitle{color:#17633a;}
+@media(max-width:420px){.booking-mode-switch button{font-size:12px;min-height:46px;}}
