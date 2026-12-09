@@ -797,10 +797,17 @@ if("serviceWorker" in navigator && location.protocol!=="file:"){
     if(installing.state==="installed"&&navigator.serviceWorker.controller)showUpgradeAvailable(registration);
    });
   });
-  const checkForUpdate=()=>{if(navigator.onLine)registration.update().catch(error=>console.warn("BUSNEX update check failed",error));};
+  const checkForUpdate=()=>{
+   if(!navigator.onLine)return;
+   registration.update().then(()=>{
+    if(registration.waiting)showUpgradeAvailable(registration);
+   }).catch(error=>console.warn("BUSNEX update check failed",error));
+  };
   window.addEventListener("focus",checkForUpdate);
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkForUpdate();});
   window.addEventListener("online",checkForUpdate);
+  checkForUpdate();
+  setInterval(checkForUpdate,60000);
  }).catch(error=>console.warn("PWA shell cache unavailable",error));
 }
 window.addEventListener("beforeinstallprompt",event=>{
