@@ -154,7 +154,7 @@ async function loadTrips() {
    const tripIds=allTrips.map(trip=>trip.id);
    const [seatSummaryRows,ticketSummaryRows]=await Promise.all([
     fetchAllSummaryRows(()=>supabase.from("trip_seats").select("trip_id,seat_number,status,reservation_id,hold_until").in("trip_id",tripIds)),
-    fetchAllSummaryRows(()=>supabase.from("tickets").select("trip_id,seat_number").in("trip_id",tripIds).eq("status","sold"))
+    fetchAllSummaryRows(()=>supabase.from("tickets").select("trip_id,seat_number").in("trip_id",tripIds).eq("status","sold")).catch(error=>{console.warn("Sold ticket summary unavailable; using trip seat status:",error);return null;})
    ]);
    const seatsByTrip=new Map(),soldByTrip=new Map(),now=Date.now();
    const seatKey=value=>String(value??"").trim().toUpperCase();
@@ -172,7 +172,7 @@ async function loadTrips() {
     else if(status==="held"&&seat.hold_until&&new Date(seat.hold_until).getTime()>now)count.held.add(key);
     else if(status==="available"||status==="held")count.available.add(key);
    });
-   ticketSummaryRows.forEach(ticket=>{
+   (ticketSummaryRows||[]).forEach(ticket=>{
     const tripId=ticket.trip_id,key=seatKey(ticket.seat_number);
     if(!key)return;
     if(!soldByTrip.has(tripId))soldByTrip.set(tripId,new Set());
