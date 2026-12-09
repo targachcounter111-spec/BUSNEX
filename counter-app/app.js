@@ -348,17 +348,31 @@ function getFirstBoardingCutoff(){
 function updateBookingModeUI(){
  const canReserve=reservationPermissions.size>0&&activeTrip?.is_active!==false&&reservationCutoffAt instanceof Date&&Date.now()<reservationCutoffAt.getTime();
  const switcher=$("bookingModeSwitch");
- switcher.classList.toggle("hidden",!reservationPermissions.size);
+ switcher.classList.remove("hidden");
+ const soldTab=switcher.querySelector('[data-booking-mode="sold"]');
+ const reserveTab=switcher.querySelector('[data-booking-mode="reserve"]');
+ soldTab.disabled=activeTrip?.is_active===false;
+ reserveTab.disabled=!canReserve;
+ reserveTab.title=canReserve?"Reservation mode খুলুন":"এই Trip/Counter-এ Reservation Permission বা সময়সীমা নেই";
  $("sellButton").classList.toggle("hidden",bookingMode!=="sold");
  $("reserveButton").classList.toggle("hidden",bookingMode!=="reserve"||!canReserve);
  $("reservationBox").classList.toggle("hidden",bookingMode!=="reserve"||!canReserve);
+ $("passengerFormTitle").textContent=bookingMode==="reserve"?"Reservation Details · যাত্রীর তথ্য ও Valid Till":"Ticket Sold Details · যাত্রীর তথ্য";
  switcher.querySelectorAll("[data-booking-mode]").forEach(button=>{
   const active=button.dataset.bookingMode===bookingMode;
   button.classList.toggle("active",active);button.setAttribute("aria-pressed",String(active));
  });
 }
 function setBookingMode(mode){
- bookingMode=mode==="reserve"&&reservationPermissions.size?"reserve":"sold";
+ if(mode==="reserve"){
+  const canReserve=reservationPermissions.size>0&&activeTrip?.is_active!==false&&reservationCutoffAt instanceof Date&&Date.now()<reservationCutoffAt.getTime();
+  if(!canReserve){message("actionMessage","এই Trip/Counter-এ Reservation Permission নেই অথবা Reservation-এর Valid Till সময় শেষ।","error");return;}
+  bookingMode="reserve";
+  message("actionMessage","Reservation নির্বাচন করা হয়েছে। যাত্রীর নাম, মোবাইল ও Valid Till দিয়ে Seat নির্বাচন করে Reserve Seat চাপুন।","");
+ }else{
+  bookingMode="sold";
+  message("actionMessage","Ticket Sold নির্বাচন করা হয়েছে। যাত্রীর তথ্য দিয়ে Seat নির্বাচন করে Ticket Sell চাপুন।","");
+ }
  updateBookingModeUI();
 }
 function setReservationAvailability(){
@@ -542,7 +556,7 @@ async function loadReservationAccess(){
   updateBookingModeUI();
   if(allowed.length){type.innerHTML="";allowed.forEach(v=>{const o=document.createElement("option");o.value=v;o.textContent=v==="vip"?"VIP Reservation":"Standard Reservation";type.append(o);});}
   setDefaultReservationTill();
- }catch(e){reservationPermissions.clear();$("reservationBox").classList.add("hidden");$("reserveButton").classList.add("hidden");message("actionMessage","Reservation Permission যাচাই হয়নি: "+e.message,"error");}
+ }catch(e){reservationPermissions.clear();bookingMode="sold";updateBookingModeUI();message("actionMessage","Reservation Permission যাচাই হয়নি: "+e.message,"error");}
 }
 async function loadTickets() {
   selectedCancelIds.clear();$("cancelTicketsButton").disabled=true;$("cancelTicketsButton").textContent="Selected Ticket Cancel";
