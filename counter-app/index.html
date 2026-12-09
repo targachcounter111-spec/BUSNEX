@@ -6,8 +6,14 @@
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="BUSNEX"><link rel="apple-touch-icon" href="./icon.svg">
 <link rel="manifest" href="./manifest.webmanifest"><link rel="stylesheet" href="./styles.css?v=19">
 <title>BUSNEX Counter</title>
+<style>
+.app-update-banner{position:sticky;top:0;z-index:80;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;margin:0 auto 12px;max-width:980px;border:1px solid #cce7d2;border-radius:14px;background:#f0faf2;box-shadow:0 5px 18px rgba(20,83,45,.08);color:#14532d}
+.app-update-banner.hidden{display:none!important}.app-update-copy{display:flex;flex-direction:column;gap:3px;min-width:0}.app-update-copy strong{font-size:13px}.app-update-copy span{font-size:11px;color:#52745d}.app-update-actions{display:flex;gap:7px;flex-wrap:wrap}.app-update-actions button{white-space:nowrap;min-height:36px;padding:8px 12px;font-size:12px}
+@media(max-width:520px){.app-update-banner{align-items:flex-start;flex-direction:column;margin:0 10px 10px}.app-update-actions{width:100%}.app-update-actions button{flex:1}}
+</style>
 </head>
 <body>
+<div id="appUpdateBanner" class="app-update-banner hidden" role="status" aria-live="polite"><div class="app-update-copy"><strong id="appUpdateTitle">BUSNEX Counter</strong><span id="appUpdateMessage">নতুন সংস্করণ প্রস্তুত।</span></div><div class="app-update-actions"><button id="installAppButton" class="secondary hidden" type="button">Install App</button><button id="upgradeAppButton" class="primary hidden" type="button">Upgrade Now</button></div></div>
 <header class="topbar"><div class="brand"><span class="brand-mark">B</span><div><strong>BUSNEX</strong><small>COUNTER</small></div></div><div class="top-actions"><button id="openWebWorkspace" class="secondary hidden" type="button">Full Workspace</button><button id="signOut" class="quiet hidden" type="button">লগআউট</button></div></header>
 <main>
 <section id="loginView" class="login-shell">
@@ -51,5 +57,5 @@
 
 <div id="detailModal" class="detail-modal hidden" role="dialog" aria-modal="true"><div class="detail-modal-card"><div class="detail-modal-head"><h2 id="detailModalTitle">Details</h2><button id="closeDetailModal" class="secondary" type="button">বন্ধ করুন</button></div><div id="detailModalBody"></div></div></div>
 <footer>BUSNEX BD CONCERN OF TAFSIR</footer>
-<script type="module" src="./app.js?v=17"></script>
+<script type="module" src="./app.js?v=18"></script>
 </body></html>
