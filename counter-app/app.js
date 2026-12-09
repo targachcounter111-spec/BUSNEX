@@ -238,6 +238,7 @@ async function openTrip(trip) {
   const p=document.createElement("p"); p.textContent=formatDate(trip.departure_time)+" · "+(trip.coach_number||bus.registration_number||"")+" · Fare ৳"+trip.ticket_price;
   $("tripDetails").append(h,p);if(trip.is_active===false){const offBanner=document.createElement("div");offBanner.className="bus-off-banner";offBanner.textContent="BUS OFF / OMIT — এই Schedule বন্ধ আছে। নতুন Ticket বিক্রি ও Reservation করা যাবে না। Schedule এবং আগের Sold Ticket-এর তথ্য অক্ষত আছে।";$("tripDetails").append(offBanner);}const statusButton=document.createElement("button");statusButton.type="button";statusButton.className="secondary trip-status-button";statusButton.textContent="Trip Status ও Supervisor";statusButton.addEventListener("click",showTripStatus);$("tripDetails").append(statusButton);view("tripView");updateTripDock();
   await Promise.all([loadStops(),loadSeats(),loadReservationAccess()]);
+  updateBookingModeUI();
   const off=trip.is_active===false;$("sellButton").classList.toggle("hidden",off);$("reserveButton").classList.toggle("hidden",off);
 }
 
@@ -349,6 +350,9 @@ function updateBookingModeUI(){
  const canReserve=reservationPermissions.size>0&&activeTrip?.is_active!==false&&reservationCutoffAt instanceof Date&&Date.now()<reservationCutoffAt.getTime();
  const switcher=$("bookingModeSwitch");
  switcher.classList.remove("hidden");
+ switcher.style.setProperty("display","grid","important");
+ switcher.style.setProperty("visibility","visible","important");
+ switcher.style.setProperty("opacity","1","important");
  const soldTab=switcher.querySelector('[data-booking-mode="sold"]');
  const reserveTab=switcher.querySelector('[data-booking-mode="reserve"]');
  soldTab.disabled=activeTrip?.is_active===false;
