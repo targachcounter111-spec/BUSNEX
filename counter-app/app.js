@@ -629,7 +629,7 @@ async function showSeatDetails(seat){
    const table='<div class="trip-sheet-seat-list"><small>একই বিক্রিতে Sold Seat · '+members.length+'টি</small><div class="sold-group-table"><table><thead><tr><th>Seat</th><th>Passenger</th><th>Mobile</th><th>Gender</th><th>Paid</th></tr></thead><tbody>'+rows+'</tbody></table></div></div>';
    const soldAt=current.created_at?new Date(current.created_at).toLocaleString("en-GB",{timeZone:"Asia/Dhaka",day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:true}):"সময় পাওয়া যায়নি";
    showModal("একই বিক্রির Seat Details",'<p class="hint">নির্বাচিত Seat: '+escapeHtml(seat.seat_number)+'</p>'+sellerBlock+'<div class="detail-grid"><div><small>Ticket Sold At · Bangladesh Time</small><strong>'+escapeHtml(soldAt)+'</strong></div></div>'+table+'<div class="detail-grid"><div><small>Supervisor</small><strong>'+escapeHtml(activeTrip.supervisor_name||activeTrip.supervisor)+'</strong></div><div><small>Supervisor Mobile</small><strong>'+escapeHtml(activeTrip.supervisor_phone)+'</strong></div></div>');
-   const printSoldTicket=document.createElement("button");printSoldTicket.type="button";printSoldTicket.className="primary wide";printSoldTicket.style.marginTop="14px";printSoldTicket.textContent="🖨 Print Ticket · Seat "+current.seat_number;printSoldTicket.addEventListener("click",()=>printTicket(current));$("detailModalBody").append(printSoldTicket);
+   const printSoldTicket=document.createElement("button");printSoldTicket.type="button";printSoldTicket.className="primary wide";printSoldTicket.style.marginTop="14px";printSoldTicket.textContent="🖨 Preview & Print All "+members.length+" Sold Tickets";printSoldTicket.addEventListener("click",()=>printTickets(members));$("detailModalBody").append(printSoldTicket);
    try{
     const {data:mayCancel,error:permissionError}=await supabase.rpc("busnex_can_cancel_tickets");
     if(permissionError)throw permissionError;
@@ -747,6 +747,54 @@ async function printTicket(ticketRow) {
   } catch(error) {
     printWindow.close();message("ticketMessage","Ticket Print লোড হয়নি: "+error.message,"error");
   }
+}
+
+
+async function printTickets(ticketRows) {
+  const rows=(Array.isArray(ticketRows)?ticketRows:[ticketRows]).filter(Boolean);
+  if(!rows.length){message("ticketMessage","Print করার মতো Sold Ticket নেই।","error");return;}
+  const printWindow=window.open("about:blank","_blank");
+  if(!printWindow){message("ticketMessage","Print window blocked হয়েছে। Browser popup allow করে আবার চেষ্টা করুন।","error");return;}
+  printWindow.document.write("<p style='font:16px Arial;padding:24px'>"+rows.length+"টি Ticket Preview তৈরি হচ্ছে...</p>");
+  try {
+    let companyName="",footer="BUSNEX THEKE TICKET KATUN GHORE BOSHEI";
+    if(activeTrip.company_id){
+      const [settingResult,companyResult]=await Promise.all([
+        supabase.from("company_ticket_settings").select("footer_text").eq("company_id",activeTrip.company_id).maybeSingle(),
+        supabase.from("companies").select("name").eq("id",activeTrip.company_id).maybeSingle()
+      ]);
+      if(!settingResult.error&&settingResult.data?.footer_text)footer=settingResult.data.footer_text;
+      if(!companyResult.error)companyName=companyResult.data?.name||"";
+    }
+    const pages=[];
+    for(const row of rows){
+      const {data,error}=await supabase.rpc("busnex_get_ticket_details",{p_trip_id:activeTrip.id,p_seat_number:row.seat_number});
+      if(error)throw error;
+      if(!data?.ticket)throw new Error("Seat "+row.seat_number+"-এর Ticket details পাওয়া যায়নি।");
+      const ticket={...data.ticket,...row},trip=data.trip||{};
+      const boarding=activeStops.find(x=>x.id===ticket.boarding_stop_id),dropping=activeStops.find(x=>x.id===ticket.dropping_stop_id);
+      const rawBoard=boarding?.scheduled_time||"",rawDrop=dropping?.scheduled_time||"";
+      let reporting="—";
+      if(rawBoard){const p=String(rawBoard).slice(0,5).split(":").map(Number),mins=(p[0]*60+(p[1]||0)-20+1440)%1440;reporting=clockLabel(String(Math.floor(mins/60)).padStart(2,"0")+":"+String(mins%60).padStart(2,"0"));}
+      const issued=ticket.created_at?new Date(ticket.created_at).toLocaleString("en-GB",{timeZone:"Asia/Dhaka"}):"—";
+      const journey=trip.departure_time?new Date(trip.departure_time).toLocaleString("en-GB",{timeZone:"Asia/Dhaka"}):formatDate(activeTrip.departure_time);
+      const pnr=String(ticket.id||"").slice(0,13).toUpperCase(),safe=escapeHtml;
+      pages.push("<article class='ticket'><header class='brand'><div><h1>BUSNEX</h1><small>"+safe(companyName)+"</small></div><div style='text-align:right;font-size:12px'><b>PASSENGER TICKET</b><br>PNR: "+safe(pnr)+"</div></header>"+
+        "<h2>Passenger Details</h2><div class='grid'><div class='item'><b>Passenger Name</b>"+safe(ticket.passenger_name)+"</div><div class='item'><b>Mobile</b>"+safe(ticket.passenger_phone)+"</div>"+
+        "<div class='item'><b>Seat Number</b>"+safe(ticket.seat_number)+"</div><div class='item'><b>Coach</b>"+safe(trip.coach_number||activeTrip.coach_number||"—")+" · "+safe(trip.bus_name||"")+"</div>"+
+        "<div class='item'><b>Journey Date / Departure</b>"+safe(journey)+"</div><div class='item'><b>Ticket Issued</b>"+safe(issued)+"</div>"+
+        "<div class='item'><b>Boarding Point</b>"+safe(data.boarding_stop_name)+" · "+safe(clockLabel(rawBoard))+"</div><div class='item'><b>Reporting Time</b>"+safe(reporting)+"</div>"+
+        "<div class='item'><b>Dropping Point</b>"+safe(data.dropping_stop_name)+" · "+safe(clockLabel(rawDrop))+"</div><div class='item'><b>Gender</b>"+safe(ticket.passenger_gender)+"</div></div>"+
+        "<h2>Fare Details</h2><div class='grid'><div class='item'><b>Seat Fare</b>BDT "+safe(Number(ticket.ticket_price||0).toFixed(2))+"</div>"+
+        "<div class='item'><b>Discount</b>BDT "+safe(Number(ticket.discount_amount||0).toFixed(2))+"</div>"+
+        "<div class='item total'><b>Paid Fare</b>BDT "+safe(Number(ticket.paid_price??ticket.ticket_price??0).toFixed(2))+"</div><div class='item'><b>Ticket Status</b>Sold / Active</div></div>"+
+        "<div class='footer'>"+safe(footer)+"</div><div class='note'>BUSNEX BD CONCERN OF TAFSIR · Please arrive before reporting time.</div></article>");
+    }
+    const doc="<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>BUSNEX · "+rows.length+" Tickets</title>"+
+      "<style>*{box-sizing:border-box}body{font-family:Arial,sans-serif;color:#17251b;margin:0;padding:18px;background:#fff}.ticket{max-width:720px;margin:0 auto 18px;border:1px solid #b9cdbd;border-radius:12px;padding:22px;page-break-after:always;break-after:page}.ticket:last-of-type{page-break-after:auto;break-after:auto}.brand{display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #16834b;padding-bottom:12px}.brand h1{margin:0;color:#16834b;font-size:22px;letter-spacing:1px}.brand small{color:#647568}h2{font-size:16px;margin:16px 0 10px;color:#14532d}.grid{display:grid;grid-template-columns:1fr 1fr;gap:0 18px}.item{padding:9px 0;border-bottom:1px solid #e5ece6;font-size:13px;line-height:1.45}.item b{display:block;color:#687a6c;font-size:11px;margin-bottom:3px}.total{font-size:16px;font-weight:900;color:#14532d}.footer{margin-top:18px;padding:12px;text-align:center;background:#effaf2;border:1px solid #cde7d3;border-radius:8px;color:#14532d;font-weight:800;font-size:12px}.note{text-align:center;color:#7b8c7f;font-size:10px;margin-top:12px}.no-print{max-width:720px;margin:18px auto;text-align:center}@media print{body{padding:0}.ticket{border:0;border-radius:0;max-width:none;margin:0;padding:12px;min-height:0}.no-print{display:none!important}}</style></head><body>"+
+      pages.join("")+"<div class='no-print'><button onclick='window.print()' style='padding:12px 22px;background:#16834b;color:#fff;border:0;border-radius:8px;font-weight:bold'>Print All "+rows.length+" Tickets</button></div></body></html>";
+    printWindow.document.open();printWindow.document.write(doc);printWindow.document.close();
+  }catch(error){printWindow.close();message("ticketMessage","Ticket Preview লোড হয়নি: "+error.message,"error");}
 }
 
 async function cancelSelectedTickets() {
