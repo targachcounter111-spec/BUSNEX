@@ -159,8 +159,10 @@ async function loadSeats() {
     .select("seat_number,row_label,seat_position,seat_order").eq("trip_id",activeTrip.id).order("seat_order",{ascending:true});
   seatLayoutRows=!layoutError&&layoutRows?.length?layoutRows:[];
   if(seatLayoutRows.length) {
-    const order=new Map(seatLayoutRows.map((row,index)=>[String(row.seat_number),Number.isFinite(row.seat_order)?row.seat_order:index]));
+    const order=new Map(seatLayoutRows.map((row,index)=>[String(row.seat_number),Number.isFinite(Number(row.seat_order))?Number(row.seat_order):index]));
     seatRows.sort((a,b)=>(order.get(String(a.seat_number))??Number.MAX_SAFE_INTEGER)-(order.get(String(b.seat_number))??Number.MAX_SAFE_INTEGER));
+  } else {
+    seatRows.sort((a,b)=>String(a.seat_number).localeCompare(String(b.seat_number),undefined,{numeric:true,sensitivity:"base"}));
   }
   selectedSeats.forEach(n=>{const row=seatRows.find(x=>x.seat_number===n);if(!row||row.reservation_id||((row.status||"").toLowerCase()!=="available"&& !((row.status||"").toLowerCase()==="held"&&row.held_by===profile.id&&row.hold_until&&new Date(row.hold_until)>new Date())))selectedSeats.delete(n);});
   seatRows.forEach(s=>{if((s.status||"").toLowerCase()==="held"&&s.held_by===profile.id&&s.hold_until&&new Date(s.hold_until)>new Date())selectedSeats.add(s.seat_number);});
@@ -418,8 +420,16 @@ async function showSeatDetails(seat){
   }else{showModal("Seat "+seat.seat_number+" · "+status.toUpperCase(),'<p>এই Seat বর্তমানে '+escapeHtml(status)+' অবস্থায় আছে।</p>');}
  }catch(e){showModal("Seat "+seat.seat_number,'<p class="message error">তথ্য পাওয়া যায়নি: '+escapeHtml(e.message)+'</p>');}
 }
-function showTripStatus(){const counts={available:0,sold:0,reserved:0,held:0,blocked:0};seatRows.forEach(s=>{const k=s.reservation_id?"reserved":String(s.status||"unknown").toLowerCase();if(k in counts)counts[k]++;});const t=activeTrip,b=t.bus||{};showModal("Trip Status",`<div class="detail-grid"><div><small>Trip Status</small><strong>${escapeHtml(t.status)}</strong></div><div><small>Coach</small><strong>${escapeHtml(t.coach_number||b.registration_number)}</strong></div><div><small>Supervisor</small><strong>${escapeHtml(t.supervisor_name||t.supervisor)}</strong></div><div><small>Supervisor Mobile</small><strong>${escapeHtml(t.supervisor_phone)}</strong></div>${Object.entries(counts).map(([k,v])=>'<div><small>'+k.toUpperCase()+'</small><strong>'+v+'</strong></div>').join("")}</div>`);}
-function updateTripDock(){if(!activeTrip)return;const t=activeTrip,route=t.route||{},bus=t.bus||{};$("tripDockRoute").textContent=(route.starting_point||"—")+" → "+(route.ending_point||"—");$("tripDockMeta").textContent=(t.coach_number||bus.registration_number||bus.bus_name||"Coach")+" · "+formatDate(t.departure_time);$("tripDockSupervisor").textContent=t.supervisor_name||t.supervisor||"নাম দেওয়া নেই";const phone=String(t.supervisor_phone||"").trim(),link=$("tripDockSupervisorPhone");link.classList.toggle("hidden",!phone);if(phone){link.href="tel:"+phone;link.textContent=phone+" · Call";}const counts={available:0,sold:0,reserved:0,held:0,blocked:0};seatRows.forEach(s=>{let k=s.reservation_id?"reserved":String(s.status||"unknown").toLowerCase();if(["male_sold","female_sold","sold_male","sold_female"].includes(k))k="sold";if(k in counts)counts[k]++;});$("tripDockCounts").innerHTML="";[["Available",counts.available],["Sold",counts.sold],["Reserved",counts.reserved],["Hold",counts.held],["Blocked",counts.blocked]].forEach(([label,value])=>{const span=document.createElement("span");span.textContent=label+" ";const b=document.createElement("b");b.textContent=value;span.append(b);$("tripDockCounts").append(span);});}
+function showTripStatus(){
+ const counts={available:0,sold:0,reserved:0,held:0,blocked:0};
+ seatRows.forEach(s=>{let k=s.reservation_id?"reserved":String(s.status||"unknown").toLowerCase();if(["male_sold","female_sold","sold_male","sold_female"].includes(k))k="sold";if(k in counts)counts[k]++;});
+ const t=activeTrip,b=t.bus||{},route=t.route||{};
+ const soldSeats=seatRows.filter(s=>["sold","male_sold","female_sold","sold_male","sold_female"].includes(String(s.status||"").toLowerCase())).map(s=>String(s.seat_number)).sort((a,b)=>a.localeCompare(b,undefined,{numeric:true,sensitivity:"base"}));
+ const details=[["Trip Status",t.status],["Route",(route.starting_point||"—")+" → "+(route.ending_point||"—")],["Journey Date",formatDate(t.departure_time)],["Arrival",formatDate(t.arrival_time)],["Coach",t.coach_number||b.registration_number||b.bus_name],["Ticket Fare","৳"+(t.ticket_price??"—")],["Supervisor",t.supervisor_name||t.supervisor],["Supervisor Mobile",t.supervisor_phone],["Total Seats",seatRows.length],["Available",counts.available],["Sold",counts.sold],["Reserved",counts.reserved],["On Hold",counts.held],["Blocked",counts.blocked]];
+ const grid="<div class=\"detail-grid\">"+details.map(([label,value])=>"<div><small>"+escapeHtml(label)+"</small><strong>"+escapeHtml(value)+"</strong></div>").join("")+"</div>";
+ const sold="<div class=\"trip-sheet-seat-list\"><small>Sold Seat Numbers (Serial)</small><strong>"+escapeHtml(soldSeats.join(", ")||"কোনো Sold Seat নেই")+"</strong></div>";
+ showModal("Trip Sheet · Status",grid+sold+"<p class=\"hint\">সিটের তথ্য BUSNEX trip inventory থেকে দেখানো হচ্ছে। Sold seat-এ চাপ দিলে বিক্রির Counter/User-এর বিস্তারিত দেখা যাবে।</p>");
+}
 function escapeHtml(value) {
   return String(value ?? "—").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
 }
