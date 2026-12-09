@@ -1,8 +1,12 @@
-const CACHE="busnex-counter-shell-v36";
+const CACHE="busnex-counter-shell-v37";
 const FILES=["./","./index.html","./styles.css?v=25","./app.js?v=36","./manifest.webmanifest","./icon.svg"];
 
 self.addEventListener("install",event=>{
-  event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(FILES)));
+  event.waitUntil(
+    caches.open(CACHE)
+      .then(cache=>Promise.all(FILES.map(file=>cache.add(file).catch(error=>console.warn("BUSNEX cache item skipped:",file,error)))))
+      .then(()=>self.skipWaiting())
+  );
 });
 
 self.addEventListener("message",event=>{if(event.data?.type==="SKIP_WAITING")self.skipWaiting();});
@@ -16,7 +20,7 @@ self.addEventListener("fetch",event=>{
   const url=new URL(request.url);
   if(request.method!=="GET"||url.origin!==self.location.origin)return;
 
-  const isAppShell=request.mode==="navigate"||url.pathname.endsWith("/app.js")||url.pathname.endsWith("/index.html");
+  const isAppShell=request.mode==="navigate"||url.pathname.endsWith("/app.js")||url.pathname.endsWith("/index.html")||url.pathname.endsWith("/styles.css");
   if(isAppShell){
     event.respondWith(fetch(request).then(response=>{
       if(response.ok){
