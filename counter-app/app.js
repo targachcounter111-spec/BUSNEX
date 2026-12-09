@@ -336,6 +336,7 @@ function setBookingMode(mode){
 }
 function setReservationAvailability(){
  const allowed=!!reservationPermissions.size&&activeTrip?.is_active!==false&&reservationCutoffAt instanceof Date&&Date.now()<reservationCutoffAt.getTime();
+ if(!allowed&&bookingMode==="reserve")bookingMode="sold";
  updateBookingModeUI();
  if(reservationCutoffTimer)clearTimeout(reservationCutoffTimer);
  if(allowed){
