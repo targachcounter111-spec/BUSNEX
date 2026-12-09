@@ -356,8 +356,8 @@ function updateBookingModeUI(){
  const soldTab=switcher.querySelector('[data-booking-mode="sold"]');
  const reserveTab=switcher.querySelector('[data-booking-mode="reserve"]');
  soldTab.disabled=activeTrip?.is_active===false;
- reserveTab.disabled=false;
- reserveTab.title=canReserve?"Reservation mode খুলুন":"চাপ দিলে Reservation permission/সময় সংক্রান্ত কারণ দেখাবে";
+ reserveTab.disabled=!canReserve;
+ reserveTab.title=canReserve?"Reservation mode খুলুন":"Reservation সময় শেষ অথবা এই Counter-এর Permission নেই";
  $("sellButton").classList.toggle("hidden",bookingMode!=="sold");
  $("reserveButton").classList.toggle("hidden",bookingMode!=="reserve"||!canReserve);
  $("reservationBox").classList.toggle("hidden",bookingMode!=="reserve"||!canReserve);
