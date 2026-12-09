@@ -6,7 +6,7 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
 });
 const $ = id => document.getElementById(id);
-let profile = null, activeTrip = null, activeStops = [], seatRows = [], seatLayoutRows = [], seatGenderByNumber = new Map(), soldTicketRows = [], selectedSeats = new Set(), selectedCancelIds = new Set(), holdBusy = false, allTrips = [], selectedTripDate = "", reservationPermissions = new Set(), reservationCounters = [], selectedReservationCounter = "";
+let profile = null, activeTrip = null, activeStops = [], seatRows = [], seatLayoutRows = [], seatGenderByNumber = new Map(), soldTicketRows = [], selectedSeats = new Set(), selectedCancelIds = new Set(), holdBusy = false, allTrips = [], selectedTripDate = "", reservationPermissions = new Set(), reservationCounters = [], selectedReservationCounter = "", scheduleSeatSummary = new Map();
 
 function message(id, text, type="") {
   const el = $(id); el.textContent = text; el.className = "message " + type;
@@ -37,7 +37,27 @@ function renderSchedule() {
  if(!keys.includes(selectedTripDate))selectedTripDate=todayKey;
  keys.forEach(key=>{const label=tripDateLabel(key),button=document.createElement("button");button.type="button";button.className="day-chip"+(key===selectedTripDate?" active":"");button.innerHTML='<span class="day-week"></span><strong class="day-number"></strong><small class="day-month"></small><em class="day-count"></em>';button.querySelector(".day-week").textContent=label.weekday;button.querySelector(".day-number").textContent=label.day;button.querySelector(".day-month").textContent=label.month;button.querySelector(".day-count").textContent=grouped.get(key).length+" trip";button.addEventListener("click",()=>{selectedTripDate=key;renderSchedule();});days.append(button);});
  const trips=grouped.get(selectedTripDate)||[];summary.textContent=tripDateLabel(selectedTripDate).full+" · "+trips.length+"টি শিডিউল";
- trips.forEach(t=>{const route=t.route||{},bus=t.bus||{},card=document.createElement("article");card.className="trip-card";const top=document.createElement("div");top.className="trip-card-top";const coach=document.createElement("span");coach.className="trip-coach";coach.textContent=t.coach_number||bus.registration_number||bus.bus_name||"Coach";const fare=document.createElement("strong");fare.className="trip-fare";fare.textContent="৳"+(t.ticket_price??"—");top.append(coach,fare);const title=document.createElement("div");title.className="trip-route";title.textContent=(route.starting_point||"—")+" → "+(route.ending_point||"—");const time=document.createElement("div");time.className="trip-time";time.textContent=tripTime(t.departure_time);const meta=document.createElement("div");meta.className="trip-meta";[route.region||"",bus.bus_name||"",t.supervisor_name?"Supervisor: "+t.supervisor_name:""].filter(Boolean).forEach(value=>{const span=document.createElement("span");span.textContent=value;meta.append(span);});const button=document.createElement("button");button.className="primary trip-open";button.textContent="সিট ও টিকিট খুলুন";button.addEventListener("click",()=>openTrip(t));card.append(top,title,time,meta,button);list.append(card);});
+ trips.forEach(t=>{
+  const route=t.route||{},bus=t.bus||{},card=document.createElement("article");card.className="trip-card";
+  const top=document.createElement("div");top.className="trip-card-top";
+  const coach=document.createElement("span");coach.className="trip-coach";coach.textContent=t.coach_number||bus.registration_number||bus.bus_name||"Coach";
+  const fare=document.createElement("strong");fare.className="trip-fare";fare.textContent="৳"+(t.ticket_price??"—");top.append(coach,fare);
+  const title=document.createElement("div");title.className="trip-route";title.textContent=(route.starting_point||"—")+" → "+(route.ending_point||"—");
+  const time=document.createElement("div");time.className="trip-time";time.textContent=tripTime(t.departure_time);
+  const meta=document.createElement("div");meta.className="trip-meta";
+  [route.region||"",bus.bus_name||""].filter(Boolean).forEach(value=>{const span=document.createElement("span");span.textContent=value;meta.append(span);});
+  const supervisor=document.createElement("div");supervisor.className="trip-supervisor";
+  const supervisorName=document.createElement("strong");supervisorName.textContent="সুপারভাইজার: "+(t.supervisor_name||"নাম দেওয়া নেই");
+  supervisor.append(supervisorName);
+  if(t.supervisor_phone){const phone=document.createElement("a");phone.href="tel:"+String(t.supervisor_phone).replace(/[^+0-9]/g,"");phone.textContent=t.supervisor_phone;supervisor.append(phone);}
+  const stats=document.createElement("div");stats.className="trip-seat-summary";
+  const counts=scheduleSeatSummary.get(t.id);
+  [["Sold","বিক্রি",counts?.sold],["Available","ফাঁকা",counts?.available],["Reserved","রিজার্ভ",counts?.reserved]].forEach(([key,label,value])=>{
+   const item=document.createElement("div");item.className="trip-seat-stat "+key.toLowerCase();const small=document.createElement("small");small.textContent=label;const strong=document.createElement("strong");strong.textContent=Number.isFinite(value)?String(value):"—";item.append(small,strong);stats.append(item);
+  });
+  const button=document.createElement("button");button.className="primary trip-open";button.textContent="সিট ও টিকিট খুলুন";button.addEventListener("click",()=>openTrip(t));
+  card.append(top,title,time,meta,supervisor,stats,button);list.append(card);
+ });
 }
 
 async function login(login_id, password) {
@@ -116,6 +136,26 @@ async function loadTrips() {
   const {data,error}=await Promise.race([request,timeout]);
   if(error)throw error;
   allTrips=data||[];
+  scheduleSeatSummary=new Map();
+  if(allTrips.length){
+   const {data:summaryRows,error:summaryError}=await supabase.from("trip_seats")
+    .select("trip_id,status,reservation_id")
+    .in("trip_id",allTrips.map(trip=>trip.id));
+   if(summaryError){
+    console.warn("Schedule seat summaries unavailable:",summaryError);
+    allTrips.forEach(trip=>scheduleSeatSummary.set(trip.id,null));
+   }else{
+    const groupedSeats=new Map();
+    (summaryRows||[]).forEach(seat=>{
+     if(!groupedSeats.has(seat.trip_id))groupedSeats.set(seat.trip_id,{sold:0,available:0,reserved:0});
+     const count=groupedSeats.get(seat.trip_id),status=String(seat.status||"").toLowerCase();
+     if(seat.reservation_id||status==="reserved")count.reserved++;
+     else if(["sold","male_sold","female_sold","sold_male","sold_female"].includes(status))count.sold++;
+     else if(status==="available")count.available++;
+    });
+    allTrips.forEach(trip=>scheduleSeatSummary.set(trip.id,groupedSeats.get(trip.id)||{sold:0,available:0,reserved:0}));
+   }
+  }
   selectedTripDate=tripDateKey(new Date());
   renderSchedule();
   message("tripMessage",allTrips.length+"টি শিডিউল পাওয়া গেছে · তারিখ নির্বাচন করে দেখুন","ok");
