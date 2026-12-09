@@ -332,14 +332,25 @@ function setDefaultReservationTill() {
  if(!activeTrip)return;
  reservationCutoffAt=getFirstBoardingCutoff();
  const input=$("reservationTill");
- if(!reservationCutoffAt){input.value="";input.removeAttribute("max");setReservationAvailability();return;}
+ if(!reservationCutoffAt){input.innerHTML='<option value="">Valid Till পাওয়া যায়নি</option>';input.value="";setReservationAvailability();return;}
  const pad=n=>String(n).padStart(2,"0");
  const toLocalInput=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())+"T"+pad(d.getHours())+":"+pad(d.getMinutes());
- const cutoffValue=toLocalInput(reservationCutoffAt),now=new Date(),suggested=new Date(Math.min(now.getTime()+30*60000,reservationCutoffAt.getTime()));
- input.min=toLocalInput(now);
- input.max=cutoffValue;
- if(!input.value||new Date(input.value)<=now||new Date(input.value)>reservationCutoffAt)input.value=toLocalInput(suggested);
- input.step="60";
+ const displayTime=d=>d.toLocaleString("en-US",{timeZone:"Asia/Dhaka",month:"short",day:"2-digit",hour:"2-digit",minute:"2-digit",hour12:true});
+ const now=new Date(),oldValue=input.value,first=new Date(Math.ceil(now.getTime()/300000)*300000),options=[];
+ input.innerHTML="";
+ const placeholder=document.createElement("option");placeholder.value="";placeholder.textContent="Valid Till সময় নির্বাচন করুন";input.append(placeholder);
+ for(let t=first.getTime();t<=reservationCutoffAt.getTime();t+=15*60000){
+  const d=new Date(t),value=toLocalInput(d),option=document.createElement("option");
+  option.value=value;option.textContent=displayTime(d);input.append(option);options.push(value);
+ }
+ const cutoffValue=toLocalInput(reservationCutoffAt);
+ if(!options.includes(cutoffValue)){
+  const option=document.createElement("option");option.value=cutoffValue;option.textContent=displayTime(reservationCutoffAt)+" (সর্বশেষ সময়)";input.append(option);options.push(cutoffValue);
+ }
+ const suggested=new Date(Math.min(first.getTime()+30*60000,reservationCutoffAt.getTime()));
+ const suggestedValue=toLocalInput(suggested);
+ input.value=options.includes(oldValue)?oldValue:(options.includes(suggestedValue)?suggestedValue:cutoffValue);
+ input.disabled=!options.length;
  setReservationAvailability();
 }
 $("boardingStop").addEventListener("change",setDefaultReservationTill);
