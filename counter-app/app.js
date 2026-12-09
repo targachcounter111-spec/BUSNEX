@@ -344,31 +344,56 @@ function setReservationAvailability(){
   reservationCutoffTimer=setTimeout(()=>setReservationAvailability(),delay);
  }
 }
-function setDefaultReservationTill() {
+function dhakaDateParts(date){
+ const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Dhaka",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(date);
+ return Object.fromEntries(parts.map(x=>[x.type,x.value]));
+}
+function dhakaDateValue(date){const p=dhakaDateParts(date);return p.year+"-"+p.month+"-"+p.day;}
+function dhakaDateStart(value){
+ const [y,m,d]=value.split("-").map(Number);
+ return new Date(Date.UTC(y,m-1,d)-21600000);
+}
+function dhakaDateTimeValue(date){
+ const parts=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Dhaka",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(date);
+ const p=Object.fromEntries(parts.map(x=>[x.type,x.value]));
+ return p.year+"-"+p.month+"-"+p.day+"T"+p.hour+":"+p.minute;
+}
+function buildReservationTimeOptions(){
+ if(!activeTrip||!reservationCutoffAt)return;
+ const dateInput=$("reservationDate"),timeInput=$("reservationTill"),selectedDate=dateInput.value;
+ timeInput.innerHTML="";
+ const placeholder=document.createElement("option");placeholder.value="";placeholder.textContent="Valid Till সময় নির্বাচন করুন";timeInput.append(placeholder);
+ if(!selectedDate){timeInput.disabled=true;return;}
+ const start=dhakaDateStart(selectedDate),now=Date.now();
+ const first=Math.max(start.getTime(),Math.ceil(now/900000)*900000);
+ const cutoff=reservationCutoffAt.getTime(),options=[];
+ for(let t=first;t<=cutoff;t+=900000){
+  const d=new Date(t),value=dhakaDateTimeValue(d),option=document.createElement("option");
+  option.value=value;option.textContent=d.toLocaleTimeString("en-US",{timeZone:"Asia/Dhaka",hour:"2-digit",minute:"2-digit",hour12:true});
+  timeInput.append(option);options.push(value);
+ }
+ const cutoffDate=dhakaDateValue(reservationCutoffAt),cutoffValue=dhakaDateTimeValue(reservationCutoffAt);
+ if(selectedDate===cutoffDate&&!options.includes(cutoffValue)&&cutoff>now){
+  const option=document.createElement("option");option.value=cutoffValue;option.textContent=reservationCutoffAt.toLocaleTimeString("en-US",{timeZone:"Asia/Dhaka",hour:"2-digit",minute:"2-digit",hour12:true})+" (সর্বশেষ সময়)";timeInput.append(option);options.push(cutoffValue);
+ }
+ const suggested=options.find(v=>new Date(v+"+06:00").getTime()>=now+30*60000)||options[0]||"";
+ timeInput.value=suggested;timeInput.disabled=!options.length;
+}
+function setDefaultReservationTill(){
  if(!activeTrip)return;
  reservationCutoffAt=getFirstBoardingCutoff();
- const input=$("reservationTill");
- if(!reservationCutoffAt){input.innerHTML='<option value="">Valid Till পাওয়া যায়নি</option>';input.value="";setReservationAvailability();return;}
- const pad=n=>String(n).padStart(2,"0");
- const toLocalInput=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())+"T"+pad(d.getHours())+":"+pad(d.getMinutes());
- const displayTime=d=>d.toLocaleString("en-US",{timeZone:"Asia/Dhaka",month:"short",day:"2-digit",hour:"2-digit",minute:"2-digit",hour12:true});
- const now=new Date(),oldValue=input.value,first=new Date(Math.ceil(now.getTime()/300000)*300000),options=[];
- input.innerHTML="";
- const placeholder=document.createElement("option");placeholder.value="";placeholder.textContent="Valid Till সময় নির্বাচন করুন";input.append(placeholder);
- for(let t=first.getTime();t<=reservationCutoffAt.getTime();t+=15*60000){
-  const d=new Date(t),value=toLocalInput(d),option=document.createElement("option");
-  option.value=value;option.textContent=displayTime(d);input.append(option);options.push(value);
+ const dateInput=$("reservationDate"),timeInput=$("reservationTill");
+ if(!reservationCutoffAt){
+  dateInput.value="";dateInput.disabled=true;dateInput.removeAttribute("min");dateInput.removeAttribute("max");
+  timeInput.innerHTML='<option value="">Valid Till পাওয়া যায়নি</option>';timeInput.disabled=true;setReservationAvailability();return;
  }
- const cutoffValue=toLocalInput(reservationCutoffAt);
- if(!options.includes(cutoffValue)){
-  const option=document.createElement("option");option.value=cutoffValue;option.textContent=displayTime(reservationCutoffAt)+" (সর্বশেষ সময়)";input.append(option);options.push(cutoffValue);
- }
- const suggested=new Date(Math.min(first.getTime()+30*60000,reservationCutoffAt.getTime()));
- const suggestedValue=toLocalInput(suggested);
- input.value=options.includes(oldValue)?oldValue:(options.includes(suggestedValue)?suggestedValue:cutoffValue);
- input.disabled=!options.length;
- setReservationAvailability();
+ const today=dhakaDateValue(new Date()),lastDate=dhakaDateValue(reservationCutoffAt);
+ dateInput.min=today;dateInput.max=lastDate;dateInput.disabled=Date.now()>=reservationCutoffAt.getTime();
+ const oldDate=dateInput.value;
+ dateInput.value=oldDate>=today&&oldDate<=lastDate?oldDate:(today<=lastDate?today:lastDate);
+ buildReservationTimeOptions();setReservationAvailability();
 }
+$("reservationDate").addEventListener("change",buildReservationTimeOptions);
 $("boardingStop").addEventListener("change",setDefaultReservationTill);
 $("reservationType").addEventListener("change",setDefaultReservationTill);
 async function lookupPassengerNameByPhone() {
