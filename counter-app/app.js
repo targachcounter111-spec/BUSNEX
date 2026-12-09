@@ -101,7 +101,13 @@ async function loadTrips() {
  $("tripList").innerHTML='<div class="empty">শিডিউল লোড হচ্ছে...</div>';message("tripMessage","");
  const now=new Date(),end=new Date(now.getTime()+30*86400000);
  try {
-  const request=supabase.from("trips").select("id,company_id,departure_time,arrival_time,ticket_price,status,coach_number,supervisor_name,supervisor_phone,route:routes(starting_point,ending_point,region),bus:buses(bus_name,registration_number,total_seats)").eq("company_id",profile.company_id).is("archived_at",null).eq("is_active",true).gte("departure_time",now.toISOString()).lt("departure_time",end.toISOString()).order("departure_time",{ascending:true}).limit(200);
+  let request=supabase.from("trips").select("id,company_id,departure_time,arrival_time,ticket_price,status,coach_number,supervisor_name,supervisor_phone,route:routes!inner(starting_point,ending_point,region),bus:buses(bus_name,registration_number,total_seats)").eq("company_id",profile.company_id).is("archived_at",null).eq("is_active",true).gte("departure_time",now.toISOString()).lt("departure_time",end.toISOString()).order("departure_time",{ascending:true}).limit(200);
+  if(profile.role==="counter_operator") {
+   const assigned=Array.isArray(profile.schedule_regions)?profile.schedule_regions:(profile.region?[profile.region]:[]);
+   const allowed=[...new Set(assigned.map(region=>String(region||"").trim().toUpperCase()).filter(region=>["NB","DHAKA","SB"].includes(region)))];
+   if(!allowed.length) throw new Error("এই Counter ID-এর Schedule Region সেট করা নেই। Company Manager-এর সঙ্গে যোগাযোগ করুন।");
+   request=request.in("route.region",allowed);
+  }
   const timeout=new Promise((_,reject)=>setTimeout(()=>reject(new Error("শিডিউল সার্ভার থেকে আসতে ১৫ সেকেন্ডের বেশি সময় লাগছে। Internet connection পরীক্ষা করে রিফ্রেশ করুন।")),15000));
   const {data,error}=await Promise.race([request,timeout]);
   if(error)throw error;
