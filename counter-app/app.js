@@ -38,10 +38,11 @@ function renderSchedule() {
  keys.forEach(key=>{const label=tripDateLabel(key),button=document.createElement("button");button.type="button";button.className="day-chip"+(key===selectedTripDate?" active":"");button.innerHTML='<span class="day-week"></span><strong class="day-number"></strong><small class="day-month"></small><em class="day-count"></em>';button.querySelector(".day-week").textContent=label.weekday;button.querySelector(".day-number").textContent=label.day;button.querySelector(".day-month").textContent=label.month;button.querySelector(".day-count").textContent=grouped.get(key).length+" trip";button.addEventListener("click",()=>{selectedTripDate=key;renderSchedule();});days.append(button);});
  const trips=grouped.get(selectedTripDate)||[];summary.textContent=tripDateLabel(selectedTripDate).full+" · "+trips.length+"টি শিডিউল";
  trips.forEach(t=>{
-  const route=t.route||{},bus=t.bus||{},card=document.createElement("article");card.className="trip-card";
+  const route=t.route||{},bus=t.bus||{},busIsOff=t.is_active===false,card=document.createElement("article");card.className="trip-card"+(busIsOff?" bus-off":"");
   const top=document.createElement("div");top.className="trip-card-top";
   const coach=document.createElement("span");coach.className="trip-coach";coach.textContent=t.coach_number||bus.registration_number||bus.bus_name||"Coach";
   const fare=document.createElement("strong");fare.className="trip-fare";fare.textContent="৳"+(t.ticket_price??"—");top.append(coach,fare);
+  if(busIsOff){const off=document.createElement("div");off.className="bus-off-badge";off.textContent="BUS OFF / OMIT — TICKET SALE STOPPED";card.append(top,off);}else{card.append(top);}
   const title=document.createElement("div");title.className="trip-route";title.textContent=(route.starting_point||"—")+" → "+(route.ending_point||"—");
   const time=document.createElement("div");time.className="trip-time";time.textContent=tripTime(t.departure_time);
   const meta=document.createElement("div");meta.className="trip-meta";
@@ -55,8 +56,8 @@ function renderSchedule() {
   [["Sold","বিক্রি",counts?.sold],["Available","ফাঁকা",counts?.available],["Reserved","রিজার্ভ",counts?.reserved]].forEach(([key,label,value])=>{
    const item=document.createElement("div");item.className="trip-seat-stat "+key.toLowerCase();const small=document.createElement("small");small.textContent=label;const strong=document.createElement("strong");strong.textContent=Number.isFinite(value)?String(value):"—";item.append(small,strong);stats.append(item);
   });
-  const button=document.createElement("button");button.className="primary trip-open";button.textContent="সিট ও টিকিট খুলুন";button.addEventListener("click",()=>openTrip(t));
-  card.append(top,title,time,meta,supervisor,stats,button);list.append(card);
+  const button=document.createElement("button");button.className="primary trip-open";button.textContent=busIsOff?"BUS OFF — বিস্তারিত দেখুন":"সিট ও টিকিট খুলুন";button.addEventListener("click",()=>openTrip(t));
+  card.append(title,time,meta,supervisor,stats,button);list.append(card);
  });
 }
 
@@ -125,7 +126,7 @@ async function loadTrips() {
  const [localYear,localMonth,localDay]=tripDateKey(now).split("-").map(Number);
  const historyStart=new Date(Date.UTC(localYear,localMonth-1,localDay-2,-6));
  try {
-  let request=supabase.from("trips").select("id,company_id,departure_time,arrival_time,ticket_price,status,coach_number,supervisor_name,supervisor_phone,route:routes!inner(starting_point,ending_point,region),bus:buses(bus_name,registration_number,total_seats)").eq("company_id",profile.company_id).is("archived_at",null).eq("is_active",true).gte("departure_time",historyStart.toISOString()).lt("departure_time",end.toISOString()).order("departure_time",{ascending:true}).limit(300);
+  let request=supabase.from("trips").select("id,company_id,departure_time,arrival_time,ticket_price,status,is_active,coach_number,supervisor_name,supervisor_phone,route:routes!inner(starting_point,ending_point,region),bus:buses(bus_name,registration_number,total_seats)").eq("company_id",profile.company_id).is("archived_at",null).gte("departure_time",historyStart.toISOString()).lt("departure_time",end.toISOString()).order("departure_time",{ascending:true}).limit(300);
   if(profile.role==="counter_operator") {
    const assigned=Array.isArray(profile.schedule_regions)?profile.schedule_regions:(profile.region?[profile.region]:[]);
    const allowed=[...new Set(assigned.map(region=>String(region||"").trim().toUpperCase()).filter(region=>["NB","DHAKA","SB"].includes(region)))];
@@ -197,8 +198,9 @@ async function openTrip(trip) {
   $("tripDetails").innerHTML="";
   const h=document.createElement("h2"); h.textContent=(route.starting_point||"—")+" → "+(route.ending_point||"—");
   const p=document.createElement("p"); p.textContent=formatDate(trip.departure_time)+" · "+(trip.coach_number||bus.registration_number||"")+" · Fare ৳"+trip.ticket_price;
-  $("tripDetails").append(h,p);const statusButton=document.createElement("button");statusButton.type="button";statusButton.className="secondary trip-status-button";statusButton.textContent="Trip Status ও Supervisor";statusButton.addEventListener("click",showTripStatus);$("tripDetails").append(statusButton);view("tripView");updateTripDock();
+  $("tripDetails").append(h,p);if(trip.is_active===false){const offBanner=document.createElement("div");offBanner.className="bus-off-banner";offBanner.textContent="BUS OFF / OMIT — এই Schedule বন্ধ আছে। নতুন Ticket বিক্রি ও Reservation করা যাবে না। Schedule এবং আগের Sold Ticket-এর তথ্য অক্ষত আছে।";$("tripDetails").append(offBanner);}const statusButton=document.createElement("button");statusButton.type="button";statusButton.className="secondary trip-status-button";statusButton.textContent="Trip Status ও Supervisor";statusButton.addEventListener("click",showTripStatus);$("tripDetails").append(statusButton);view("tripView");updateTripDock();
   await Promise.all([loadStops(),loadSeats(),loadReservations(),loadReservationAccess()]);
+  const off=trip.is_active===false;$("sellButton").classList.toggle("hidden",off);$("reserveButton").classList.toggle("hidden",off);$("reservationPanel").classList.toggle("hidden",off);
 }
 
 async function loadStops() {
@@ -258,7 +260,7 @@ async function loadSeats() {
  }
  function renderSeats() {
  const grid=$("seatGrid");grid.innerHTML="";const seatByNumber=new Map(seatRows.map(seat=>[String(seat.seat_number),seat]));const layout=seatLayoutRows.filter(row=>seatByNumber.has(String(row.seat_number)));
- const renderSeat=s=>{s=s||{seat_number:""};const b=document.createElement("button");b.type="button";b.className="seat";const status=(s.status||"available").toLowerCase(),effectiveStatus=s.reservation_id?"reserved":status,gender=seatGenderByNumber.get(String(s.seat_number).trim().toUpperCase())||"";if(selectedSeats.has(s.seat_number))b.classList.add("selected");else if(["sold","male_sold","female_sold","sold_male","sold_female"].includes(effectiveStatus)){b.classList.add("sold");if(gender.includes("female")||effectiveStatus.includes("female"))b.classList.add("female-sold");else if(gender.includes("male")||effectiveStatus.includes("male"))b.classList.add("male-sold");else b.classList.add("sold-unknown");}else if(["held","reserved"].includes(effectiveStatus))b.classList.add("reserved");else if(effectiveStatus==="blocked")b.classList.add("blocked");else if(effectiveStatus==="available")b.classList.add("available");else b.classList.add("unknown");b.textContent=s.seat_number;b.disabled=holdBusy;b.setAttribute("aria-label","Seat "+s.seat_number+" · "+effectiveStatus);b.title=selectedSeats.has(s.seat_number)?"Selected · ছাড়াতে চাপ দিন":effectiveStatus==="available"?"Seat নির্বাচন করুন":"বিক্রির/সিটের বিস্তারিত দেখতে চাপ দিন";b.addEventListener("click",()=>{if(selectedSeats.has(s.seat_number)||effectiveStatus==="available")toggleSeat(s);else showSeatDetails(s);});return b;};
+ const renderSeat=s=>{s=s||{seat_number:""};const b=document.createElement("button");b.type="button";b.className="seat";const status=(s.status||"available").toLowerCase(),effectiveStatus=s.reservation_id?"reserved":status,gender=seatGenderByNumber.get(String(s.seat_number).trim().toUpperCase())||"";if(selectedSeats.has(s.seat_number))b.classList.add("selected");else if(["sold","male_sold","female_sold","sold_male","sold_female"].includes(effectiveStatus)){b.classList.add("sold");if(gender.includes("female")||effectiveStatus.includes("female"))b.classList.add("female-sold");else if(gender.includes("male")||effectiveStatus.includes("male"))b.classList.add("male-sold");else b.classList.add("sold-unknown");}else if(["held","reserved"].includes(effectiveStatus))b.classList.add("reserved");else if(effectiveStatus==="blocked")b.classList.add("blocked");else if(effectiveStatus==="available")b.classList.add("available");else b.classList.add("unknown");b.textContent=s.seat_number;b.disabled=holdBusy||(activeTrip?.is_active===false&&effectiveStatus==="available");b.setAttribute("aria-label","Seat "+s.seat_number+" · "+effectiveStatus+(activeTrip?.is_active===false?" · BUS OFF":""));b.title=selectedSeats.has(s.seat_number)?"Selected · ছাড়াতে চাপ দিন":effectiveStatus==="available"?"Seat নির্বাচন করুন":"বিক্রির/সিটের বিস্তারিত দেখতে চাপ দিন";b.addEventListener("click",()=>{if(selectedSeats.has(s.seat_number)||effectiveStatus==="available")toggleSeat(s);else showSeatDetails(s);});return b;};
  if(layout.length){const rows=new Map();layout.forEach(item=>{const key=String(item.row_label??"");if(!rows.has(key))rows.set(key,[]);rows.get(key).push(item);});[...rows.entries()].sort((a,b)=>Math.min(...a[1].map(x=>x.seat_order))-Math.min(...b[1].map(x=>x.seat_order))).forEach(([label,items])=>{const row=document.createElement("div");row.className="bus-row";const rowTag=document.createElement("span");rowTag.className="row-tag";rowTag.textContent=label==="@"?"":label;row.append(rowTag);const left=document.createElement("div");left.className="seat-side left";const aisle=document.createElement("div");aisle.className="seat-aisle";const right=document.createElement("div");right.className="seat-side right";const sorted=items.slice().sort((a,b)=>Number(a.seat_position)-Number(b.seat_position));const lastFive=sorted.length===5;const leftItems=sorted.filter(x=>Number(x.seat_position)<=2);const centerItem=lastFive?sorted.find(x=>Number(x.seat_position)===5):null;const rightItems=sorted.filter(x=>Number(x.seat_position)>=3&&(!lastFive||Number(x.seat_position)!==5));leftItems.forEach(item=>left.append(renderSeat(seatByNumber.get(String(item.seat_number)))));rightItems.forEach(item=>right.append(renderSeat(seatByNumber.get(String(item.seat_number)))));if(centerItem){aisle.classList.add("has-center-seat");const centerSeat=renderSeat(seatByNumber.get(String(centerItem.seat_number)));centerSeat.classList.add("aisle-center-seat");aisle.append(centerSeat);}row.append(left,aisle,right);grid.append(row);});}
  else{const fallback=document.createElement("div");fallback.className="seat-fallback";seatRows.forEach(s=>fallback.append(renderSeat(s)));grid.append(fallback);}
  $("selectedSeatText").textContent=selectedSeats.size?[...selectedSeats].join(", "):"কোনো Seat নির্বাচন করা হয়নি";$("selectedCount").textContent=selectedSeats.size+"/8";$("sellButton").disabled=!selectedSeats.size;$("reserveButton").disabled=!selectedSeats.size;
@@ -338,6 +340,7 @@ function getPassenger() {
   return {name,phone,gender,boarding,dropping};
 }
 async function sellSelected() {
+  if(activeTrip?.is_active===false){message("actionMessage","এই Bus BUS OFF / OMIT করা আছে। Ticket বিক্রি বন্ধ।","error");return;}
   if(!selectedSeats.size)return;let passenger;
   try{await lookupPassengerNameByPhone();passenger=getPassenger();}catch(e){message("actionMessage",e.message,"error");return;}
   if(!confirm("Seat "+[...selectedSeats].join(", ")+"-এর Ticket বিক্রি করবেন?"))return;
@@ -362,6 +365,7 @@ async function sellSelected() {
   finally{renderSeats();}
 }
 async function reserveSelected() {
+  if(activeTrip?.is_active===false){message("actionMessage","এই Bus BUS OFF / OMIT করা আছে। নতুন Reservation বন্ধ।","error");return;}
   if(!selectedSeats.size)return;let passenger;
   try{await lookupPassengerNameByPhone();passenger=getPassenger();}catch(e){message("actionMessage",e.message,"error");return;}
   const validTill=$("reservationTill").value;
