@@ -155,7 +155,7 @@ async function openTrip(trip) {
   const h=document.createElement("h2"); h.textContent=(route.starting_point||"—")+" → "+(route.ending_point||"—");
   const p=document.createElement("p"); p.textContent=formatDate(trip.departure_time)+" · "+(trip.coach_number||bus.registration_number||"")+" · Fare ৳"+trip.ticket_price;
   $("tripDetails").append(h,p);const statusButton=document.createElement("button");statusButton.type="button";statusButton.className="secondary trip-status-button";statusButton.textContent="Trip Status ও Supervisor";statusButton.addEventListener("click",showTripStatus);$("tripDetails").append(statusButton);view("tripView");updateTripDock();
-  await Promise.all([loadStops(),loadSeats(),loadTickets(),loadReservations(),loadReservationAccess()]);
+  await Promise.all([loadStops(),loadSeats(),loadReservations(),loadReservationAccess()]);
 }
 
 async function loadStops() {
@@ -282,7 +282,7 @@ async function sellSelected() {
     if(!Array.isArray(data)||data.length!==seats.length)throw new Error("Ticket sale result সম্পূর্ণ পাওয়া যায়নি।");
     selectedSeats.clear();message("actionMessage",seats.length+"টি Ticket সফলভাবে বিক্রি হয়েছে।","ok");
     $("passengerName").value="";$("passengerPhone").value="";
-    await Promise.all([loadSeats(),loadTickets()]);
+    await loadSeats();
   }catch(e){message("actionMessage","Ticket বিক্রি হয়নি: "+e.message,"error");await loadSeats();}
   finally{renderSeats();}
 }
@@ -473,6 +473,16 @@ async function showSeatDetails(seat){
    const sellerBlock='<div class="detail-grid"><div><small>বিক্রির Counter</small><strong>'+escapeHtml(seller.counter_name)+'</strong></div><div><small>Counter Mobile</small><strong>'+escapeHtml(seller.counter_mobile_number)+'</strong></div><div><small>বিক্রয়কারী</small><strong>'+escapeHtml(seller.seller_name)+'</strong></div><div><small>Seller Role</small><strong>'+escapeHtml(seller.seller_role||seller.role)+'</strong></div></div>';
    const table='<div class="trip-sheet-seat-list"><small>একই বিক্রিতে Sold Seat · '+members.length+'টি</small><div class="sold-group-table"><table><thead><tr><th>Seat</th><th>Passenger</th><th>Mobile</th><th>Gender</th><th>Paid</th></tr></thead><tbody>'+rows+'</tbody></table></div></div>';
    showModal("একই বিক্রির Seat Details",'<p class="hint">নির্বাচিত Seat: '+escapeHtml(seat.seat_number)+'</p>'+sellerBlock+table+'<div class="detail-grid"><div><small>Supervisor</small><strong>'+escapeHtml(activeTrip.supervisor_name||activeTrip.supervisor)+'</strong></div><div><small>Supervisor Mobile</small><strong>'+escapeHtml(activeTrip.supervisor_phone)+'</strong></div></div>');
+   try{
+    const {data:mayCancel,error:permissionError}=await supabase.rpc("busnex_can_cancel_tickets");
+    if(permissionError)throw permissionError;
+    if(mayCancel===true){
+     const cancelButton=document.createElement("button");cancelButton.type="button";cancelButton.className="danger wide";cancelButton.style.marginTop="14px";cancelButton.textContent="✖ Cancel Ticket";
+     cancelButton.addEventListener("click",()=>openSeatCancelDialog(members,seat.seat_number));
+     $("detailModalBody").append(cancelButton);
+    }
+   }catch(permissionError){console.warn("Ticket cancellation permission check unavailable:",permissionError);}
+
   }else if(seat.reservation_id){
    const {data:rs,error:re}=await supabase.from("ticket_reservation_seats").select("passenger_name,passenger_phone").eq("reservation_id",seat.reservation_id).eq("seat_number",seat.seat_number).maybeSingle();if(re)throw re;
    const {data:r,error:rr}=await supabase.from("ticket_reservations").select("reservation_type,status,expires_at,counter_id,reserved_by").eq("id",seat.reservation_id).maybeSingle();if(rr)throw rr;
@@ -480,6 +490,37 @@ async function showSeatDetails(seat){
    showModal("Seat "+seat.seat_number+" · Reserved",'<div class="detail-grid"><div><small>যাত্রীর নাম</small><strong>'+escapeHtml(rs?.passenger_name)+'</strong></div><div><small>যাত্রীর মোবাইল</small><strong>'+escapeHtml(rs?.passenger_phone)+'</strong></div><div><small>Reservation</small><strong>'+escapeHtml(r?.reservation_type)+' · '+escapeHtml(r?.status)+'</strong></div><div><small>Counter</small><strong>'+escapeHtml(c?.name)+'</strong></div><div><small>Counter Mobile</small><strong>'+escapeHtml(c?.mobile_number)+'</strong></div><div><small>Reserved By</small><strong>'+escapeHtml(u?.full_name)+'</strong></div><div><small>Valid Till</small><strong>'+escapeHtml(r?.expires_at?formatDate(r.expires_at):"—")+'</strong></div></div>');
   }else{showModal("Seat "+seat.seat_number+" · "+status.toUpperCase(),'<p>এই Seat বর্তমানে '+escapeHtml(status)+' অবস্থায় আছে।</p>');}
  }catch(e){showModal("Seat "+seat.seat_number,'<p class="message error">তথ্য পাওয়া যায়নি: '+escapeHtml(e.message)+'</p>');}
+}
+async function openSeatCancelDialog(members,currentSeatNumber){
+ const body=$("detailModalBody");body.innerHTML="";
+ const hint=document.createElement("p");hint.className="hint";hint.textContent="যে Seat-গুলোর Ticket বাতিল করতে চান সেগুলো নির্বাচন করুন।";body.append(hint);
+ const list=document.createElement("div");list.style.cssText="display:grid;gap:9px;margin:12px 0;";
+ const selected=new Set();
+ members.forEach(item=>{
+  const label=document.createElement("label");label.style.cssText="display:flex;align-items:center;gap:10px;padding:12px;border:1px solid #d7e3da;border-radius:10px;background:#f7fbf8;color:#173b2b;font-weight:700;";
+  const checkbox=document.createElement("input");checkbox.type="checkbox";checkbox.value=item.id;
+  checkbox.checked=members.length===1&&String(item.seat_number)===String(currentSeatNumber);
+  if(checkbox.checked)selected.add(item.id);
+  const text=document.createElement("span");text.textContent="Seat "+item.seat_number+" · "+(item.passenger_name||"Passenger")+" · ৳"+Number(item.paid_price??item.ticket_price??0).toFixed(2);
+  checkbox.addEventListener("change",()=>{if(checkbox.checked)selected.add(item.id);else selected.delete(item.id);count.textContent="নির্বাচিত Seat: "+selected.size;confirmButton.disabled=!selected.size;});
+  label.append(checkbox,text);list.append(label);
+ });
+ const count=document.createElement("p");count.className="hint";count.textContent="নির্বাচিত Seat: "+selected.size;
+ const actions=document.createElement("div");actions.className="action-buttons";
+ const back=document.createElement("button");back.type="button";back.className="secondary";back.textContent="ফিরে যান";back.addEventListener("click",()=>showSeatDetails(seatRows.find(x=>String(x.seat_number)===String(currentSeatNumber))||{seat_number:currentSeatNumber,status:"sold"}));
+ const confirmButton=document.createElement("button");confirmButton.type="button";confirmButton.className="danger";confirmButton.textContent="নির্বাচিত Ticket Cancel";confirmButton.disabled=!selected.size;
+ confirmButton.addEventListener("click",async()=>{
+  const ids=[...selected];if(!ids.length)return;
+  if(!confirm("নির্বাচিত "+ids.length+"টি Seat-এর Ticket Cancel করবেন?"))return;
+  confirmButton.disabled=true;confirmButton.textContent="Cancel হচ্ছে...";
+  try{
+   const {data,error}=await supabase.rpc("busnex_cancel_tickets",{p_ticket_ids:ids});
+   if(error)throw error;if(data!==true)throw new Error("Database Ticket Cancel নিশ্চিত করেনি।");
+   closeModal();message("actionMessage",ids.length+"টি Ticket সফলভাবে Cancel হয়েছে।","ok");
+   await loadSeats();
+  }catch(error){message("actionMessage","Ticket Cancel হয়নি: "+error.message,"error");confirmButton.disabled=!selected.size;confirmButton.textContent="নির্বাচিত Ticket Cancel";}
+ });
+ actions.append(back,confirmButton);body.append(list,count,actions);
 }
 async function showTripStatus(){
  const counts={available:0,sold:0,reserved:0,held:0,blocked:0};
