@@ -75,3 +75,10 @@ main{width:min(900px,100%);padding:18px 14px 44px}.compact{background:linear-gra
 .trip-sheet-seat-list{overflow:hidden}
 .detail-modal-card{padding-bottom:calc(18px + env(safe-area-inset-bottom))}
 @media(max-width:420px){.bus-row{gap:4px;min-height:44px}.seat-side{gap:4px}.seat{height:39px;min-height:39px;font-size:11px}.sold-group-table table{min-width:590px}}
+
+
+/* Final gender-colour override: match BUSNEX web inventory and cover both class conventions. */
+.seat.sold.male-sold,.seat.sold.sold-male{background:#dc2626!important;background-color:#dc2626!important;border:2px solid #991b1b!important;color:#fff!important;background-image:none!important}
+.seat.sold.female-sold,.seat.sold.sold-female{background:#e83e8c!important;background-color:#e83e8c!important;border:2px solid #ad1457!important;color:#fff!important;background-image:none!important}
+.seat-legend .male-dot{background:#dc2626!important;border:1px solid #991b1b!important}
+.seat-legend .female-dot{background:#e83e8c!important;border:1px solid #ad1457!important}
