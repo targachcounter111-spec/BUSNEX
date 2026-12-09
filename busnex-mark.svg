@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 190" role="img" aria-label="BUSNEX bus mark">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#075c3e"/><stop offset=".52" stop-color="#19a64e"/><stop offset="1" stop-color="#8bd21c"/></linearGradient></defs>
+<path d="M22 56 156 15q18-6 28 8l16 23h72l30 31-94 96H92q-18 0-22-17L22 56Z" fill="url(#g)"/>
+<path d="m6 91 48-13-45 26 45-8-48 26 53-12" fill="#087844"/>
+<path d="M65 54q0-12 13-15l51-14q12-3 17 8l13 25-16 67q-2 9-13 12l-46 10q-19 4-19-15Z" fill="#064b35"/>
+<path d="M91 57q0-7 8-9l27-7q8-2 10 6l7 31q1 6-5 8l-39 9q-8 2-8-6Z" fill="none" stroke="#fff" stroke-width="7" stroke-linejoin="round"/>
+<path d="m91 99 50-12 3 20q1 7-6 9l-38 9q-8 2-9-6Z" fill="#fff"/>
+<circle cx="105" cy="126" r="7" fill="#fff"/><circle cx="134" cy="118" r="7" fill="#fff"/>
+<path d="M175 34 202 34 231 78 202 157 173 157 201 80Z" fill="#fff" opacity=".94"/>
+<path d="M215 33h49l35 39-75 78h-40l73-78Z" fill="#fff"/>
+<path d="M231 47h27l19 24-43 45h-26l42-45Z" fill="url(#g)"/>
+<path d="M217 93h43l-14 14h-42Z" fill="url(#g)"/>
+</svg>
