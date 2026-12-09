@@ -6,7 +6,7 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
 });
 const $ = id => document.getElementById(id);
-let profile = null, activeTrip = null, activeStops = [], seatRows = [], seatLayoutRows = [], seatGenderByNumber = new Map(), soldTicketRows = [], soldTicketReadOk = false, selectedSeats = new Set(), pendingSeatHolds = new Set(), selectedCancelIds = new Set(), holdBusy = false, allTrips = [], selectedTripDate = "", reservationPermissions = new Set(), reservationCounters = [], selectedReservationCounter = "", scheduleSeatSummary = new Map();
+let profile = null, activeTrip = null, activeStops = [], seatRows = [], seatLayoutRows = [], seatGenderByNumber = new Map(), soldTicketRows = [], soldTicketReadOk = false, selectedSeats = new Set(), pendingSeatHolds = new Set(), selectedCancelIds = new Set(), holdBusy = false, allTrips = [], selectedTripDate = "", reservationPermissions = new Set(), reservationCounters = [], selectedReservationCounter = "", scheduleSeatSummary = new Map(), bookingMode = "sold";
 
 function message(id, text, type="") {
   const el = $(id); el.textContent = text; el.className = "message " + type;
@@ -318,10 +318,25 @@ function getFirstBoardingCutoff(){
  if(clock[0]*60+(clock[1]||0)<departureClock)localDate+=86400000;
  return new Date(localDate+3600000-21600000);
 }
+function updateBookingModeUI(){
+ const canReserve=reservationPermissions.size>0&&activeTrip?.is_active!==false&&reservationCutoffAt instanceof Date&&Date.now()<reservationCutoffAt.getTime();
+ const switcher=$("bookingModeSwitch");
+ switcher.classList.toggle("hidden",!reservationPermissions.size);
+ $("sellButton").classList.toggle("hidden",bookingMode!=="sold");
+ $("reserveButton").classList.toggle("hidden",bookingMode!=="reserve"||!canReserve);
+ $("reservationBox").classList.toggle("hidden",bookingMode!=="reserve"||!canReserve);
+ switcher.querySelectorAll("[data-booking-mode]").forEach(button=>{
+  const active=button.dataset.bookingMode===bookingMode;
+  button.classList.toggle("active",active);button.setAttribute("aria-pressed",String(active));
+ });
+}
+function setBookingMode(mode){
+ bookingMode=mode==="reserve"&&reservationPermissions.size?"reserve":"sold";
+ updateBookingModeUI();
+}
 function setReservationAvailability(){
  const allowed=!!reservationPermissions.size&&activeTrip?.is_active!==false&&reservationCutoffAt instanceof Date&&Date.now()<reservationCutoffAt.getTime();
- $("reservationBox").classList.toggle("hidden",!allowed);
- $("reserveButton").classList.toggle("hidden",!allowed);
+ updateBookingModeUI();
  if(reservationCutoffTimer)clearTimeout(reservationCutoffTimer);
  if(allowed){
   const delay=Math.max(0,reservationCutoffAt.getTime()-Date.now()+50);
@@ -469,7 +484,9 @@ async function loadReservationAccess(){
   if(pr.error)throw pr.error;const permissions=pr.data||[];
   if(role==="counter_operator")permissions.forEach(x=>reservationPermissions.add(x.reservation_type));
   else{if(cr.error)throw cr.error;reservationCounters=cr.data||[];const sel=$("reservationCounter");sel.innerHTML="";const first=document.createElement("option");first.value="";first.textContent="Counter নির্বাচন করুন";sel.append(first);reservationCounters.forEach(c=>{const o=document.createElement("option");o.value=c.counter_id;o.textContent=c.counter_name;sel.append(o);});selectedReservationCounter=reservationCounters.some(c=>c.counter_id===previousCounter)?previousCounter:(reservationCounters[0]?.counter_id||"");sel.value=selectedReservationCounter;permissions.filter(x=>x.counter_id===selectedReservationCounter).forEach(x=>reservationPermissions.add(x.reservation_type));$("reservationCounterWrap").classList.toggle("hidden",!reservationCounters.length);}
-  const box=$("reservationBox"),button=$("reserveButton"),type=$("reservationType"),allowed=[...reservationPermissions];box.classList.toggle("hidden",!allowed.length);button.classList.toggle("hidden",!allowed.length);
+  const box=$("reservationBox"),button=$("reserveButton"),type=$("reservationType"),allowed=[...reservationPermissions];
+  if(!allowed.length)bookingMode="sold";
+  updateBookingModeUI();
   if(allowed.length){type.innerHTML="";allowed.forEach(v=>{const o=document.createElement("option");o.value=v;o.textContent=v==="vip"?"VIP Reservation":"Standard Reservation";type.append(o);});}
   setDefaultReservationTill();
  }catch(e){reservationPermissions.clear();$("reservationBox").classList.add("hidden");$("reserveButton").classList.add("hidden");message("actionMessage","Reservation Permission যাচাই হয়নি: "+e.message,"error");}
@@ -677,6 +694,7 @@ $("tripDockDetails").addEventListener("click",showTripStatus);
 $("detailModal").addEventListener("click",e=>{if(e.target===$("detailModal"))closeModal();});
 $("sellButton").addEventListener("click",sellSelected);
 $("reserveButton").addEventListener("click",reserveSelected);
+$("bookingModeSwitch").querySelectorAll("[data-booking-mode]").forEach(button=>button.addEventListener("click",()=>setBookingMode(button.dataset.bookingMode)));
 $("signOut").addEventListener("click",async()=>{await releaseSelectedHolds();await supabase.auth.signOut();profile=null;activeTrip=null;selectedSeats.clear();$("password").value="";$("roleToolsGrid").innerHTML="";$("roleTools").classList.add("hidden");view("loginView");});
 async function restore(){
   const {data}=await supabase.auth.getSession();if(!data.session)return;
