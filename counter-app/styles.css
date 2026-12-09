@@ -168,3 +168,24 @@ main{width:min(900px,100%);padding:18px 14px 44px}.compact{background:linear-gra
 .trip-seat-stat.sold{background:#fff2f1;border-color:#f3d6d3}.trip-seat-stat.sold strong{color:#b42318}
 .trip-seat-stat.available{background:#effaf2;border-color:#d5ebda}.trip-seat-stat.available strong{color:#168348}
 .trip-seat-stat.reserved{background:#fff8e8;border-color:#f0e2bd}.trip-seat-stat.reserved strong{color:#946200}
+
+/* Mirror main BUSNEX BUS OFF / OMIT state in Counter App without removing schedules. */
+.trip-card.bus-off{
+ background:#fff5f4!important;border:2px solid #b42318!important;
+ box-shadow:0 4px 14px rgba(180,35,24,.09)!important;
+}
+.bus-off-badge{
+ display:block;margin:4px 0 10px;padding:9px 11px;border-radius:9px;
+ background:#b42318;color:#fff;font-size:11px;font-weight:900;
+ letter-spacing:.15px;text-align:center;
+}
+.trip-card.bus-off .trip-route,.trip-card.bus-off .trip-time{color:#8f1d18!important}
+.trip-card.bus-off .trip-open{
+ background:#fff!important;color:#a11d18!important;border:1px solid #b42318!important;
+ font-weight:900!important;
+}
+.bus-off-banner{
+ margin:14px 0;padding:13px 14px;border:1px solid #efb8b4;border-left:5px solid #b42318;
+ border-radius:11px;background:#fff2f1;color:#991b1b;font-size:13px;
+ font-weight:800;line-height:1.6;
+}
