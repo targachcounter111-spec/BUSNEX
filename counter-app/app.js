@@ -119,6 +119,17 @@ function renderRoleTools() {
   cfg.cards.forEach(([icon,title,desc])=>{const a=document.createElement("a");a.className="role-tool-card";a.href="https://busnex.vercel.app/";a.target="_self";a.rel="noopener noreferrer";const i=document.createElement("span");i.className="role-tool-icon";i.textContent=icon;const h=document.createElement("strong");h.textContent=title;const p=document.createElement("small");p.textContent=desc;a.append(i,h,p);grid.append(a);});
 }
 
+async function fetchAllSummaryRows(queryFactory) {
+ const rows=[],pageSize=1000;
+ for(let offset=0;offset<100000;offset+=pageSize){
+  const {data,error}=await queryFactory().range(offset,offset+pageSize-1);
+  if(error)throw error;
+  const batch=data||[];rows.push(...batch);
+  if(batch.length<pageSize)break;
+ }
+ return rows;
+}
+
 async function loadTrips() {
  renderRoleTools();
  if(!["counter_operator","company_manager"].includes(profile?.role)){$("tripList").innerHTML="";$("scheduleDays").innerHTML="";$("scheduleSummary").textContent="";message("tripMessage","এই Role-এর জন্য App Schedule এখনো চালু নেই।","ok");return;}
@@ -141,30 +152,46 @@ async function loadTrips() {
   scheduleSeatSummary=new Map();
   if(allTrips.length){
    const tripIds=allTrips.map(trip=>trip.id);
-   const [seatSummaryResult,ticketSummaryResult]=await Promise.all([
-    supabase.from("trip_seats").select("trip_id,status,reservation_id").in("trip_id",tripIds),
-    supabase.from("tickets").select("trip_id,seat_number").in("trip_id",tripIds).eq("status","sold")
+   const [seatSummaryRows,ticketSummaryRows]=await Promise.all([
+    fetchAllSummaryRows(()=>supabase.from("trip_seats").select("trip_id,seat_number,status,reservation_id,hold_until").in("trip_id",tripIds)),
+    fetchAllSummaryRows(()=>supabase.from("tickets").select("trip_id,seat_number").in("trip_id",tripIds).eq("status","sold"))
    ]);
-   if(seatSummaryResult.error){
-    console.warn("Schedule seat summaries unavailable:",seatSummaryResult.error);
-    allTrips.forEach(trip=>scheduleSeatSummary.set(trip.id,null));
-   }else{
-    const groupedSeats=new Map(),soldByTrip=new Map();
-    (seatSummaryResult.data||[]).forEach(seat=>{
-     if(!groupedSeats.has(seat.trip_id))groupedSeats.set(seat.trip_id,{sold:0,available:0,reserved:0});
-     const count=groupedSeats.get(seat.trip_id),status=String(seat.status||"").toLowerCase();
-     if(seat.reservation_id||status==="reserved")count.reserved++;
-     else if(["sold","male_sold","female_sold","sold_male","sold_female"].includes(status))count.sold++;
-     else if(status==="available")count.available++;
-    });
-    if(!ticketSummaryResult.error)(ticketSummaryResult.data||[]).forEach(ticket=>{if(!soldByTrip.has(ticket.trip_id))soldByTrip.set(ticket.trip_id,new Set());soldByTrip.get(ticket.trip_id).add(String(ticket.seat_number).trim().toUpperCase());});
-    allTrips.forEach(trip=>{
-     const count=groupedSeats.get(trip.id)||{sold:0,available:0,reserved:0};
-     const ticketSeats=soldByTrip.get(trip.id);
-     if(!ticketSummaryResult.error)count.sold=ticketSeats?.size||0;
-     scheduleSeatSummary.set(trip.id,count);
-    });
-   }
+   const seatsByTrip=new Map(),soldByTrip=new Map(),now=Date.now();
+   const seatKey=value=>String(value??"").trim().toUpperCase();
+   const ensureSummary=tripId=>{
+    if(!seatsByTrip.has(tripId))seatsByTrip.set(tripId,{total:new Set(),sold:new Set(),reserved:new Set(),blocked:new Set(),held:new Set(),available:new Set()});
+    return seatsByTrip.get(tripId);
+   };
+   seatSummaryRows.forEach(seat=>{
+    const count=ensureSummary(seat.trip_id),key=seatKey(seat.seat_number),status=String(seat.status||"").toLowerCase();
+    if(!key)return;
+    count.total.add(key);
+    if(seat.reservation_id||status==="reserved")count.reserved.add(key);
+    else if(["sold","male_sold","female_sold","sold_male","sold_female"].includes(status))count.sold.add(key);
+    else if(status==="blocked")count.blocked.add(key);
+    else if(status==="held"&&seat.hold_until&&new Date(seat.hold_until).getTime()>now)count.held.add(key);
+    else if(status==="available"||status==="held")count.available.add(key);
+   });
+   ticketSummaryRows.forEach(ticket=>{
+    const tripId=ticket.trip_id,key=seatKey(ticket.seat_number);
+    if(!key)return;
+    if(!soldByTrip.has(tripId))soldByTrip.set(tripId,new Set());
+    soldByTrip.get(tripId).add(key);
+   });
+   allTrips.forEach(trip=>{
+    const count=ensureSummary(trip.id),ticketSeats=soldByTrip.get(trip.id)||new Set();
+    ticketSeats.forEach(key=>count.sold.add(key));
+    count.sold.forEach(key=>{count.available.delete(key);count.reserved.delete(key);count.blocked.delete(key);count.held.delete(key);});
+    count.reserved.forEach(key=>{count.available.delete(key);count.blocked.delete(key);count.held.delete(key);});
+    count.blocked.forEach(key=>{count.available.delete(key);count.held.delete(key);});
+    count.held.forEach(key=>count.available.delete(key));
+    const summary={
+     sold:count.sold.size,
+     available:count.available.size,
+     reserved:count.reserved.size
+    };
+    scheduleSeatSummary.set(trip.id,summary);
+   });
   }
   selectedTripDate=tripDateKey(new Date());
   renderSchedule();
