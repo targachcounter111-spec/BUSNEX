@@ -287,18 +287,41 @@ async function toggleSeat(seat) {
   }catch(e){message("actionMessage","Seat Hold হয়নি: "+e.message,"error");await loadSeats();}
   finally{holdBusy=false;renderSeats();}
 }
+let reservationCutoffAt=null;
+let reservationCutoffTimer=null;
+function getFirstBoardingCutoff(){
+ const first=activeStops.filter(x=>["boarding","both"].includes(x.stop_type)&&x.scheduled_time)
+   .sort((a,b)=>Number(a.stop_order)-Number(b.stop_order))[0];
+ if(!first||!activeTrip)return null;
+ const dep=new Date(activeTrip.departure_time),parts=String(first.scheduled_time).slice(0,5).split(":").map(Number);
+ const target=new Date(dep.getFullYear(),dep.getMonth(),dep.getDate(),parts[0],parts[1]||0,0,0);
+ if(target.getTime()<dep.getTime()-60000)target.setDate(target.getDate()+1);
+ target.setHours(target.getHours()+1);
+ return target;
+}
+function setReservationAvailability(){
+ const allowed=!!reservationPermissions.size&&activeTrip?.is_active!==false&&reservationCutoffAt instanceof Date&&Date.now()<reservationCutoffAt.getTime();
+ $("reservationBox").classList.toggle("hidden",!allowed);
+ $("reserveButton").classList.toggle("hidden",!allowed);
+ if(reservationCutoffTimer)clearTimeout(reservationCutoffTimer);
+ if(allowed){
+  const delay=Math.max(0,reservationCutoffAt.getTime()-Date.now()+50);
+  reservationCutoffTimer=setTimeout(()=>setReservationAvailability(),delay);
+ }
+}
 function setDefaultReservationTill() {
-  if($("reservationType").value!=="standard"||!activeTrip)return;
-  const stop=activeStops.find(x=>x.id===$("boardingStop").value);if(!stop?.scheduled_time)return;
-  const dep=new Date(activeTrip.departure_time);const parts=String(stop.scheduled_time).split(":");
-  const target=new Date(dep.getFullYear(),dep.getMonth(),dep.getDate(),Number(parts[0]),Number(parts[1]||0),0,0);
-  if(target.getHours()<dep.getHours()||(target.getHours()===dep.getHours()&&target.getMinutes()<dep.getMinutes()))target.setDate(target.getDate()+1);
-  target.setMinutes(target.getMinutes()-15);
-  const pad=n=>String(n).padStart(2,"0");
-  $("reservationTill").value=target.getFullYear()+"-"+pad(target.getMonth()+1)+"-"+pad(target.getDate())+"T"+pad(target.getHours())+":"+pad(target.getMinutes());
+ if(!activeTrip)return;
+ reservationCutoffAt=getFirstBoardingCutoff();
+ const input=$("reservationTill");
+ if(!reservationCutoffAt){input.value="";input.removeAttribute("max");setReservationAvailability();return;}
+ const pad=n=>String(n).padStart(2,"0");
+ const localValue=reservationCutoffAt.getFullYear()+"-"+pad(reservationCutoffAt.getMonth()+1)+"-"+pad(reservationCutoffAt.getDate())+"T"+pad(reservationCutoffAt.getHours())+":"+pad(reservationCutoffAt.getMinutes());
+ input.max=localValue;
+ input.value=localValue;
+ setReservationAvailability();
 }
 $("boardingStop").addEventListener("change",setDefaultReservationTill);
-$("reservationType").addEventListener("change",()=>{if($("reservationType").value==="vip")$("reservationTill").value="";else setDefaultReservationTill();});
+$("reservationType").addEventListener("change",setDefaultReservationTill);
 async function lookupPassengerNameByPhone() {
   const phone=cleanText($("passengerPhone").value);
   if(!phone||!profile?.company_id||cleanText($("passengerName").value))return;
@@ -369,7 +392,10 @@ async function reserveSelected() {
   if(!selectedSeats.size)return;let passenger;
   try{await lookupPassengerNameByPhone();passenger=getPassenger();}catch(e){message("actionMessage",e.message,"error");return;}
   const validTill=$("reservationTill").value;
+  reservationCutoffAt=getFirstBoardingCutoff();
+  if(!reservationCutoffAt||Date.now()>=reservationCutoffAt.getTime()){setReservationAvailability();message("actionMessage","বাসের প্রথম ছাড়ার সময়ের ১ ঘণ্টা পার হয়েছে। এখন শুধু Ticket Sell করা যাবে।","error");return;}
   if(!validTill||new Date(validTill)<=new Date()){message("actionMessage","Reservation Valid Till ভবিষ্যতের সময় দিন।","error");return;}
+  if(new Date(validTill)>reservationCutoffAt){message("actionMessage","Valid Till প্রথম ছাড়ার সময়ের ১ ঘণ্টার পরে দেওয়া যাবে না।","error");return;}
   const type=$("reservationType").value;
   if(!reservationPermissions.has(type)){message("actionMessage","এই Counter-এর এই ধরনের Reservation Permission নেই।","error");return;}
   const targetCounter=profile.role==="counter_operator"?profile.counter_id:selectedReservationCounter;
@@ -412,7 +438,7 @@ async function loadReservationAccess(){
   else{if(cr.error)throw cr.error;reservationCounters=cr.data||[];const sel=$("reservationCounter");sel.innerHTML="";const first=document.createElement("option");first.value="";first.textContent="Counter নির্বাচন করুন";sel.append(first);reservationCounters.forEach(c=>{const o=document.createElement("option");o.value=c.counter_id;o.textContent=c.counter_name;sel.append(o);});selectedReservationCounter=reservationCounters.some(c=>c.counter_id===previousCounter)?previousCounter:(reservationCounters[0]?.counter_id||"");sel.value=selectedReservationCounter;permissions.filter(x=>x.counter_id===selectedReservationCounter).forEach(x=>reservationPermissions.add(x.reservation_type));$("reservationCounterWrap").classList.toggle("hidden",!reservationCounters.length);}
   const box=$("reservationBox"),button=$("reserveButton"),type=$("reservationType"),allowed=[...reservationPermissions];box.classList.toggle("hidden",!allowed.length);button.classList.toggle("hidden",!allowed.length);
   if(allowed.length){type.innerHTML="";allowed.forEach(v=>{const o=document.createElement("option");o.value=v;o.textContent=v==="vip"?"VIP Reservation":"Standard Reservation";type.append(o);});}
- }catch(e){$("reservationBox").classList.add("hidden");$("reserveButton").classList.add("hidden");message("actionMessage","Reservation Permission যাচাই হয়নি: "+e.message,"error");}
+ }catch(e){reservationPermissions.clear();$("reservationBox").classList.add("hidden");$("reserveButton").classList.add("hidden");message("actionMessage","Reservation Permission যাচাই হয়নি: "+e.message,"error");}
 }
 async function loadTickets() {
   selectedCancelIds.clear();$("cancelTicketsButton").disabled=true;$("cancelTicketsButton").textContent="Selected Ticket Cancel";
