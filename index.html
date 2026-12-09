@@ -10315,8 +10315,7 @@ body{
 
 </style>
 
-</body>
-</html>
+
 
 <!-- BUSNEX: final male/female sold-seat color override -->
 <style id="busnex-final-sold-gender-colors">
@@ -10379,3 +10378,137 @@ body{
 }
 
 </style>
+
+<style id="busnex-unslop-design-system">
+/*
+ BUSNEX visual-only Unslop pass.
+ Direction: dependable, precise, calm; a transit operations desk;
+ key moments: route status and seat map; signature: restrained BUSNEX green.
+ Keep markup, JavaScript, data, roles, and seat-state semantics unchanged.
+*/
+:root{
+ --bg:#f5f7f5!important;--card:#fff!important;--text:#1d2b22!important;
+ --muted:#65746a!important;--line:#e2e8e3!important;
+ --green:#167a43!important;--blue:#167a43!important;--navy:#fff!important;
+}
+html{scroll-behavior:auto}
+body{
+ background:#f5f7f5!important;color:#1d2b22!important;
+ font-family:Inter,"Noto Sans Bengali","Segoe UI",Arial,sans-serif!important;
+ letter-spacing:0!important;
+}
+#appScreen{background:#f5f7f5!important;color:#1d2b22!important}
+#appScreen>.topbar{
+ background:#fff!important;color:#17452c!important;border:0!important;
+ border-bottom:1px solid #e2e8e3!important;
+ box-shadow:0 1px 3px rgba(22,45,30,.05)!important;
+ -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+}
+#appScreen>.topbar .brand{color:#176b3d!important;text-shadow:none!important}
+#appScreen>.topbar .brand span{color:#b58a3b!important}
+#appScreen>.topbar .user-chip{
+ color:#345b43!important;background:#f1f6f2!important;border:1px solid #e2eae3!important;
+}
+#appScreen>.layout>.sidebar{
+ background:#fff!important;border-right:1px solid #e2e8e3!important;box-shadow:none!important;
+ -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+}
+#appScreen .nav-btn{
+ min-height:40px!important;border-radius:9px!important;color:#45564a!important;
+ font-weight:500!important;letter-spacing:0!important;transform:none!important;box-shadow:none!important;
+ transition:background-color .16s ease,color .16s ease,border-color .16s ease!important;
+}
+#appScreen .nav-btn:hover{
+ background:#f3f7f4!important;color:#176b3d!important;transform:none!important;box-shadow:none!important;
+}
+#appScreen .nav-btn.active,#appScreen .nav-btn.active:hover{
+ background:#eaf3ed!important;color:#176b3d!important;border-color:#dce9df!important;
+ box-shadow:inset 3px 0 #16834b!important;
+}
+#appScreen .main{color:#1d2b22!important}
+#appScreen .page-head h1,#appScreen .section h2,#appScreen .card h2{
+ color:#24382b!important;font-weight:600!important;letter-spacing:0!important;
+}
+#appScreen .card,#appScreen .trip-card{
+ background:#fff!important;border:1px solid #e2e8e3!important;border-radius:14px!important;
+ box-shadow:0 1px 3px rgba(22,45,30,.045)!important;
+ -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+ transition:border-color .16s ease,box-shadow .16s ease!important;
+}
+#appScreen .card:hover,#appScreen .trip-card:hover{
+ border-color:#cbdacf!important;box-shadow:0 2px 7px rgba(22,45,30,.055)!important;transform:none!important;
+}
+#appScreen .grid>.card:before{display:none!important}
+#appScreen .stat-label{color:#65746a!important;font-weight:500!important;letter-spacing:0!important}
+#appScreen .stat-value{
+ color:#1d5132!important;font-weight:650!important;letter-spacing:0!important;font-variant-numeric:tabular-nums;
+}
+#appScreen .section{margin-top:24px!important}
+#appScreen button{
+ border-radius:9px!important;box-shadow:none!important;transform:none!important;
+ transition:background-color .16s ease,border-color .16s ease,color .16s ease!important;
+}
+#appScreen button:not(:disabled):hover{transform:none!important;box-shadow:none!important;filter:brightness(.97)}
+#appScreen button.primary{
+ background:#167a43!important;background-image:none!important;color:#fff!important;
+ border:1px solid #126a39!important;box-shadow:none!important;
+}
+#appScreen button.secondary{
+ background:#f1f6f2!important;background-image:none!important;color:#24583a!important;
+ border:1px solid #dce8df!important;
+}
+#appScreen .field label{color:#45564a!important;font-weight:600!important;letter-spacing:0!important}
+#appScreen .field input,#appScreen .field select,#appScreen .field textarea,
+#appScreen input:not([type="checkbox"]):not([type="radio"]),#appScreen select,#appScreen textarea{
+ background:#fff!important;border:1px solid #d9e2da!important;border-radius:9px!important;box-shadow:none!important;
+}
+#appScreen .field input:focus,#appScreen .field select:focus,#appScreen .field textarea:focus,
+#appScreen input:focus,#appScreen select:focus,#appScreen textarea:focus{
+ border-color:#39935c!important;box-shadow:0 0 0 3px rgba(22,122,67,.11)!important;
+}
+#appScreen .table-wrap{
+ background:#fff!important;border:1px solid #e2e8e3!important;border-radius:11px!important;box-shadow:none!important;
+}
+#appScreen table th{
+ background:#f3f6f3!important;color:#536257!important;font-size:11px!important;
+ font-weight:600!important;text-transform:none!important;letter-spacing:0!important;
+}
+#appScreen table td{color:#26372b!important}
+#appScreen tbody tr:hover>td{background:#f8faf8!important}
+#appScreen .notice{
+ background:#f7f8f5!important;border:1px solid #e2e8e3!important;
+ border-left:3px solid #b58a3b!important;border-radius:10px!important;color:#45564a!important;
+}
+#appScreen .editing-banner{background:#f1f6f2!important;border:1px solid #dce8df!important;color:#315b40!important}
+#appScreen .empty{background:#fafcfb!important;border:1px dashed #cbd8ce!important;color:#65746a!important}
+#appScreen .login-wrap{background:#eef4ef!important;background-image:none!important}
+#appScreen .login-wrap:before,#appScreen .login-wrap:after{display:none!important}
+#appScreen .login-card{
+ background:#fff!important;border:1px solid #e0e8e1!important;border-radius:18px!important;
+ box-shadow:0 12px 32px rgba(22,45,30,.09)!important;
+ -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+}
+#appScreen .login-logo{background:#14532d!important;background-image:none!important;border:0!important;box-shadow:none!important}
+#appScreen .login-logo:after{color:#dcecdf!important}
+#appScreen .status{font-weight:600!important;letter-spacing:0!important}
+#appScreen .trip-card h3{font-weight:600!important}
+#appScreen .footer{color:#77847a!important}
+#appScreen .bnx-company-notice{
+ background:#fffefa!important;border:1px solid #e4e6dc!important;border-radius:10px!important;
+ box-shadow:0 1px 3px rgba(22,45,30,.05)!important;transform:none!important;
+}
+#appScreen .bnx-company-notice:nth-child(even){transform:none!important}
+#appScreen .bnx-company-notice:before,#appScreen .bnx-company-notice:after{display:none!important}
+#appScreen .bnx-company-notice h3{font-weight:600!important}
+@media(max-width:650px){
+ #appScreen>.layout>.sidebar{background:#fff!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+ #appScreen .card,#appScreen .trip-card{border-radius:12px!important}
+}
+@media(prefers-reduced-motion:reduce){
+ #appScreen *,#appScreen *:before,#appScreen *:after{scroll-behavior:auto!important;transition:none!important;animation:none!important}
+}
+/* Preserve seat-state colors, ticket actions, and operational warning-row styling. */
+</style>
+
+</body>
+</html>
