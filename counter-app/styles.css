@@ -205,3 +205,8 @@ main{width:min(900px,100%);padding:18px 14px 44px}.compact{background:linear-gra
 .booking-mode-switch button:disabled{opacity:.42;cursor:not-allowed;}
 #passengerFormTitle{color:#17633a;}
 @media(max-width:420px){.booking-mode-switch button{font-size:12px;min-height:46px;}}
+
+
+/* Ensure booking mode tabs remain visible in installed Counter PWA. */
+#tripView #bookingModeSwitch{display:grid!important;visibility:visible!important;opacity:1!important;position:relative!important;z-index:5!important}
+#tripView #bookingModeSwitch.hidden{display:grid!important}
