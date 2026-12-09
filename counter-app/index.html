@@ -45,7 +45,7 @@
   <label for="boardingStop">Boarding Point</label><select id="boardingStop"><option value="">Boarding Point লোড হচ্ছে...</option></select>
   <label for="droppingStop">Dropping Point</label><select id="droppingStop"><option value="">Dropping Point লোড হচ্ছে...</option></select>
   <div id="reservationBox" class="reservation-box"><div id="reservationCounterWrap" class="hidden"><label for="reservationCounter">Reservation Counter</label><select id="reservationCounter"></select></div><label for="reservationType">Reservation Type</label><select id="reservationType"><option value="standard">Standard</option><option value="vip">VIP</option></select>
-   <label for="reservationTill">Reservation Valid Till</label><input id="reservationTill" type="datetime-local"></div>
+   <label for="reservationTill">Reservation Valid Till</label><select id="reservationTill"><option value="">Valid Till সময় নির্বাচন করুন</option></select></div>
   <div class="action-buttons"><button id="sellButton" class="primary" disabled>Ticket Sell</button><button id="reserveButton" class="secondary" disabled>Reserve Seat</button></div>
   <p id="actionMessage" class="message" role="status"></p>
   <p class="hint">Ticket sale ও reservation BUSNEX-এর বিদ্যমান server-side permission/RPC ব্যবহার করে। Permission না থাকলে server action প্রত্যাখ্যান করবে।</p>
@@ -56,5 +56,5 @@
 
 <div id="detailModal" class="detail-modal hidden" role="dialog" aria-modal="true"><div class="detail-modal-card"><div class="detail-modal-head"><h2 id="detailModalTitle">Details</h2><button id="closeDetailModal" class="secondary" type="button">বন্ধ করুন</button></div><div id="detailModalBody"></div></div></div>
 <footer>BUSNEX BD CONCERN OF TAFSIR</footer>
-<script type="module" src="./app.js?v=29"></script>
+<script type="module" src="./app.js?v=30"></script>
 </body></html>
