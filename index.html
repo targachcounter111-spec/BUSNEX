@@ -10510,5 +10510,135 @@ body{
 /* Preserve seat-state colors, ticket actions, and operational warning-row styling. */
 </style>
 
+
+<style id="busnex-visible-redesign-v2">
+/* BUSNEX visible redesign v2 — layout-focused, CSS only. */
+:root{
+ --bg:#f2f6f3!important;--card:#ffffff!important;--text:#172b20!important;
+ --muted:#66776c!important;--line:#dce7df!important;--green:#08783e!important;
+ --blue:#08783e!important;--navy:#123c29!important;
+}
+body{background:#f2f6f3!important;color:#172b20!important;font-family:Inter,"Noto Sans Bengali","Segoe UI",Arial,sans-serif!important}
+#loginScreen{background:#eaf2ec!important}
+#loginScreen .login-wrap{
+ min-height:100vh!important;display:grid!important;place-items:center!important;
+ padding:28px!important;background:
+ radial-gradient(ellipse at 12% 12%,rgba(29,133,76,.16),transparent 34%),
+ radial-gradient(ellipse at 88% 88%,rgba(22,93,54,.12),transparent 32%),
+ linear-gradient(145deg,#f4f8f4,#e5efe8)!important;
+}
+#loginScreen .login-card{
+ width:min(100%,440px)!important;padding:36px!important;border-radius:24px!important;
+ border:1px solid #d9e7dc!important;background:rgba(255,255,255,.96)!important;
+ box-shadow:0 24px 70px rgba(22,64,38,.13)!important;
+}
+#loginScreen .login-logo{
+ background:linear-gradient(135deg,#0d6034,#16864b)!important;color:#fff!important;
+ border-radius:18px!important;padding:24px!important;margin-bottom:26px!important;
+ box-shadow:0 12px 24px rgba(13,96,52,.18)!important;
+}
+#loginScreen .login-card h1{font-size:25px!important;font-weight:800!important;letter-spacing:-.5px!important;color:#163d28!important}
+#loginScreen .field{gap:8px!important;margin:17px 0!important}
+#loginScreen .field label{font-weight:700!important;color:#365643!important}
+#loginScreen .field input,#loginScreen .field select,#loginScreen .field textarea{
+ min-height:48px!important;border:1px solid #d5e2d8!important;border-radius:12px!important;
+ background:#fbfdfb!important;padding:13px 14px!important;
+}
+#loginScreen .primary,#loginScreen button.primary{
+ min-height:48px!important;border-radius:12px!important;font-weight:750!important;
+ box-shadow:0 7px 16px rgba(8,120,62,.16)!important;
+}
+#appScreen{background:#f2f6f3!important}
+#appScreen>.topbar{
+ min-height:70px!important;height:auto!important;padding:10px 24px!important;
+ background:#fff!important;color:#183c29!important;border:0!important;
+ border-bottom:1px solid #dce7df!important;box-shadow:0 3px 14px rgba(26,61,39,.055)!important;
+ -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+}
+#appScreen>.topbar .brand{font-size:24px!important;font-weight:900!important;letter-spacing:-1px!important;color:#08783e!important;text-shadow:none!important}
+#appScreen>.topbar .brand span{color:#bd9144!important}
+#appScreen>.topbar .topbar-company{font-weight:650!important;color:#607568!important}
+#appScreen>.topbar .user-chip{background:#eaf5ed!important;color:#17633a!important;border:1px solid #d8e9dc!important}
+#appScreen>.topbar button{border-radius:10px!important}
+#appScreen>.layout{
+ grid-template-columns:252px minmax(0,1fr)!important;
+ min-height:calc(100vh - 70px)!important;background:#f2f6f3!important;
+}
+#appScreen>.layout>.sidebar{
+ background:#fff!important;border-right:1px solid #dce7df!important;
+ padding:20px 14px!important;box-shadow:5px 0 20px rgba(28,58,38,.025)!important;
+ -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+}
+#appScreen .bnx-sidebar-profile{
+ background:#f4f8f5!important;border:1px solid #e3ece5!important;
+ border-radius:14px!important;padding:13px!important;margin-bottom:16px!important;
+}
+#appScreen .bnx-sidebar-avatar{background:#0b7540!important;color:#fff!important}
+#appScreen .bnx-nav-caption{color:#84948a!important;font-size:10px!important;font-weight:800!important;letter-spacing:1.2px!important}
+#appScreen .nav-btn{
+ min-height:44px!important;padding:11px 13px!important;margin:4px 0!important;
+ border-radius:11px!important;color:#52675a!important;font-weight:600!important;
+ transition:background .16s ease,color .16s ease!important;
+}
+#appScreen .nav-btn.active,#appScreen .nav-btn:hover{
+ background:#e9f5ed!important;color:#08783e!important;font-weight:750!important;
+ box-shadow:inset 3px 0 0 #0b8045!important;
+}
+#appScreen .main{
+ max-width:1680px!important;padding:30px clamp(18px,2.5vw,38px)!important;
+}
+#appScreen .page-head{margin-bottom:24px!important;align-items:flex-end!important}
+#appScreen .page-head h1{font-size:clamp(22px,2vw,29px)!important;font-weight:800!important;letter-spacing:-.65px!important;color:#183c29!important}
+#appScreen .page-head p{color:#728177!important}
+#appScreen .grid{gap:18px!important}
+#appScreen .card,#appScreen .trip-card{
+ background:#fff!important;border:1px solid #dfe9e2!important;border-radius:16px!important;
+ padding:20px!important;box-shadow:0 5px 18px rgba(27,61,39,.045)!important;
+}
+#appScreen .card h2,#appScreen .card h3,#appScreen .section h2{color:#1d3d2b!important;font-weight:750!important}
+#appScreen .stat-label{color:#738278!important;font-weight:600!important}
+#appScreen .stat-value{color:#08783e!important;font-weight:850!important;letter-spacing:-.7px!important}
+#appScreen .section{margin-top:22px!important}
+#appScreen .field{gap:8px!important}
+#appScreen .field label{color:#405c49!important;font-weight:700!important}
+#appScreen .field input,#appScreen .field select,#appScreen .field textarea,
+#appScreen input:not([type=checkbox]):not([type=radio]),#appScreen select,#appScreen textarea{
+ border-color:#d6e2d9!important;border-radius:10px!important;background:#fcfdfc!important;
+}
+#appScreen input:focus,#appScreen select:focus,#appScreen textarea:focus{
+ outline:0!important;border-color:#3b9a62!important;box-shadow:0 0 0 3px rgba(28,137,73,.11)!important;
+}
+#appScreen button{transition:filter .15s ease,transform .15s ease!important}
+#appScreen button.primary,#appScreen .primary{
+ background:#08783e!important;border-color:#08783e!important;color:#fff!important;
+ border-radius:10px!important;font-weight:700!important;
+}
+#appScreen button.secondary,#appScreen .secondary{
+ border-radius:10px!important;border-color:#d8e4db!important;color:#315540!important;
+ background:#f7faf7!important;
+}
+#appScreen .table-wrap{border:1px solid #e1eae3!important;border-radius:13px!important;background:#fff!important}
+#appScreen table{border-collapse:separate!important;border-spacing:0!important}
+#appScreen th{background:#f1f6f2!important;color:#496351!important;font-weight:750!important}
+#appScreen th,#appScreen td{padding:13px 14px!important;border-bottom:1px solid #e8eee9!important}
+#appScreen tr:last-child td{border-bottom:0!important}
+#appScreen .status{font-weight:700!important;letter-spacing:0!important}
+#appScreen .footer{color:#7b8b80!important}
+/* Preserve seat gender/status colors and all operational state indicators. */
+@media(max-width:900px){
+ #appScreen>.layout{grid-template-columns:1fr!important}
+ #appScreen>.layout>.sidebar{border-right:0!important;border-bottom:1px solid #dce7df!important}
+ #appScreen .main{padding:20px 14px!important}
+ #appScreen>.topbar{padding:10px 14px!important;flex-wrap:wrap!important}
+}
+@media(max-width:600px){
+ #loginScreen .login-card{padding:26px 20px!important;border-radius:20px!important}
+ #appScreen .page-head{align-items:flex-start!important;flex-direction:column!important}
+ #appScreen .grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:11px!important}
+ #appScreen .card,#appScreen .trip-card{padding:15px!important;border-radius:13px!important}
+ #appScreen th,#appScreen td{padding:10px!important}
+}
+</style>
+
 </body>
 </html>
