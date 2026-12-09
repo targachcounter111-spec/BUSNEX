@@ -13,6 +13,7 @@ function message(id, text, type="") {
 }
 function view(id) {
   ["loginView","homeView","tripView"].forEach(x => $(x).classList.toggle("hidden", x !== id));
+  $("tripStatusDock").classList.toggle("hidden", id !== "tripView");
   $("signOut").classList.toggle("hidden", id === "loginView");
   $("openWebWorkspace").classList.toggle("hidden", id === "loginView");
 }
