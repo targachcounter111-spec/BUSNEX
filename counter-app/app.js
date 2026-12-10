@@ -408,16 +408,30 @@ function startSeatHoldTimer(seatNumber,holdUntil){
  const delay=Math.max(0,expires-Date.now());
  const timer=setTimeout(async()=>{
   if(!selectedSeats.has(seatNumber)||!activeTrip)return;
+  const tripId=activeTrip.id;
   try{
-   const {error}=await supabase.rpc("busnex_expire_trip_seat_holds",{p_trip_id:activeTrip.id});
+   // Release this exact user's exact seat. Do not run a trip-wide expiry
+   // sweep from a per-seat timer, and never clear local state on a false result.
+   const {data,error}=await supabase.rpc("busnex_release_own_seat_hold",{p_trip_id:tripId,p_seat_number:String(seatNumber)});
    if(error)throw error;
-   selectedSeats.delete(seatNumber);
-   const row=seatRows.find(x=>String(x.seat_number)===String(seatNumber));
-   if(row){row.status="available";row.held_by=null;row.hold_until=null;}
-   message("actionMessage","Seat "+seatNumber+" Hold-এর ১ মিনিট ৪৫ সেকেন্ড শেষ। Seat Available।","ok");
-   await loadSeats();
-  }catch(e){console.warn("Seat hold expiry failed:",e);}
-  finally{clearSeatHoldTimer(seatNumber);}
+   if(data===true){
+    selectedSeats.delete(seatNumber);
+    const row=seatRows.find(x=>String(x.seat_number)===String(seatNumber));
+    if(row){row.status="available";row.held_by=null;row.hold_until=null;}
+    clearSeatHoldTimer(seatNumber);
+    message("actionMessage","Seat "+seatNumber+" Hold-এর ১ মিনিট ৪৫ সেকেন্ড শেষ। Seat Release হয়েছে।","ok");
+    await loadSeats();
+   }else{
+    // The hold may already have expired or changed owner. Re-read server state.
+    await loadSeats();
+    if(selectedSeats.has(seatNumber))startSeatHoldTimer(seatNumber,new Date(Date.now()+5000).toISOString());
+    else clearSeatHoldTimer(seatNumber);
+   }
+  }catch(e){
+   console.warn("Seat hold expiry/release failed; retrying:",e);
+   if(selectedSeats.has(seatNumber)&&activeTrip?.id===tripId)
+    startSeatHoldTimer(seatNumber,new Date(Date.now()+5000).toISOString());
+  }
  },delay);
  seatHoldTimers.set(String(seatNumber),timer);
 }
@@ -455,11 +469,16 @@ async function toggleSeat(seat,button) {
   if(selectedSeats.has(n)){
     pendingSeatHolds.add(n);if(button)button.disabled=true;
     try{
-      const {error}=await supabase.rpc("busnex_release_own_seat_hold",{p_trip_id:activeTrip.id,p_seat_number:n});
+      const {data,error}=await supabase.rpc("busnex_release_own_seat_hold",{p_trip_id:activeTrip.id,p_seat_number:String(n)});
       if(error)throw error;
-      selectedSeats.delete(n);
-      clearSeatHoldTimer(n);
-      seat.status="available";seat.held_by=null;seat.hold_until=null;
+      if(data!==true){
+        await loadSeats();
+        if(selectedSeats.has(n))throw new Error("Server Hold Release নিশ্চিত করেনি। আবার চেষ্টা করুন।");
+      }else{
+        selectedSeats.delete(n);
+        clearSeatHoldTimer(n);
+        seat.status="available";seat.held_by=null;seat.hold_until=null;
+      }
       message("actionMessage","Seat "+n+" Hold ছেড়ে দেওয়া হয়েছে।","ok");
     }catch(e){message("actionMessage","Seat Hold ছাড়ানো যায়নি: "+e.message,"error");}
     finally{pendingSeatHolds.delete(n);renderSeats();updateTripDock();}
@@ -697,21 +716,37 @@ async function reserveSelected() {
 
 
 async function releaseSelectedHolds() {
-  if(!activeTrip)return;
+  if(!activeTrip)return true;
   while(pendingSeatHolds.size)await new Promise(resolve=>setTimeout(resolve,50));
-  if(!selectedSeats.size)return;
+  if(!selectedSeats.size)return true;
   const tripId=activeTrip.id;
+  let allReleased=true;
   for(const seat of [...selectedSeats]){
-    clearSeatHoldTimer(seat);
     try{
-      const {error}=await supabase.rpc("busnex_release_own_seat_hold",{p_trip_id:tripId,p_seat_number:seat});
+      const {data,error}=await supabase.rpc("busnex_release_own_seat_hold",{p_trip_id:tripId,p_seat_number:String(seat)});
       if(error)throw error;
-      selectedSeats.delete(seat);
+      if(data===true){
+        selectedSeats.delete(seat);
+        clearSeatHoldTimer(seat);
+        const row=seatRows.find(x=>String(x.seat_number)===String(seat));
+        if(row){row.status="available";row.held_by=null;row.hold_until=null;}
+      }else{
+        // A false response is not success: reconcile with the database and
+        // keep the local selection/timer if this user still owns the hold.
+        await loadSeats();
+        if(selectedSeats.has(seat))throw new Error("Seat "+seat+" Hold এখনো Release হয়নি।");
+        clearSeatHoldTimer(seat);
+      }
+    }catch(e){
+      allReleased=false;
+      console.warn("Could not release selected hold",seat,e);
       const row=seatRows.find(x=>String(x.seat_number)===String(seat));
-      if(row){row.status="available";row.held_by=null;row.hold_until=null;}
-    }catch(e){console.warn("Could not release selected hold",e);}
+      if(row&&selectedSeats.has(seat)&&row.hold_until)startSeatHoldTimer(seat,row.hold_until);
+    }
   }
   renderSeats();updateTripDock();
+  if(!allReleased)message("actionMessage","কিছু Seat Hold Release হয়নি। Internet check করে আবার Refresh/Back চাপুন।","error");
+  return allReleased;
 }
 
 
@@ -975,8 +1010,8 @@ async function cancelSelectedTickets() {
 
 $("refreshTrips").addEventListener("click",loadTrips);
 $("openWebWorkspace").addEventListener("click",()=>{window.location.href="https://busnex.vercel.app/";});
-$("backTrips").addEventListener("click",async()=>{await releaseSelectedHolds();selectedSeats.clear();view("homeView");});
-$("refreshSeats").addEventListener("click",async()=>{const button=$("refreshSeats");button.disabled=true;button.textContent="Hold Release হচ্ছে…";try{await releaseSelectedHolds();if(activeTrip){const {error}=await supabase.rpc("busnex_release_own_trip_seat_holds",{p_trip_id:activeTrip.id});if(error)throw error;}await loadSeats();message("seatMessage","Seat Inventory আপডেট হয়েছে; আপনার সব Hold Release করা হয়েছে।","ok");}catch(e){message("seatMessage","Hold Release হয়নি: "+e.message,"error");}finally{button.disabled=false;button.textContent="↻ সিট রিফ্রেশ";}});
+$("backTrips").addEventListener("click",async()=>{const released=await releaseSelectedHolds();if(!released)return;if(holdPollTimer){clearInterval(holdPollTimer);holdPollTimer=null;}view("homeView");});
+$("refreshSeats").addEventListener("click",async()=>{const button=$("refreshSeats");button.disabled=true;button.textContent="Hold Release হচ্ছে…";try{const released=await releaseSelectedHolds();if(!released)throw new Error("এক বা একাধিক Seat Hold এখনো Release হয়নি।");if(activeTrip){const {error}=await supabase.rpc("busnex_release_own_trip_seat_holds",{p_trip_id:activeTrip.id});if(error)throw error;}await loadSeats();message("seatMessage","Seat Inventory আপডেট হয়েছে; আপনার Hold Release করা হয়েছে।","ok");}catch(e){message("seatMessage","Hold Release হয়নি: "+e.message,"error");}finally{button.disabled=false;button.textContent="↻ সিট রিফ্রেশ";}});
 $("discountAmount").addEventListener("input",updateSelectedFareSummary);
 $("discountAmount").addEventListener("change",updateSelectedFareSummary);
 $("reservationCounter").addEventListener("change",async e=>{selectedReservationCounter=e.target.value;await loadReservationAccess();});
@@ -986,7 +1021,7 @@ $("detailModal").addEventListener("click",e=>{if(e.target===$("detailModal"))clo
 $("sellButton").addEventListener("click",sellSelected);
 $("reserveButton").addEventListener("click",reserveSelected);
 $("bookingModeSwitch").querySelectorAll("[data-booking-mode]").forEach(button=>button.addEventListener("click",()=>setBookingMode(button.dataset.bookingMode)));
-$("signOut").addEventListener("click",async()=>{await releaseSelectedHolds();await supabase.auth.signOut();profile=null;activeTrip=null;selectedSeats.clear();$("password").value="";$("roleToolsGrid").innerHTML="";$("roleTools").classList.add("hidden");view("loginView");});
+$("signOut").addEventListener("click",async()=>{const released=await releaseSelectedHolds();if(!released){message("actionMessage","Hold Release হয়নি। Seat Hold শেষ হওয়ার জন্য অপেক্ষা করুন অথবা আবার চেষ্টা করুন।","error");return;}await supabase.auth.signOut();profile=null;activeTrip=null;selectedSeats.clear();$("password").value="";$("roleToolsGrid").innerHTML="";$("roleTools").classList.add("hidden");view("loginView");});
 async function restore(){
   if(loginAttemptInProgress)return;
   try {
