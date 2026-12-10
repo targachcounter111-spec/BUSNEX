@@ -1,4 +1,21 @@
-import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+// Load Supabase from a primary CDN with a fallback. A failed module import
+// previously prevented the login submit handler from being registered at all.
+let createClient;
+try {
+  ({ createClient } = await import("https://esm.sh/@supabase/supabase-js@2"));
+} catch (primaryImportError) {
+  console.warn("Primary Supabase CDN unavailable; trying fallback:", primaryImportError);
+  try {
+    ({ createClient } = await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm"));
+  } catch (fallbackImportError) {
+    const loginMessage = document.getElementById("loginMessage");
+    if (loginMessage) {
+      loginMessage.textContent = "Login service load হয়নি। Internet connection check করে App আবার খুলুন।";
+      loginMessage.className = "message error";
+    }
+    throw fallbackImportError;
+  }
+}
 
 const SUPABASE_URL = "https://ikjjmiddgpruufxtyqmd.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlramptaWRkZ3BydXVmeHR5cW1kIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQxNDI0NTMsImV4cCI6MjEwOTcxODQ1M30.hrN_p2a8iDx1726aV2_3misOIerk1kiQ7nZ8ryxGUcY";
@@ -99,6 +116,48 @@ async function login(login_id, password) {
   if(profile.role==="counter_operator"&&(!profile.company_id||!profile.counter_id)) throw new Error("আপনার Company বা Counter Assignment পাওয়া যায়নি।");
   if(["company_manager","nb_sub_manager","dhaka_sub_manager"].includes(profile.role)&&!profile.company_id) throw new Error("আপনার Company Assignment পাওয়া যায়নি।");
 }
+
+$("loginForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const button=$("loginButton");
+  const loginInput=$("loginId"),passwordInput=$("password");
+  const submittedLoginId=loginInput.value.trim().toUpperCase();
+  const submittedPassword=passwordInput.value;
+  // Validate in the app so iOS browsers do not show a native tooltip or
+  // silently stop the submit event before BUSNEX can explain the problem.
+  if(!submittedLoginId || !submittedPassword){
+    message("loginMessage",!submittedLoginId && !submittedPassword
+      ? "Login ID ও Password লিখুন।"
+      : (!submittedLoginId ? "আপনার Login ID লিখুন।" : "আপনার Password লিখুন।"),"error");
+    (!submittedLoginId ? loginInput : passwordInput).focus({preventScroll:true});
+    return;
+  }
+  loginInput.value=submittedLoginId;
+  button.disabled=true;button.textContent="লগইন হচ্ছে...";message("loginMessage","");
+  try{
+    await login(submittedLoginId,submittedPassword);
+    $("hello").textContent="স্বাগতম, "+(profile.full_name||profile.login_id);
+    let identityText=roleName(profile.role);
+    if(profile.counter_id&&profile.company_id){
+      try{
+        const {data:assignedCounter,error:counterError}=await supabase.from("counters").select("name").eq("id",profile.counter_id).eq("company_id",profile.company_id).maybeSingle();
+        if(counterError)throw counterError;
+        if(assignedCounter?.name)identityText+=" · "+assignedCounter.name;
+      }catch(counterLookupError){console.warn("Assigned counter name unavailable:",counterLookupError);}
+    }
+    $("identity").textContent=identityText+" · "+profile.login_id;
+    view("homeView");
+    await loadTrips();
+  }catch(err){
+    // Keep the submitted credentials visible after a failed attempt.
+    loginInput.value=submittedLoginId;
+    passwordInput.value=submittedPassword;
+    message("loginMessage",err.message||"লগইন করা যায়নি।","error");
+    passwordInput.focus({preventScroll:true});
+  }finally{
+    button.disabled=false;button.textContent="লগইন করুন";
+  }
+});
 
 function renderRoleTools() {
   const role=profile?.role;
@@ -903,47 +962,7 @@ async function cancelSelectedTickets() {
   finally{$("cancelTicketsButton").disabled=!selectedCancelIds.size;}
 }
 
-$("loginForm").addEventListener("submit",async e=>{
-  e.preventDefault();
-  const button=$("loginButton");
-  const loginInput=$("loginId"),passwordInput=$("password");
-  const submittedLoginId=loginInput.value.trim().toUpperCase();
-  const submittedPassword=passwordInput.value;
-  // Validate in the app so iOS browsers do not show a native tooltip or
-  // silently stop the submit event before BUSNEX can explain the problem.
-  if(!submittedLoginId || !submittedPassword){
-    message("loginMessage",!submittedLoginId && !submittedPassword
-      ? "Login ID ও Password লিখুন।"
-      : (!submittedLoginId ? "আপনার Login ID লিখুন।" : "আপনার Password লিখুন।"),"error");
-    (!submittedLoginId ? loginInput : passwordInput).focus({preventScroll:true});
-    return;
-  }
-  loginInput.value=submittedLoginId;
-  button.disabled=true;button.textContent="লগইন হচ্ছে...";message("loginMessage","");
-  try{
-    await login(submittedLoginId,submittedPassword);
-    $("hello").textContent="স্বাগতম, "+(profile.full_name||profile.login_id);
-    let identityText=roleName(profile.role);
-    if(profile.counter_id&&profile.company_id){
-      try{
-        const {data:assignedCounter,error:counterError}=await supabase.from("counters").select("name").eq("id",profile.counter_id).eq("company_id",profile.company_id).maybeSingle();
-        if(counterError)throw counterError;
-        if(assignedCounter?.name)identityText+=" · "+assignedCounter.name;
-      }catch(counterLookupError){console.warn("Assigned counter name unavailable:",counterLookupError);}
-    }
-    $("identity").textContent=identityText+" · "+profile.login_id;
-    view("homeView");
-    await loadTrips();
-  }catch(err){
-    // Keep the submitted credentials visible after a failed attempt.
-    loginInput.value=submittedLoginId;
-    passwordInput.value=submittedPassword;
-    message("loginMessage",err.message||"লগইন করা যায়নি।","error");
-    passwordInput.focus({preventScroll:true});
-  }finally{
-    button.disabled=false;button.textContent="লগইন করুন";
-  }
-});
+
 $("refreshTrips").addEventListener("click",loadTrips);
 $("openWebWorkspace").addEventListener("click",()=>{window.location.href="https://busnex.vercel.app/";});
 $("backTrips").addEventListener("click",async()=>{await releaseSelectedHolds();selectedSeats.clear();view("homeView");});
@@ -959,13 +978,30 @@ $("reserveButton").addEventListener("click",reserveSelected);
 $("bookingModeSwitch").querySelectorAll("[data-booking-mode]").forEach(button=>button.addEventListener("click",()=>setBookingMode(button.dataset.bookingMode)));
 $("signOut").addEventListener("click",async()=>{await releaseSelectedHolds();await supabase.auth.signOut();profile=null;activeTrip=null;selectedSeats.clear();$("password").value="";$("roleToolsGrid").innerHTML="";$("roleTools").classList.add("hidden");view("loginView");});
 async function restore(){
-  const {data}=await supabase.auth.getSession();if(!data.session)return;holdReleaseAccessToken=data.session.access_token||null;
-  const {data:u,error}=await supabase.auth.getUser();if(error||!u?.user)return;
-  const {data:p}=await supabase.from("profiles").select("id,login_id,full_name,role,company_id,counter_id,default_boarding_point,region,schedule_regions,is_active,mobile_number").eq("id",u.user.id).maybeSingle();
-  if(!p||!["counter_operator","company_manager","super_admin","nb_sub_manager","dhaka_sub_manager"].includes(p.role)||p.is_active===false)return;
-  if(p.role==="counter_operator"&&(!p.company_id||!p.counter_id))return;
-  if(["company_manager","nb_sub_manager","dhaka_sub_manager"].includes(p.role)&&!p.company_id)return;
-  profile=p;$("hello").textContent="স্বাগতম, "+(p.full_name||p.login_id);$("identity").textContent=roleName(p.role)+" · "+p.login_id;view("homeView");await loadTrips();
+  try {
+    const {data,error}=await supabase.auth.getSession();
+    if(error)throw error;
+    if(!data.session)return;
+    holdReleaseAccessToken=data.session.access_token||null;
+    const {data:u,error:authError}=await supabase.auth.getUser();
+    if(authError)throw authError;
+    if(!u?.user)return;
+    const {data:p,error:profileError}=await supabase.from("profiles")
+      .select("id,login_id,full_name,role,company_id,counter_id,default_boarding_point,region,schedule_regions,is_active,mobile_number")
+      .eq("id",u.user.id).maybeSingle();
+    if(profileError)throw profileError;
+    if(!p||!["counter_operator","company_manager","super_admin","nb_sub_manager","dhaka_sub_manager"].includes(p.role)||p.is_active===false)return;
+    if(p.role==="counter_operator"&&(!p.company_id||!p.counter_id))return;
+    if(["company_manager","nb_sub_manager","dhaka_sub_manager"].includes(p.role)&&!p.company_id)return;
+    profile=p;
+    $("hello").textContent="স্বাগতম, "+(p.full_name||p.login_id);
+    $("identity").textContent=roleName(p.role)+" · "+p.login_id;
+    view("homeView");
+    await loadTrips();
+  } catch(error) {
+    console.warn("BUSNEX saved-session restore failed:",error);
+    message("loginMessage","আগের Login Session যাচাই করা যায়নি: "+(error?.message||"আবার Login করুন।"),"error");
+  }
 }
 restore();
 // PWA install + safe, user-confirmed app updates
