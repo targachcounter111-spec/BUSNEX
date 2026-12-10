@@ -904,10 +904,35 @@ async function cancelSelectedTickets() {
 }
 
 $("loginForm").addEventListener("submit",async e=>{
-  e.preventDefault();const button=$("loginButton");button.disabled=true;button.textContent="লগইন হচ্ছে...";message("loginMessage","");
-  try{await login($("loginId").value.trim(),$("password").value);$("hello").textContent="স্বাগতম, "+(profile.full_name||profile.login_id);let identityText=roleName(profile.role);if(profile.counter_id&&profile.company_id){try{const {data:assignedCounter,error:counterError}=await supabase.from("counters").select("name").eq("id",profile.counter_id).eq("company_id",profile.company_id).maybeSingle();if(counterError)throw counterError;if(assignedCounter?.name)identityText+=" · "+assignedCounter.name;}catch(counterLookupError){console.warn("Assigned counter name unavailable:",counterLookupError);}}$("identity").textContent=identityText+" · "+profile.login_id;view("homeView");await loadTrips();}
-  catch(err){message("loginMessage",err.message||"লগইন করা যায়নি।","error");}
-  finally{button.disabled=false;button.textContent="লগইন করুন";}
+  e.preventDefault();
+  const button=$("loginButton");
+  const loginInput=$("loginId"),passwordInput=$("password");
+  const submittedLoginId=loginInput.value.trim();
+  const submittedPassword=passwordInput.value;
+  button.disabled=true;button.textContent="লগইন হচ্ছে...";message("loginMessage","");
+  try{
+    await login(submittedLoginId,submittedPassword);
+    $("hello").textContent="স্বাগতম, "+(profile.full_name||profile.login_id);
+    let identityText=roleName(profile.role);
+    if(profile.counter_id&&profile.company_id){
+      try{
+        const {data:assignedCounter,error:counterError}=await supabase.from("counters").select("name").eq("id",profile.counter_id).eq("company_id",profile.company_id).maybeSingle();
+        if(counterError)throw counterError;
+        if(assignedCounter?.name)identityText+=" · "+assignedCounter.name;
+      }catch(counterLookupError){console.warn("Assigned counter name unavailable:",counterLookupError);}
+    }
+    $("identity").textContent=identityText+" · "+profile.login_id;
+    view("homeView");
+    await loadTrips();
+  }catch(err){
+    // Keep the submitted credentials visible after a failed attempt.
+    loginInput.value=submittedLoginId;
+    passwordInput.value=submittedPassword;
+    message("loginMessage",err.message||"লগইন করা যায়নি।","error");
+    passwordInput.focus({preventScroll:true});
+  }finally{
+    button.disabled=false;button.textContent="লগইন করুন";
+  }
 });
 $("refreshTrips").addEventListener("click",loadTrips);
 $("openWebWorkspace").addEventListener("click",()=>{window.location.href="https://busnex.vercel.app/";});
