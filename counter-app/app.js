@@ -373,15 +373,12 @@ supabase.auth.onAuthStateChange((_event,session)=>{
  holdReleaseAccessToken=session?.access_token||null;
 });
 window.addEventListener("pagehide",()=>{
- if(!activeTrip||!selectedSeats.size||!holdReleaseAccessToken)return;
- const tripId=activeTrip.id;
- for(const seatNumber of selectedSeats){
-  fetch(SUPABASE_URL+"/rest/v1/rpc/busnex_release_own_seat_hold",{
-   method:"POST",keepalive:true,
-   headers:{"Content-Type":"application/json","apikey":SUPABASE_PUBLISHABLE_KEY,"Authorization":"Bearer "+holdReleaseAccessToken},
-   body:JSON.stringify({p_trip_id:tripId,p_seat_number:seatNumber})
-  }).catch(error=>console.warn("Page-exit seat release failed:",error));
- }
+ if(!activeTrip||!holdReleaseAccessToken)return;
+ fetch(SUPABASE_URL+"/rest/v1/rpc/busnex_release_own_trip_seat_holds",{
+  method:"POST",keepalive:true,
+  headers:{"Content-Type":"application/json","apikey":SUPABASE_PUBLISHABLE_KEY,"Authorization":"Bearer "+holdReleaseAccessToken},
+  body:JSON.stringify({p_trip_id:activeTrip.id})
+ }).catch(error=>console.warn("Page-exit trip hold release failed:",error));
 });
 async function toggleSeat(seat,button) {
   const n=seat.seat_number;
@@ -631,7 +628,9 @@ async function reserveSelected() {
 
 
 async function releaseSelectedHolds() {
-  if(!activeTrip||!selectedSeats.size)return;
+  if(!activeTrip)return;
+  while(pendingSeatHolds.size)await new Promise(resolve=>setTimeout(resolve,50));
+  if(!selectedSeats.size)return;
   const tripId=activeTrip.id;
   for(const seat of [...selectedSeats]){
     clearSeatHoldTimer(seat);
@@ -913,7 +912,9 @@ $("loginForm").addEventListener("submit",async e=>{
 $("refreshTrips").addEventListener("click",loadTrips);
 $("openWebWorkspace").addEventListener("click",()=>{window.location.href="https://busnex.vercel.app/";});
 $("backTrips").addEventListener("click",async()=>{await releaseSelectedHolds();selectedSeats.clear();view("homeView");});
-$("refreshSeats").addEventListener("click",async()=>{const button=$("refreshSeats");button.disabled=true;button.textContent="Hold Release হচ্ছে…";try{await releaseSelectedHolds();await loadSeats();message("seatMessage","Seat Inventory আপডেট হয়েছে; আপনার Selected Hold Release করা হয়েছে।","ok");}finally{button.disabled=false;button.textContent="↻ সিট রিফ্রেশ";}});
+$("refreshSeats").addEventListener("click",async()=>{const button=$("refreshSeats");button.disabled=true;button.textContent="Hold Release হচ্ছে…";try{await releaseSelectedHolds();if(activeTrip){const {error}=await supabase.rpc("busnex_release_own_trip_seat_holds",{p_trip_id:activeTrip.id});if(error)throw error;}await loadSeats();message("seatMessage","Seat Inventory আপডেট হয়েছে; আপনার সব Hold Release করা হয়েছে।","ok");}catch(e){message("seatMessage","Hold Release হয়নি: "+e.message,"error");}finally{button.disabled=false;button.textContent="↻ সিট রিফ্রেশ";}});
+$("discountAmount").addEventListener("input",updateSelectedFareSummary);
+$("discountAmount").addEventListener("change",updateSelectedFareSummary);
 $("reservationCounter").addEventListener("change",async e=>{selectedReservationCounter=e.target.value;await loadReservationAccess();});
 $("closeDetailModal").addEventListener("click",closeModal);
 $("tripDockDetails").addEventListener("click",showTripStatus);
