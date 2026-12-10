@@ -907,8 +907,18 @@ $("loginForm").addEventListener("submit",async e=>{
   e.preventDefault();
   const button=$("loginButton");
   const loginInput=$("loginId"),passwordInput=$("password");
-  const submittedLoginId=loginInput.value.trim();
+  const submittedLoginId=loginInput.value.trim().toUpperCase();
   const submittedPassword=passwordInput.value;
+  // Validate in the app so iOS browsers do not show a native tooltip or
+  // silently stop the submit event before BUSNEX can explain the problem.
+  if(!submittedLoginId || !submittedPassword){
+    message("loginMessage",!submittedLoginId && !submittedPassword
+      ? "Login ID ও Password লিখুন।"
+      : (!submittedLoginId ? "আপনার Login ID লিখুন।" : "আপনার Password লিখুন।"),"error");
+    (!submittedLoginId ? loginInput : passwordInput).focus({preventScroll:true});
+    return;
+  }
+  loginInput.value=submittedLoginId;
   button.disabled=true;button.textContent="লগইন হচ্ছে...";message("loginMessage","");
   try{
     await login(submittedLoginId,submittedPassword);
