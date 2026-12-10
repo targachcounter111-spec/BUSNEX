@@ -57,5 +57,14 @@
 
 <div id="detailModal" class="detail-modal hidden" role="dialog" aria-modal="true"><div class="detail-modal-card"><div class="detail-modal-head"><h2 id="detailModalTitle">Details</h2><button id="closeDetailModal" class="secondary" type="button">বন্ধ করুন</button></div><div id="detailModalBody"></div></div></div>
 <footer>BUSNEX BD CONCERN OF TAFSIR</footer>
-<script type="module" src="./app.js?v=53"></script>
+<script type="module" src="./app.js?v=54"></script>
+<script>
+(()=>{
+ const form=document.getElementById("loginForm"), status=document.getElementById("loginMessage"), button=document.getElementById("loginButton");
+ const show=(text)=>{if(status){status.textContent=text;status.className="message error";}};
+ window.addEventListener("error",event=>{if(window.__BUSNEX_COUNTER_READY!==true)show("BUSNEX App চালু হয়নি: "+(event.message||"JavaScript load error")+". পেজ Refresh করুন।");});
+ window.addEventListener("unhandledrejection",event=>{if(window.__BUSNEX_COUNTER_READY!==true)show("BUSNEX App চালু হয়নি: "+(event.reason?.message||String(event.reason||"Module load error"))+". পেজ Refresh করুন।");});
+ if(form)form.addEventListener("submit",event=>{if(window.__BUSNEX_COUNTER_READY!==true){event.preventDefault();event.stopImmediatePropagation();show("Login system এখনো load হয়নি। Internet connection check করে পেজ Refresh করুন।");if(button){button.disabled=false;button.textContent="আবার চেষ্টা করুন";}}},true);
+})();
+</script>
 </body></html>
