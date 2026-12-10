@@ -215,3 +215,19 @@ main{width:min(900px,100%);padding:18px 14px 44px}.compact{background:linear-gra
 #tripView .passenger-form #bookingModeSwitch{margin:0 0 8px;}
 #tripView .passenger-form #bookingModeSwitch button{touch-action:manipulation;pointer-events:auto;}
 #tripView .passenger-form .action-buttons #reserveButton{touch-action:manipulation;pointer-events:auto;}
+
+
+/* Passenger form live fare summary: per-seat fare, group total and discounted payable. */
+.selected-fare-summary{margin:10px 0 16px;padding:13px;border:1px solid #cfe4d4;border-radius:13px;background:linear-gradient(135deg,#f3fbf5,#fff);color:#174b2b}
+.fare-summary-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.fare-summary-head strong{font-size:13px;font-weight:900}.fare-summary-head span{font-size:11px;font-weight:800;color:#287447;background:#e3f4e8;padding:4px 8px;border-radius:20px}
+.fare-seat-breakdown{display:grid;gap:6px;margin:7px 0 11px}
+.fare-seat-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 9px;border-radius:8px;background:#fff;border:1px solid #e2eee5;font-size:11px}
+.fare-seat-row strong{font-size:11px;font-variant-numeric:tabular-nums;text-align:right}
+.fare-summary-totals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.fare-summary-totals>div{display:flex;flex-direction:column;gap:4px;padding:8px 7px;border-radius:9px;background:#fff;border:1px solid #e1ece3;min-width:0}
+.fare-summary-totals small{font-size:9px;color:#65786b;font-weight:750}
+.fare-summary-totals strong{font-size:13px;color:#174b2b;font-weight:950;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.fare-summary-totals .fare-payable{background:#e5f7e9;border-color:#a9d7b5}
+.fare-summary-totals .fare-payable strong{color:#08743b;font-size:15px}
+@media(max-width:420px){.fare-summary-totals{gap:5px}.fare-summary-totals>div{padding:7px 5px}.fare-summary-totals strong{font-size:11px}.fare-summary-totals .fare-payable strong{font-size:13px}}
