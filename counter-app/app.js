@@ -337,6 +337,8 @@ async function loadStops() {
 }
 
 async function loadSeats() {
+  // Clear expired holds server-side before rendering, including after manual refresh.
+  if(activeTrip?.id){const {error:expiryError}=await supabase.rpc("busnex_expire_trip_seat_holds",{p_trip_id:activeTrip.id});if(expiryError)throw expiryError;}
   const previousSeatView=JSON.stringify([seatRows,soldTicketRows,seatLayoutRows]);
   if(!seatRows.length)message("seatMessage","সিটের অবস্থা লোড হচ্ছে...");
   const [seatResult,ticketResult,layoutResult]=await Promise.all([
@@ -437,17 +439,11 @@ function startSeatHoldTimer(seatNumber,holdUntil){
 }
 function startSeatHoldPolling(){
  if(holdPollTimer)clearInterval(holdPollTimer);
- let lastExpirySweepAt=Date.now();
  holdPollTimer=setInterval(async()=>{
   if(document.hidden||holdPollBusy||!activeTrip)return;
   holdPollBusy=true;
-  try{
-   if(Date.now()-lastExpirySweepAt>=60000){
-    const {error}=await supabase.rpc("busnex_expire_trip_seat_holds",{p_trip_id:activeTrip.id});
-    if(error)throw error;lastExpirySweepAt=Date.now();
-   }
-   await loadSeats();
-  }catch(e){console.warn("Seat availability refresh failed:",e);}
+  try{await loadSeats();}
+  catch(e){console.warn("Seat availability / expired-hold refresh failed:",e);}
   finally{holdPollBusy=false;}
  },15000);
 }
@@ -835,13 +831,13 @@ async function showSeatDetails(seat){
   }else if(seat.reservation_id){
    const {data:rs,error:re}=await supabase.from("ticket_reservation_seats").select("passenger_name,passenger_phone").eq("reservation_id",seat.reservation_id).eq("seat_number",seat.seat_number).maybeSingle();if(re)throw re;
    const {data:r,error:rr}=await supabase.from("ticket_reservations").select("reservation_type,status,expires_at,counter_id,reserved_by").eq("id",seat.reservation_id).maybeSingle();if(rr)throw rr;
-   const [{data:c},{data:u}]=await Promise.all([supabase.from("counters").select("name,mobile_number").eq("id",r?.counter_id).maybeSingle(),supabase.from("profiles").select("full_name,mobile_number").eq("id",r?.reserved_by).maybeSingle()]);
-   showModal("Seat "+seat.seat_number+" · Reserved",'<div class="detail-grid"><div><small>যাত্রীর নাম</small><strong>'+escapeHtml(rs?.passenger_name)+'</strong></div><div><small>যাত্রীর মোবাইল</small><strong>'+escapeHtml(rs?.passenger_phone)+'</strong></div><div><small>Reservation</small><strong>'+escapeHtml(r?.reservation_type)+' · '+escapeHtml(r?.status)+'</strong></div><div><small>Counter</small><strong>'+escapeHtml(c?.name)+'</strong></div><div><small>Counter Mobile</small><strong>'+escapeHtml(c?.mobile_number)+'</strong></div><div><small>Reserved By</small><strong>'+escapeHtml(u?.full_name)+'</strong></div><div><small>Valid Till</small><strong>'+escapeHtml(r?.expires_at?formatDate(r.expires_at):"—")+'</strong></div></div>');
+   const [{data:c,error:ce},{data:u,error:ue}]=await Promise.all([supabase.from("counters").select("name").eq("id",r?.counter_id).maybeSingle(),supabase.from("profiles").select("full_name,mobile_number").eq("id",r?.reserved_by).maybeSingle()]);if(ce)throw ce;if(ue)throw ue;
+   showModal("Seat "+seat.seat_number+" · Reserved",'<div class="detail-grid"><div><small>যাত্রীর নাম</small><strong>'+escapeHtml(rs?.passenger_name)+'</strong></div><div><small>যাত্রীর মোবাইল</small><strong>'+escapeHtml(rs?.passenger_phone)+'</strong></div><div><small>Reservation</small><strong>'+escapeHtml(r?.reservation_type)+' · '+escapeHtml(r?.status)+'</strong></div><div><small>Counter</small><strong>'+escapeHtml(c?.name)+'</strong></div><div><small>Counter Mobile</small><strong>'+escapeHtml(u?.mobile_number)+'</strong></div><div><small>Reserved By</small><strong>'+escapeHtml(u?.full_name)+'</strong></div><div><small>Valid Till</small><strong>'+escapeHtml(r?.expires_at?formatDate(r.expires_at):"—")+'</strong></div></div>');
   }else if(status==="held"){
-    const {data:h,error:he}=await supabase.from("profiles").select("full_name,login_id,counter_id").eq("id",seat.held_by).maybeSingle();if(he)throw he;
-    const {data:c,error:ce}=h?.counter_id?await supabase.from("counters").select("name,mobile_number").eq("id",h.counter_id).maybeSingle():{data:null,error:null};if(ce)throw ce;
+    const {data:h,error:he}=await supabase.from("profiles").select("full_name,login_id,counter_id,mobile_number").eq("id",seat.held_by).maybeSingle();if(he)throw he;
+    const {data:c,error:ce}=h?.counter_id?await supabase.from("counters").select("name").eq("id",h.counter_id).maybeSingle():{data:null,error:null};if(ce)throw ce;
     const heldUntil=seat.hold_until?formatDate(seat.hold_until):"—";
-    showModal("Seat "+seat.seat_number+" · HOLD",'<div class="detail-grid"><div><small>Hold করেছে</small><strong>'+escapeHtml(h?.full_name||h?.login_id||"BUSNEX User")+'</strong></div><div><small>Counter Number / Name</small><strong>'+escapeHtml(c?.name||h?.login_id||"—")+'</strong></div><div><small>Login ID</small><strong>'+escapeHtml(h?.login_id||"—")+'</strong></div><div><small>Counter Mobile</small><strong>'+escapeHtml(c?.mobile_number||"—")+'</strong></div><div><small>Hold Expiry · Bangladesh Time</small><strong>'+escapeHtml(heldUntil)+'</strong></div></div>');
+    showModal("Seat "+seat.seat_number+" · HOLD",'<div class="detail-grid"><div><small>Hold করেছে</small><strong>'+escapeHtml(h?.full_name||h?.login_id||"BUSNEX User")+'</strong></div><div><small>Counter Number / Name</small><strong>'+escapeHtml(c?.name||h?.login_id||"—")+'</strong></div><div><small>Login ID</small><strong>'+escapeHtml(h?.login_id||"—")+'</strong></div><div><small>Counter Mobile</small><strong>'+escapeHtml(h?.mobile_number||"—")+'</strong></div><div><small>Hold Expiry · Bangladesh Time</small><strong>'+escapeHtml(heldUntil)+'</strong></div></div>');
    }else{showModal("Seat "+seat.seat_number+" · "+status.toUpperCase(),'<p>এই Seat বর্তমানে '+escapeHtml(status)+' অবস্থায় আছে।</p>');}
  }catch(e){showModal("Seat "+seat.seat_number,'<p class="message error">তথ্য পাওয়া যায়নি: '+escapeHtml(e.message)+'</p>');}
 }
