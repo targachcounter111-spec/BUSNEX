@@ -412,25 +412,20 @@ function startSeatHoldTimer(seatNumber,holdUntil){
   if(!selectedSeats.has(seatNumber)||!activeTrip)return;
   const tripId=activeTrip.id;
   try{
-   // Release this exact user's exact seat. Do not run a trip-wide expiry
-   // sweep from a per-seat timer, and never clear local state on a false result.
-   const {data,error}=await supabase.rpc("busnex_release_own_seat_hold",{p_trip_id:tripId,p_seat_number:String(seatNumber)});
+   // The server expiry RPC releases only holds whose hold_until has passed.
+   const {error}=await supabase.rpc("busnex_expire_trip_seat_holds",{p_trip_id:tripId});
    if(error)throw error;
-   if(data===true){
-    selectedSeats.delete(seatNumber);
-    const row=seatRows.find(x=>String(x.seat_number)===String(seatNumber));
-    if(row){row.status="available";row.held_by=null;row.hold_until=null;}
+   await loadSeats();
+   if(!selectedSeats.has(seatNumber)){
     clearSeatHoldTimer(seatNumber);
-    message("actionMessage","Seat "+seatNumber+" Hold-এর ১ মিনিট ৪৫ সেকেন্ড শেষ। Seat Release হয়েছে।","ok");
-    await loadSeats();
+    message("actionMessage","Seat "+seatNumber+"-এর ১০৫ সেকেন্ড Hold শেষ। Seat Release হয়েছে।","ok");
    }else{
-    // The hold may already have expired or changed owner. Re-read server state.
-    await loadSeats();
-    if(selectedSeats.has(seatNumber))startSeatHoldTimer(seatNumber,new Date(Date.now()+5000).toISOString());
-    else clearSeatHoldTimer(seatNumber);
+    const row=seatRows.find(x=>String(x.seat_number)===String(seatNumber));
+    if(row?.hold_until)startSeatHoldTimer(seatNumber,row.hold_until);
+    else startSeatHoldTimer(seatNumber,new Date(Date.now()+5000).toISOString());
    }
   }catch(e){
-   console.warn("Seat hold expiry/release failed; retrying:",e);
+   console.warn("Seat hold expiry failed; retrying:",e);
    if(selectedSeats.has(seatNumber)&&activeTrip?.id===tripId)
     startSeatHoldTimer(seatNumber,new Date(Date.now()+5000).toISOString());
   }
@@ -712,39 +707,34 @@ async function reserveSelected() {
 
 
 async function releaseSelectedHolds() {
-  if(!activeTrip)return true;
-  while(pendingSeatHolds.size)await new Promise(resolve=>setTimeout(resolve,50));
-  if(!selectedSeats.size)return true;
-  const tripId=activeTrip.id;
-  let allReleased=true;
-  for(const seat of [...selectedSeats]){
-    try{
-      const {data,error}=await supabase.rpc("busnex_release_own_seat_hold",{p_trip_id:tripId,p_seat_number:String(seat)});
-      if(error)throw error;
-      if(data===true){
-        selectedSeats.delete(seat);
-        clearSeatHoldTimer(seat);
-        const row=seatRows.find(x=>String(x.seat_number)===String(seat));
-        if(row){row.status="available";row.held_by=null;row.hold_until=null;}
-      }else{
-        // A false response is not success: reconcile with the database and
-        // keep the local selection/timer if this user still owns the hold.
-        await loadSeats();
-        if(selectedSeats.has(seat))throw new Error("Seat "+seat+" Hold এখনো Release হয়নি।");
-        clearSeatHoldTimer(seat);
-      }
-    }catch(e){
-      allReleased=false;
-      console.warn("Could not release selected hold",seat,e);
-      const row=seatRows.find(x=>String(x.seat_number)===String(seat));
-      if(row&&selectedSeats.has(seat)&&row.hold_until)startSeatHoldTimer(seat,row.hold_until);
-    }
+ if(!activeTrip)return true;
+ while(pendingSeatHolds.size)await new Promise(resolve=>setTimeout(resolve,50));
+ const tripId=activeTrip.id;
+ try{
+  // One server-side operation releases every hold owned by this signed-in user on this trip.
+  const {error}=await supabase.rpc("busnex_release_own_trip_seat_holds",{p_trip_id:tripId});
+  if(error)throw error;
+  await loadSeats();
+  const stillOwned=seatRows.filter(row=>
+   String(row.status||"").toLowerCase()==="held"&&
+   row.held_by===profile?.id&&
+   row.reservation_id==null
+  );
+  if(stillOwned.length){
+   message("actionMessage","আপনার "+stillOwned.length+"টি Seat Hold এখনো Server-এ আছে। আবার চেষ্টা করুন।","error");
+   return false;
   }
+  seatHoldTimers.forEach(timer=>clearTimeout(timer));
+  seatHoldTimers.clear();
+  selectedSeats.clear();
   renderSeats();updateTripDock();
-  if(!allReleased)message("actionMessage","কিছু Seat Hold Release হয়নি। Internet check করে আবার Refresh/Back চাপুন।","error");
-  return allReleased;
+  return true;
+ }catch(e){
+  console.warn("Could not release own trip holds",e);
+  message("actionMessage","Hold Release হয়নি: "+(e?.message||"Server response পাওয়া যায়নি"),"error");
+  return false;
+ }
 }
-
 
 async function loadReservationAccess(){
  const previousCounter=selectedReservationCounter;reservationPermissions=new Set();reservationCounters=[];selectedReservationCounter=previousCounter;
