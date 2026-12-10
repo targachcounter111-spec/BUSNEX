@@ -38,7 +38,7 @@
  <div class="toolbar"><div><strong>সিট নির্বাচন</strong><small>সর্বোচ্চ ৮টি Seat · Selected <span id="selectedCount">0/8</span></small></div><button id="refreshSeats" class="secondary">↻ সিট রিফ্রেশ</button></div>
  <div id="seatMessage" class="message"></div><div class="seat-legend"><span><i class="legend-dot available-dot"></i> Available</span><span><i class="legend-dot selected-dot"></i> Selected</span><span><i class="legend-dot male-dot"></i> Male Sold</span><span><i class="legend-dot female-dot"></i> Female Sold</span><span><i class="legend-dot held-dot"></i> Hold</span><span><i class="legend-dot reserved-dot"></i> Reserved</span></div><div class="bus-shell"><div class="bus-front"><span>DRIVER</span><b>FRONT</b></div><div id="seatGrid" class="seat-map"></div><div class="bus-rear">REAR</div></div>\n <div class="panel passenger-form">
  <div id="bookingModeSwitch" class="booking-mode-switch" role="group" aria-label="Booking Type"><button type="button" class="active" data-booking-mode="sold" aria-pressed="true">SOLD · টিকিট বিক্রি</button><button type="button" data-booking-mode="reserve" aria-pressed="false">RESERVATION · রিজার্ভ</button></div>
-  <h2 id="passengerFormTitle">Ticket Sold Details · যাত্রীর তথ্য</h2><p class="hint">Selected Seat: <strong id="selectedSeatText">কোনো Seat নির্বাচন করা হয়নি</strong></p>
+  <h2 id="passengerFormTitle">Ticket Sold Details · যাত্রীর তথ্য</h2><p class="hint">Selected Seat: <strong id="selectedSeatText">কোনো Seat নির্বাচন করা হয়নি</strong></p><section id="selectedFareSummary" class="selected-fare-summary" aria-live="polite"><div class="fare-summary-head"><strong>Selected Seat Fare</strong><span id="fareSeatCount">0 Seat</span></div><div id="fareSeatBreakdown" class="fare-seat-breakdown">Seat নির্বাচন করলে Fare এখানে দেখা যাবে।</div><div class="fare-summary-totals"><div><small>Group Fare</small><strong id="fareGroupTotal">৳0.00</strong></div><div><small>Total Discount</small><strong id="fareDiscountTotal">৳0.00</strong></div><div class="fare-payable"><small>Final Payable</small><strong id="fareFinalTotal">৳0.00</strong></div></div></section>
   <label for="passengerName">Passenger Name</label><input id="passengerName" autocomplete="name" placeholder="যাত্রীর নাম">
   <label for="passengerPhone">Passenger Phone</label><input id="passengerPhone" inputmode="tel" autocomplete="tel" placeholder="মোবাইল নম্বর">
   <label for="passengerGender">Gender</label><select id="passengerGender"><option value="">নির্বাচন করুন</option><option value="Male">Male</option><option value="Female">Female</option></select>
@@ -57,5 +57,5 @@
 
 <div id="detailModal" class="detail-modal hidden" role="dialog" aria-modal="true"><div class="detail-modal-card"><div class="detail-modal-head"><h2 id="detailModalTitle">Details</h2><button id="closeDetailModal" class="secondary" type="button">বন্ধ করুন</button></div><div id="detailModalBody"></div></div></div>
 <footer>BUSNEX BD CONCERN OF TAFSIR</footer>
-<script type="module" src="./app.js?v=46"></script>
+<script type="module" src="./app.js?v=47"></script>
 </body></html>
