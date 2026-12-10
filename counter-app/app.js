@@ -349,10 +349,19 @@ function startSeatHoldPolling(){
   finally{holdPollBusy=false;}
  },15000);
 }
+let holdReleaseAccessToken=null;
+supabase.auth.onAuthStateChange((_event,session)=>{
+ holdReleaseAccessToken=session?.access_token||null;
+});
 window.addEventListener("pagehide",()=>{
- if(!activeTrip)return;
+ if(!activeTrip||!selectedSeats.size||!holdReleaseAccessToken)return;
+ const tripId=activeTrip.id;
  for(const seatNumber of selectedSeats){
-  void supabase.rpc("busnex_release_own_seat_hold",{p_trip_id:activeTrip.id,p_seat_number:seatNumber});
+  fetch(SUPABASE_URL+"/rest/v1/rpc/busnex_release_own_seat_hold",{
+   method:"POST",keepalive:true,
+   headers:{"Content-Type":"application/json","apikey":SUPABASE_PUBLISHABLE_KEY,"Authorization":"Bearer "+holdReleaseAccessToken},
+   body:JSON.stringify({p_trip_id:tripId,p_seat_number:seatNumber})
+  }).catch(error=>console.warn("Page-exit seat release failed:",error));
  }
 });
 async function toggleSeat(seat,button) {
