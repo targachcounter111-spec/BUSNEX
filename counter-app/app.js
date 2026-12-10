@@ -167,6 +167,7 @@ $("loginForm").addEventListener("submit",async e=>{
     button.disabled=false;button.textContent="লগইন করুন";
   }
 });
+window.__BUSNEX_COUNTER_READY = true;
 
 function renderRoleTools() {
   const role=profile?.role;
