@@ -133,9 +133,11 @@ $("loginForm").addEventListener("submit",async e=>{
     return;
   }
   loginInput.value=submittedLoginId;
-  button.disabled=true;button.textContent="লগইন হচ্ছে...";message("loginMessage","");
+  loginAttemptInProgress=true;
+  button.disabled=true;button.textContent="লগইন হচ্ছে...";message("loginMessage","সার্ভারের সঙ্গে সংযোগ হচ্ছে…","");
   try{
     await login(submittedLoginId,submittedPassword);
+    if(!profile)throw new Error("Login সফল হলেও Profile পাওয়া যায়নি।");
     $("hello").textContent="স্বাগতম, "+(profile.full_name||profile.login_id);
     let identityText=roleName(profile.role);
     if(profile.counter_id&&profile.company_id){
@@ -147,7 +149,12 @@ $("loginForm").addEventListener("submit",async e=>{
     }
     $("identity").textContent=identityText+" · "+profile.login_id;
     view("homeView");
-    await loadTrips();
+    message("tripMessage","Login সফল হয়েছে। Schedule লোড হচ্ছে…","ok");
+    // Do not keep the login screen waiting for schedule/network queries.
+    Promise.resolve().then(()=>loadTrips()).catch(loadError=>{
+      console.error("Post-login schedule load failed:",loadError);
+      message("tripMessage","Login হয়েছে, কিন্তু Schedule লোড হয়নি: "+(loadError?.message||"আবার রিফ্রেশ করুন।"),"error");
+    });
   }catch(err){
     // Keep the submitted credentials visible after a failed attempt.
     loginInput.value=submittedLoginId;
@@ -155,6 +162,7 @@ $("loginForm").addEventListener("submit",async e=>{
     message("loginMessage",err.message||"লগইন করা যায়নি।","error");
     passwordInput.focus({preventScroll:true});
   }finally{
+    loginAttemptInProgress=false;
     button.disabled=false;button.textContent="লগইন করুন";
   }
 });
@@ -978,17 +986,21 @@ $("reserveButton").addEventListener("click",reserveSelected);
 $("bookingModeSwitch").querySelectorAll("[data-booking-mode]").forEach(button=>button.addEventListener("click",()=>setBookingMode(button.dataset.bookingMode)));
 $("signOut").addEventListener("click",async()=>{await releaseSelectedHolds();await supabase.auth.signOut();profile=null;activeTrip=null;selectedSeats.clear();$("password").value="";$("roleToolsGrid").innerHTML="";$("roleTools").classList.add("hidden");view("loginView");});
 async function restore(){
+  if(loginAttemptInProgress)return;
   try {
     const {data,error}=await supabase.auth.getSession();
+    if(loginAttemptInProgress)return;
     if(error)throw error;
     if(!data.session)return;
     holdReleaseAccessToken=data.session.access_token||null;
     const {data:u,error:authError}=await supabase.auth.getUser();
+    if(loginAttemptInProgress)return;
     if(authError)throw authError;
     if(!u?.user)return;
     const {data:p,error:profileError}=await supabase.from("profiles")
       .select("id,login_id,full_name,role,company_id,counter_id,default_boarding_point,region,schedule_regions,is_active,mobile_number")
       .eq("id",u.user.id).maybeSingle();
+    if(loginAttemptInProgress)return;
     if(profileError)throw profileError;
     if(!p||!["counter_operator","company_manager","super_admin","nb_sub_manager","dhaka_sub_manager"].includes(p.role)||p.is_active===false)return;
     if(p.role==="counter_operator"&&(!p.company_id||!p.counter_id))return;
