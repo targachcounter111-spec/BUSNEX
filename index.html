@@ -9127,6 +9127,20 @@ async function appendBookingSeatPicker(trip,card,confirmPastDate,readOnly = fals
         (state === "reserved" || isReservation) ? "reserved" :
         state === "blocked" ? "blocked" : "unknown"
       );
+      // Apply ownership colours inline so legacy/global seat CSS cannot override them.
+      if (state === "sold") {
+        const seatColour = ownSale
+          ? (passengerGender === "female" ? "#fbcfe8" : "#f59e0b")
+          : "#dc2626";
+        const seatBorder = ownSale
+          ? (passengerGender === "female" ? "#ec4899" : "#b45309")
+          : "#991b1b";
+        const seatText = ownSale && passengerGender === "female" ? "#831843" : "#ffffff";
+        div.style.setProperty("background-color",seatColour,"important");
+        div.style.setProperty("background-image","none","important");
+        div.style.setProperty("border","2px solid "+seatBorder,"important");
+        div.style.setProperty("color",seatText,"important");
+      }
       div.textContent = seat.seat_number;
       // Restore a visible hover card for every seat state. Sold seats retain
       // their detailed ticket/seller popup below; other states get a status popup.
