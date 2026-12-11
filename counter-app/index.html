@@ -45,6 +45,7 @@
   <label for="discountAmount">Discount per Seat (৳)</label><input id="discountAmount" type="number" min="0" step="0.01" value="0" inputmode="decimal">
   <label for="boardingStop">Boarding Point</label><select id="boardingStop"><option value="">Boarding Point লোড হচ্ছে...</option></select>
   <label for="droppingStop">Dropping Point</label><select id="droppingStop"><option value="">Dropping Point লোড হচ্ছে...</option></select>
+  <div id="saleCounterWrap" class="hidden"><label for="saleCounter">বিক্রির Counter (ঐচ্ছিক)</label><select id="saleCounter"><option value="">নিজের বিক্রির নিয়মে</option></select><small>নির্বাচন না করলে আগের নিয়মেই Ticket বিক্রি হবে।</small></div>
   <div id="reservationBox" class="reservation-box"><div id="reservationCounterWrap" class="hidden"><label for="reservationCounter">Reservation Counter</label><select id="reservationCounter"></select></div><label for="reservationType">Reservation Type</label><select id="reservationType"><option value="standard">Standard</option><option value="vip">VIP</option></select>
    <label for="reservationDate">Reservation Valid Till Date</label><input id="reservationDate" type="date" disabled><label for="reservationTill">Valid Till Time (প্রতি ১৫ মিনিট)</label><select id="reservationTill"><option value="">আগে তারিখ নির্বাচন করুন</option></select></div>
   <div class="action-buttons"><button id="sellButton" class="primary" disabled>Ticket Sell</button><button id="reserveButton" class="secondary" disabled>Reserve Seat</button></div>
