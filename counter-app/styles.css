@@ -231,3 +231,9 @@ main{width:min(900px,100%);padding:18px 14px 44px}.compact{background:linear-gra
 .fare-summary-totals .fare-payable{background:#e5f7e9;border-color:#a9d7b5}
 .fare-summary-totals .fare-payable strong{color:#08743b;font-size:15px}
 @media(max-width:420px){.fare-summary-totals{gap:5px}.fare-summary-totals>div{padding:7px 5px}.fare-summary-totals strong{font-size:11px}.fare-summary-totals .fare-payable strong{font-size:13px}}
+
+
+/* Counter ownership colours: own male orange, own female baby pink, other counters red. */
+#tripView .seat.sold.own-male-sold{background:#f59e0b!important;background-color:#f59e0b!important;border:2px solid #b45309!important;color:#fff!important}
+#tripView .seat.sold.own-female-sold{background:#fbcfe8!important;background-color:#fbcfe8!important;border:2px solid #ec4899!important;color:#831843!important}
+#tripView .seat.sold.other-sold{background:#dc2626!important;background-color:#dc2626!important;border:2px solid #991b1b!important;color:#fff!important}

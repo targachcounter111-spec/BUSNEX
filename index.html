@@ -3971,7 +3971,7 @@ $("loginForm").addEventListener("submit",async event => {
       const {data:userData,error:userError} = await supabase.auth.getUser();
       if (userError) throw userError;
       if (userData?.user) {
-        const profileSelect = "id,login_id,full_name,role,company_id,counter_id,default_boarding_point,region,schedule_regions,is_active,mobile_number";
+        const profileSelect = "id,login_id,full_name,role,id_type,company_id,counter_id,default_boarding_point,region,schedule_regions,is_active,mobile_number";
         for (let attempt = 0; attempt < 3 && !profile; attempt++) {
           const {data:profileData,error:profileError} = await supabase.from("profiles").select(profileSelect).eq("id",userData.user.id).maybeSingle();
           if (profileError) throw profileError;
@@ -3981,6 +3981,11 @@ $("loginForm").addEventListener("submit",async event => {
       }
     }
     if (!profile) throw new Error("Login Profile পাওয়া যায়নি। Auth session তৈরি হয়েছে, কিন্তু Profile রেকর্ড পাওয়া যায়নি।");
+    if (profile.role === "counter_operator" && !profile.id_type) {
+      const {data:counterKind,error:counterKindError}=await supabase.from("profiles").select("id_type,counter_id").eq("id",profile.id).maybeSingle();
+      if(counterKindError)throw counterKindError;
+      profile={...profile,...(counterKind||{})};
+    }
     if (profile.is_active === false) throw new Error("এই Login ID বর্তমানে বন্ধ রয়েছে।");
 
     // Explicitly offer the successfully authenticated login to supported browser
@@ -6922,15 +6927,17 @@ async function loadTripSheet(tripId) {
   try {
     // Load core trip and sold-ticket data independently; optional schedule/stop data
     // must not hide the entire sheet when one related table is unavailable.
+    let ticketQuery=supabase.from("tickets").select("id,seat_number,passenger_name,passenger_phone,passenger_gender,ticket_price,discount_amount,paid_price,status,created_at,boarding_stop_id,dropping_stop_id,counter_id").eq("trip_id",tripId).eq("status","sold").order("seat_number",{ascending:true});
+    if(currentProfile.role==="counter_operator"&&String(currentProfile.id_type||"").toUpperCase()==="AGENT")ticketQuery=ticketQuery.eq("counter_id",currentProfile.counter_id);
     const [tripResult,ticketResult,pointResult,stopResult]=await Promise.all([
       supabase.from("trips").select("id,company_id,departure_time,status,is_active,coach_number,ticket_price,supervisor_name,supervisor,buses(bus_name),routes(starting_point,ending_point)").eq("id",tripId).single(),
-      supabase.from("tickets").select("id,seat_number,passenger_name,passenger_phone,passenger_gender,ticket_price,discount_amount,paid_price,status,created_at,boarding_stop_id,dropping_stop_id,counter_id").eq("trip_id",tripId).eq("status","sold").order("seat_number",{ascending:true}),
+      ticketQuery,
       supabase.from("trip_boarding_points").select("point_name,boarding_time,point_order").eq("trip_id",tripId).order("point_order",{ascending:true}),
       supabase.from("trip_stops").select("id,stop_name,stop_order").eq("trip_id",tripId).order("stop_order",{ascending:true})
     ]);
     if(tripResult.error)throw new Error("Trip তথ্য: "+tripResult.error.message);
     if(ticketResult.error)throw new Error("Ticket তথ্য: "+ticketResult.error.message);
-    const trip=tripResult.data,tickets=ticketResult.data||[],points=pointResult.error?[]:(pointResult.data||[]),stops=stopResult.error?[]:(stopResult.data||[]);
+    const trip=tripResult.data,allSoldTickets=ticketResult.data||[],tickets=(currentProfile.role==="counter_operator"&&String(currentProfile.id_type||"").toUpperCase()==="AGENT")?allSoldTickets.filter(ticket=>ticket.counter_id===currentProfile.counter_id):allSoldTickets,points=pointResult.error?[]:(pointResult.data||[]),stops=stopResult.error?[]:(stopResult.data||[]);
     const companyResult=trip.company_id?await supabase.from("companies").select("name").eq("id",trip.company_id).maybeSingle():{data:null,error:null};
     const companyName=companyResult.data?.name||"—";
     const supervisorName=trip.supervisor_name||trip.supervisor||"—";
@@ -7748,6 +7755,8 @@ async function appendBookingSeatPicker(trip,card,confirmPastDate,readOnly = fals
     });
     if (expireHoldsError) console.warn("Expired seat-hold cleanup failed; continuing to load seat inventory:",expireHoldsError);
 
+    let ticketGenderQuery=supabase.from("tickets").select("seat_number,passenger_gender,counter_id").eq("trip_id",trip.id).eq("status","sold");
+    if(currentProfile?.role==="counter_operator"&&String(currentProfile?.id_type||"").toUpperCase()==="AGENT")ticketGenderQuery=ticketGenderQuery.eq("counter_id",currentProfile.counter_id);
     const [tripLayoutResult,layoutResult,inventoryResult,ticketGenderResult] = await Promise.all([
       supabase
         .from("trip_seat_layouts")
@@ -7763,11 +7772,7 @@ async function appendBookingSeatPicker(trip,card,confirmPastDate,readOnly = fals
         .from("trip_seats")
         .select("seat_number,status,hold_until,held_by,held_counter_id,reservation_id")
         .eq("trip_id",trip.id),
-      supabase
-        .from("tickets")
-        .select("seat_number,passenger_gender")
-        .eq("trip_id",trip.id)
-        .eq("status","sold")
+      ticketGenderQuery
     ]);
 
     if (tripLayoutResult.error) throw tripLayoutResult.error;
@@ -7798,9 +7803,10 @@ async function appendBookingSeatPicker(trip,card,confirmPastDate,readOnly = fals
       if (["female","f","woman","নারী","মহিলা","মেয়ে","মেয়ে","ছাত্রী"].includes(gender)) return "female";
       return "";
     };
-    const genderBySeat = new Map((ticketGenderResult.data || []).map(ticket => [
-      normalizeSeatKey(ticket.seat_number),normalizePassengerGender(ticket.passenger_gender)
+    const saleBySeat = new Map((ticketGenderResult.data || []).map(ticket => [
+      normalizeSeatKey(ticket.seat_number),{gender:normalizePassengerGender(ticket.passenger_gender),counterId:ticket.counter_id||null}
     ]));
+    const genderBySeat = new Map([...saleBySeat].map(([seat,sale])=>[seat,sale.gender]));
     if (!layout.length) {
       summary.textContent = "এই Bus-এর Seat Layout পাওয়া যায়নি।";
       grid.remove();
@@ -9100,10 +9106,12 @@ async function appendBookingSeatPicker(trip,card,confirmPastDate,readOnly = fals
       else if (state === "sold") soldCount++;
       else unavailableCount++;
 
-      const passengerGender = genderBySeat.get(normalizeSeatKey(seat.seat_number)) || "";
-      const genderClass = passengerGender === "male" ? " sold-male" :
-        passengerGender === "female" ? " sold-female" : "";
-      if (state === "sold") {
+      const saleInfo = saleBySeat.get(normalizeSeatKey(seat.seat_number));
+      const passengerGender = saleInfo?.gender || "";
+      const ownSale = currentProfile?.role === "counter_operator" && saleInfo?.counterId === currentProfile.counter_id;
+      const genderClass = ownSale && passengerGender === "male" ? " sold-own-male" :
+        ownSale && passengerGender === "female" ? " sold-own-female" : " sold-other";
+      if (state === "sold" && !(currentProfile?.role === "counter_operator" && String(currentProfile?.id_type||"").toUpperCase() === "AGENT" && saleInfo?.counterId !== currentProfile.counter_id)) {
         div.dataset.passengerGender = passengerGender || "unknown";
         div.style.setProperty("cursor","pointer","important");
         div.title = passengerGender === "male"
@@ -9740,7 +9748,7 @@ if (!isPasswordSetupLink) {
 
       const {data:profile,error:profileError} = await supabase
         .from("profiles")
-        .select("id,login_id,full_name,role,company_id,counter_id,default_boarding_point,region,schedule_regions,is_active")
+        .select("id,login_id,full_name,role,id_type,company_id,counter_id,default_boarding_point,region,schedule_regions,is_active")
         .eq("id",userData.user.id)
         .maybeSingle();
 
@@ -10737,5 +10745,11 @@ body{background:#f2f6f3!important;color:#172b20!important;font-family:Inter,"Not
 }
 </style>
 
+<style id="busnex-operator-agent-seat-colours">
+/* Own counter sales: male orange, female baby pink; every other counter's sold seat red. */
+.seat.sold.sold-own-male{background:#f59e0b!important;background-color:#f59e0b!important;border:2px solid #b45309!important;color:#fff!important}
+.seat.sold.sold-own-female{background:#fbcfe8!important;background-color:#fbcfe8!important;border:2px solid #ec4899!important;color:#831843!important}
+.seat.sold.sold-other{background:#dc2626!important;background-color:#dc2626!important;border:2px solid #991b1b!important;color:#fff!important}
+</style>
 </body>
 </html>
