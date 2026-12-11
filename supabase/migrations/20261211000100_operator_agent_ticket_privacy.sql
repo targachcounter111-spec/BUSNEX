@@ -3,6 +3,17 @@
 -- AGENT counter IDs may read only tickets sold by their assigned counter.
 -- Company managers, super admins and region sub-managers keep their existing scope.
 
+-- Older sold tickets may have a NULL counter_id even though sold_by points to
+-- a profile assigned to a counter. Restore that known ownership before applying
+-- Agent-only visibility, so historical own-counter sales remain visible.
+UPDATE public.tickets t
+SET counter_id = p.counter_id
+FROM public.profiles p
+WHERE t.sold_by = p.id
+  AND t.counter_id IS NULL
+  AND p.counter_id IS NOT NULL
+  AND t.status = 'sold';
+
 DROP POLICY IF EXISTS tickets_select_by_role ON public.tickets;
 
 CREATE POLICY tickets_select_by_role
@@ -86,7 +97,7 @@ BEGIN
   FROM public.profiles p
   WHERE p.id = auth.uid();
 
-  IF v_role NOT IN (
+  IF v_role IS NULL OR v_role NOT IN (
     'super_admin', 'company_manager', 'counter_operator',
     'nb_sub_manager', 'dhaka_sub_manager'
   ) THEN
