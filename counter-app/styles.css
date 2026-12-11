@@ -241,3 +241,9 @@ main{width:min(900px,100%);padding:18px 14px 44px}.compact{background:linear-gra
 /* Final reservation colour: navy blue, matching BUSNEX Web. */
 .seat.reserved{background:#1e3a8a!important;background-color:#1e3a8a!important;background-image:none!important;border:2px solid #172554!important;color:#fff!important}
 .seat-legend .reserved-dot{background:#1e3a8a!important;border:1px solid #172554!important}
+
+/* Final BUSNEX seat ownership palette — Web/App consistent. */
+#tripView .seat.sold.own-male-sold{background:#6ee7b7!important;background-color:#6ee7b7!important;background-image:none!important;border:2px solid #34d399!important;color:#064e3b!important}
+#tripView .seat.sold.own-female-sold{background:#fbcfe8!important;background-color:#fbcfe8!important;background-image:none!important;border:2px solid #ec4899!important;color:#831843!important}
+#tripView .seat.sold.other-sold{background:#ef4444!important;background-color:#ef4444!important;background-image:none!important;border:2px solid #dc2626!important;color:#fff!important}
+#tripView .seat.reserved{background:#1e3a8a!important;background-color:#1e3a8a!important;background-image:none!important;border:2px solid #172554!important;color:#fff!important}
