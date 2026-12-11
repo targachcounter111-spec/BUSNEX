@@ -6927,9 +6927,11 @@ async function loadTripSheet(tripId) {
   try {
     // Load core trip and sold-ticket data independently; optional schedule/stop data
     // must not hide the entire sheet when one related table is unavailable.
+    let ticketQuery=supabase.from("tickets").select("id,seat_number,passenger_name,passenger_phone,passenger_gender,ticket_price,discount_amount,paid_price,status,created_at,boarding_stop_id,dropping_stop_id,counter_id").eq("trip_id",tripId).eq("status","sold").order("seat_number",{ascending:true});
+    if(currentProfile.role==="counter_operator"&&String(currentProfile.id_type||"").toUpperCase()==="AGENT")ticketQuery=ticketQuery.eq("counter_id",currentProfile.counter_id);
     const [tripResult,ticketResult,pointResult,stopResult]=await Promise.all([
       supabase.from("trips").select("id,company_id,departure_time,status,is_active,coach_number,ticket_price,supervisor_name,supervisor,buses(bus_name),routes(starting_point,ending_point)").eq("id",tripId).single(),
-      supabase.from("tickets").select("id,seat_number,passenger_name,passenger_phone,passenger_gender,ticket_price,discount_amount,paid_price,status,created_at,boarding_stop_id,dropping_stop_id,counter_id").eq("trip_id",tripId).eq("status","sold").order("seat_number",{ascending:true}),
+      ticketQuery,
       supabase.from("trip_boarding_points").select("point_name,boarding_time,point_order").eq("trip_id",tripId).order("point_order",{ascending:true}),
       supabase.from("trip_stops").select("id,stop_name,stop_order").eq("trip_id",tripId).order("stop_order",{ascending:true})
     ]);
@@ -7753,6 +7755,8 @@ async function appendBookingSeatPicker(trip,card,confirmPastDate,readOnly = fals
     });
     if (expireHoldsError) console.warn("Expired seat-hold cleanup failed; continuing to load seat inventory:",expireHoldsError);
 
+    let ticketGenderQuery=supabase.from("tickets").select("seat_number,passenger_gender,counter_id").eq("trip_id",trip.id).eq("status","sold");
+    if(currentProfile?.role==="counter_operator"&&String(currentProfile?.id_type||"").toUpperCase()==="AGENT")ticketGenderQuery=ticketGenderQuery.eq("counter_id",currentProfile.counter_id);
     const [tripLayoutResult,layoutResult,inventoryResult,ticketGenderResult] = await Promise.all([
       supabase
         .from("trip_seat_layouts")
@@ -7768,11 +7772,7 @@ async function appendBookingSeatPicker(trip,card,confirmPastDate,readOnly = fals
         .from("trip_seats")
         .select("seat_number,status,hold_until,held_by,held_counter_id,reservation_id")
         .eq("trip_id",trip.id),
-      supabase
-        .from("tickets")
-        .select("seat_number,passenger_gender,counter_id")
-        .eq("trip_id",trip.id)
-        .eq("status","sold")
+      ticketGenderQuery
     ]);
 
     if (tripLayoutResult.error) throw tripLayoutResult.error;
