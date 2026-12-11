@@ -318,7 +318,10 @@ async function openTrip(trip) {
   $("tripDetails").append(h,p);if(trip.is_active===false){const offBanner=document.createElement("div");offBanner.className="bus-off-banner";offBanner.textContent="BUS OFF / OMIT — এই Schedule বন্ধ আছে। নতুন Ticket বিক্রি ও Reservation করা যাবে না। Schedule এবং আগের Sold Ticket-এর তথ্য অক্ষত আছে।";$("tripDetails").append(offBanner);}const statusButton=document.createElement("button");statusButton.type="button";statusButton.className="secondary trip-status-button";statusButton.textContent="Trip Status ও Supervisor";statusButton.addEventListener("click",showTripStatus);$("tripDetails").append(statusButton);view("tripView");updateTripDock();
   try{const {error}=await supabase.rpc("busnex_release_own_trip_seat_holds",{p_trip_id:trip.id});if(error)console.warn("Own old holds cleanup failed:",error);}catch(e){console.warn("Own old holds cleanup failed:",e);}
   try{const {error}=await supabase.rpc("busnex_expire_trip_seat_holds",{p_trip_id:trip.id});if(error)console.warn("Expired holds cleanup failed:",error);}catch(e){console.warn("Expired holds cleanup failed:",e);}
-  await Promise.all([loadStops(),loadSeats(),loadReservationAccess()]);
+  // Load boarding stops first so Reservation cutoff is calculated from the first boarding point.
+  await loadStops();
+  await Promise.all([loadSeats(),loadReservationAccess()]);
+  setReservationAvailability();
   startSeatHoldPolling();
   updateBookingModeUI();
   const off=trip.is_active===false;$("sellButton").classList.toggle("hidden",off);$("reserveButton").classList.toggle("hidden",off);
