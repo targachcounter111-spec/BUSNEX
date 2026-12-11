@@ -24,7 +24,7 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
 });
 const $ = id => document.getElementById(id);
 let loginAttemptInProgress = false;
-let profile = null, activeTrip = null, activeStops = [], seatRows = [], seatLayoutRows = [], seatGenderByNumber = new Map(), soldTicketRows = [], soldTicketReadOk = false, selectedSeats = new Set(), pendingSeatHolds = new Set(), selectedCancelIds = new Set(), holdBusy = false, seatHoldTimers = new Map(), holdPollTimer = null, holdPollBusy = false, allTrips = [], selectedTripDate = "", reservationPermissions = new Set(), reservationCounters = [], selectedReservationCounter = "", scheduleSeatSummary = new Map(), bookingMode = "sold";
+let profile = null, activeTrip = null, pastDateTripConfirmed = false, activeStops = [], seatRows = [], seatLayoutRows = [], seatGenderByNumber = new Map(), soldTicketRows = [], soldTicketReadOk = false, selectedSeats = new Set(), pendingSeatHolds = new Set(), selectedCancelIds = new Set(), holdBusy = false, seatHoldTimers = new Map(), holdPollTimer = null, holdPollBusy = false, allTrips = [], selectedTripDate = "", reservationPermissions = new Set(), reservationCounters = [], selectedReservationCounter = "", scheduleSeatSummary = new Map(), bookingMode = "sold";
 
 function message(id, text, type="") {
   const el = $(id); el.textContent = text; el.className = "message " + type;
@@ -43,6 +43,13 @@ function formatDate(value) {
 }
 function cleanText(value) { return String(value || "").trim(); }
 function tripDateKey(value) { return new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Dhaka",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(value)); }
+function isPreviousDayTrip(trip=activeTrip) { return !!trip?.departure_time && tripDateKey(trip.departure_time) < tripDateKey(new Date()); }
+function confirmPreviousDayTripSeatAction() {
+  if (!isPreviousDayTrip() || pastDateTripConfirmed) return true;
+  const accepted = window.confirm("সতর্কতা: এটি আগের দিনের Schedule। ভুল Trip/তারিখে Seat Hold বা Ticket বিক্রি হয়ে যেতে পারে। আপনি কি নিশ্চিত যে এই আগের দিনের Trip-এ Seat ধরতে চান?");
+  if (accepted) pastDateTripConfirmed = true;
+  return accepted;
+}
 function tripDateParts(key) { const [year,month,day]=key.split("-").map(Number); return new Date(Date.UTC(year,month-1,day,6)); }
 function tripDateLabel(key) { const date=tripDateParts(key); return {weekday:new Intl.DateTimeFormat("bn-BD",{weekday:"short",timeZone:"Asia/Dhaka"}).format(date),day:new Intl.DateTimeFormat("bn-BD",{day:"2-digit",timeZone:"Asia/Dhaka"}).format(date),month:new Intl.DateTimeFormat("bn-BD",{month:"short",timeZone:"Asia/Dhaka"}).format(date),full:new Intl.DateTimeFormat("bn-BD",{dateStyle:"full",timeZone:"Asia/Dhaka"}).format(date)}; }
 function tripTime(value) { return value ? new Date(value).toLocaleTimeString("en-US",{hour:"2-digit",minute:"2-digit",hour12:true,timeZone:"Asia/Dhaka"}) : "—"; }
@@ -302,7 +309,7 @@ function updateTripDock() {
 async function openTrip(trip) {
   if(holdPollTimer){clearInterval(holdPollTimer);holdPollTimer=null;}
   seatHoldTimers.forEach(timer=>clearTimeout(timer));seatHoldTimers.clear();
-  activeTrip=trip; selectedSeats.clear(); activeStops=[];
+  activeTrip=trip; pastDateTripConfirmed=false; selectedSeats.clear(); activeStops=[];
   const route=trip.route||{}, bus=trip.bus||{};
   $("tripDetails").innerHTML="";
   const h=document.createElement("h2"); h.textContent=(route.starting_point||"—")+" → "+(route.ending_point||"—");
@@ -476,10 +483,11 @@ async function toggleSeat(seat,button) {
     return;
   }
   if(selectedSeats.size+pendingSeatHolds.size>=8){message("actionMessage","একবারে সর্বোচ্চ ৮টি Seat নির্বাচন করা যাবে।","error");return;}
+  if(!confirmPreviousDayTripSeatAction())return;
   pendingSeatHolds.add(n);if(button){button.disabled=true;button.classList.add("pending");}
   message("actionMessage","Seat "+n+" Hold করা হচ্ছে...","");
   try{
-    const {data,error}=await supabase.rpc("busnex_hold_seat",{p_trip_id:activeTrip.id,p_seat_number:n,p_confirm_past_date:false});
+    const {data,error}=await supabase.rpc("busnex_hold_seat",{p_trip_id:activeTrip.id,p_seat_number:n,p_confirm_past_date:pastDateTripConfirmed});
     if(error)throw error;
     selectedSeats.add(n);seat.status="held";seat.held_by=profile.id;seat.hold_until=data?.hold_until||new Date(Date.now()+105000).toISOString();
     startSeatHoldTimer(n,seat.hold_until);
@@ -662,7 +670,7 @@ async function sellSelected() {
       p_trip_id:activeTrip.id,p_seat_numbers:seats,p_discount_amounts:discounts,
       p_passenger_name:passenger.name,p_passenger_phone:passenger.phone,
       p_boarding_stop_id:passenger.boarding,p_dropping_stop_id:passenger.dropping,
-      p_passenger_gender:passenger.gender,p_confirm_past_date:false
+      p_passenger_gender:passenger.gender,p_confirm_past_date:pastDateTripConfirmed
     });
     if(error)throw error;
     if(!Array.isArray(data)||data.length!==seats.length)throw new Error("Ticket sale result সম্পূর্ণ পাওয়া যায়নি।");
