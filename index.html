@@ -6935,7 +6935,7 @@ async function loadTripSheet(tripId) {
     ]);
     if(tripResult.error)throw new Error("Trip তথ্য: "+tripResult.error.message);
     if(ticketResult.error)throw new Error("Ticket তথ্য: "+ticketResult.error.message);
-    const trip=tripResult.data,tickets=ticketResult.data||[],points=pointResult.error?[]:(pointResult.data||[]),stops=stopResult.error?[]:(stopResult.data||[]);
+    const trip=tripResult.data,allSoldTickets=ticketResult.data||[],tickets=(currentProfile.role==="counter_operator"&&String(currentProfile.id_type||"").toUpperCase()==="AGENT")?allSoldTickets.filter(ticket=>ticket.counter_id===currentProfile.counter_id):allSoldTickets,points=pointResult.error?[]:(pointResult.data||[]),stops=stopResult.error?[]:(stopResult.data||[]);
     const companyResult=trip.company_id?await supabase.from("companies").select("name").eq("id",trip.company_id).maybeSingle():{data:null,error:null};
     const companyName=companyResult.data?.name||"—";
     const supervisorName=trip.supervisor_name||trip.supervisor||"—";
@@ -9112,7 +9112,7 @@ async function appendBookingSeatPicker(trip,card,confirmPastDate,readOnly = fals
       const ownSale = currentProfile?.role === "counter_operator" && saleInfo?.counterId === currentProfile.counter_id;
       const genderClass = ownSale && passengerGender === "male" ? " sold-own-male" :
         ownSale && passengerGender === "female" ? " sold-own-female" : " sold-other";
-      if (state === "sold" && !(currentProfile?.role === "counter_operator" && String(currentProfile?.id_type||"").toUpperCase() === "AGENT" && !saleInfo)) {
+      if (state === "sold" && !(currentProfile?.role === "counter_operator" && String(currentProfile?.id_type||"").toUpperCase() === "AGENT" && saleInfo?.counterId !== currentProfile.counter_id)) {
         div.dataset.passengerGender = passengerGender || "unknown";
         div.style.setProperty("cursor","pointer","important");
         div.title = passengerGender === "male"
