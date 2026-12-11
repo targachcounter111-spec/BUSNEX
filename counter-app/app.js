@@ -349,9 +349,11 @@ async function loadSeats() {
   if(activeTrip?.id){const {error:expiryError}=await supabase.rpc("busnex_expire_trip_seat_holds",{p_trip_id:activeTrip.id});if(expiryError)throw expiryError;}
   const previousSeatView=JSON.stringify([seatRows,soldTicketRows,seatLayoutRows]);
   if(!seatRows.length)message("seatMessage","সিটের অবস্থা লোড হচ্ছে...");
+  let ticketQuery=supabase.from("tickets").select("id,seat_number,passenger_name,passenger_phone,passenger_gender,ticket_price,discount_amount,paid_price,created_at,counter_id,status").eq("trip_id",activeTrip.id).eq("status","sold").order("seat_number",{ascending:true});
+  if(profile?.role==="counter_operator"&&String(profile?.id_type||"").toUpperCase()==="AGENT")ticketQuery=ticketQuery.eq("counter_id",profile.counter_id);
   const [seatResult,ticketResult,layoutResult]=await Promise.all([
     supabase.from("trip_seats").select("seat_number,status,hold_until,held_by,reservation_id").eq("trip_id",activeTrip.id).order("seat_number",{ascending:true}),
-    supabase.from("tickets").select("id,seat_number,passenger_name,passenger_phone,passenger_gender,ticket_price,discount_amount,paid_price,created_at,counter_id,status").eq("trip_id",activeTrip.id).eq("status","sold").order("seat_number",{ascending:true}),
+    ticketQuery,
     supabase.from("trip_seat_layouts").select("seat_number,row_label,seat_position,seat_order").eq("trip_id",activeTrip.id).order("seat_order",{ascending:true})
   ]);
   if(seatResult.error){message("seatMessage","সিট লোড হয়নি: "+seatResult.error.message,"error");return;}
