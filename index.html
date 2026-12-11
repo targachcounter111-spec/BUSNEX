@@ -9110,7 +9110,8 @@ async function appendBookingSeatPicker(trip,card,confirmPastDate,readOnly = fals
       const passengerGender = saleInfo?.gender || "";
       const ownSale = (currentProfile?.role === "counter_operator" && saleInfo?.counterId === currentProfile.counter_id) || (["company_manager","super_admin"].includes(currentProfile?.role) && saleInfo?.soldBy === currentProfile.id);
       const genderClass = ownSale && passengerGender === "male" ? " sold-own-male" :
-        ownSale && passengerGender === "female" ? " sold-own-female" : " sold-other";
+        ownSale && passengerGender === "female" ? " sold-own-female" :
+        passengerGender === "female" ? " sold-other-female" : " sold-other-male";
       if (state === "sold" && !(currentProfile?.role === "counter_operator" && String(currentProfile?.id_type||"").toUpperCase() === "AGENT" && saleInfo?.counterId !== currentProfile.counter_id)) {
         div.dataset.passengerGender = passengerGender || "unknown";
         div.style.setProperty("cursor","pointer","important");
@@ -9131,10 +9132,10 @@ async function appendBookingSeatPicker(trip,card,confirmPastDate,readOnly = fals
       if (state === "sold") {
         const seatColour = ownSale
           ? (passengerGender === "female" ? "#fbcfe8" : "#6ee7b7")
-          : "#ef4444";
+          : (passengerGender === "female" ? "#db2777" : "#ef4444");
         const seatBorder = ownSale
           ? (passengerGender === "female" ? "#ec4899" : "#34d399")
-          : "#dc2626";
+          : (passengerGender === "female" ? "#9d174d" : "#dc2626");
         const seatText = ownSale && passengerGender === "female" ? "#831843" : (ownSale ? "#064e3b" : "#ffffff");
         div.style.setProperty("background-color",seatColour,"important");
         div.style.setProperty("background-image","none","important");
@@ -10789,10 +10790,15 @@ body{background:#f2f6f3!important;color:#172b20!important;font-family:Inter,"Not
  background:#fbcfe8!important;background-color:#fbcfe8!important;background-image:none!important;
  border:2px solid #ec4899!important;color:#831843!important;
 }
-#appScreen .booking-seat-panel .seats .seat.sold.sold-other,
-#appScreen .booking-seat-panel .seat.sold:not(.sold-own-male):not(.sold-own-female){
+#appScreen .booking-seat-panel .seats .seat.sold.sold-other-male,
+#appScreen .booking-seat-panel .seat.sold.sold-other,
+#appScreen .booking-seat-panel .seat.sold:not(.sold-own-male):not(.sold-own-female):not(.sold-other-female){
  background:#ef4444!important;background-color:#ef4444!important;background-image:none!important;
  border:2px solid #dc2626!important;color:#fff!important;
+}
+#appScreen .booking-seat-panel .seats .seat.sold.sold-other-female{
+ background:#db2777!important;background-color:#db2777!important;background-image:none!important;
+ border:2px solid #9d174d!important;color:#fff!important;
 }
 #appScreen .booking-seat-panel .booking-seat-legend .sold-male{background:#6ee7b7!important;border-color:#34d399!important}
 #appScreen .booking-seat-panel .booking-seat-legend .sold-female{background:#fbcfe8!important;border-color:#ec4899!important}
