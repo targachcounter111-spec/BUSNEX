@@ -24,7 +24,7 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
 });
 const $ = id => document.getElementById(id);
 let loginAttemptInProgress = false;
-let profile = null, activeTrip = null, pastDateTripConfirmed = false, activeStops = [], seatRows = [], seatLayoutRows = [], seatGenderByNumber = new Map(), seatCounterByNumber = new Map(), seatSellerByNumber = new Map(), soldTicketRows = [], soldTicketReadOk = false, selectedSeats = new Set(), pendingSeatHolds = new Set(), selectedCancelIds = new Set(), holdBusy = false, seatHoldTimers = new Map(), holdPollTimer = null, holdPollBusy = false, allTrips = [], selectedTripDate = "", reservationPermissions = new Set(), reservationCounters = [], selectedReservationCounter = "", scheduleSeatSummary = new Map(), bookingMode = "sold";
+let profile = null, activeTrip = null, pastDateTripConfirmed = false, activeStops = [], seatRows = [], seatLayoutRows = [], seatGenderByNumber = new Map(), seatCounterByNumber = new Map(), seatSellerByNumber = new Map(), soldTicketRows = [], soldTicketReadOk = false, selectedSeats = new Set(), pendingSeatHolds = new Set(), selectedCancelIds = new Set(), holdBusy = false, seatHoldTimers = new Map(), holdPollTimer = null, holdPollBusy = false, allTrips = [], selectedTripDate = "", reservationPermissions = new Set(), reservationCounters = [], selectedReservationCounter = "", saleCounters = [], selectedSaleCounter = "", scheduleSeatSummary = new Map(), bookingMode = "sold";
 
 function message(id, text, type="") {
   const el = $(id); el.textContent = text; el.className = "message " + type;
@@ -428,7 +428,8 @@ function startSeatHoldTimer(seatNumber,holdUntil){
    // The server expiry RPC releases only holds whose hold_until has passed.
    const {error}=await supabase.rpc("busnex_expire_trip_seat_holds",{p_trip_id:tripId});
    if(error)throw error;
-   await loadSeats();
+   await loadSaleCounters();
+ await loadSeats();
    if(!selectedSeats.has(seatNumber)){
     clearSeatHoldTimer(seatNumber);
     message("actionMessage","Seat "+seatNumber+"-এর ১০৫ সেকেন্ড Hold শেষ। Seat Release হয়েছে।","ok");
@@ -661,6 +662,21 @@ function getPassenger() {
   if(!b||!d||b.stop_order>=d.stop_order)throw new Error("Boarding Stop অবশ্যই Dropping Stop-এর আগে হতে হবে।");
   return {name,phone,gender,boarding,dropping};
 }
+async function loadSaleCounters(){
+ const role=profile?.role,wrap=$("saleCounterWrap"),select=$("saleCounter");
+ saleCounters=[];selectedSaleCounter="";
+ if(!["super_admin","company_manager","nb_sub_manager","dhaka_sub_manager"].includes(role)){wrap.classList.add("hidden");return;}
+ let q=supabase.from("counters").select("id,name,region").eq("company_id",activeTrip?.company_id||profile.company_id).eq("is_active",true).order("name");
+ if(role==="nb_sub_manager")q=q.eq("region","NB");
+ if(role==="dhaka_sub_manager")q=q.eq("region","DHAKA");
+ const {data,error}=await q;
+ if(error){console.warn("SALE COUNTERS:",error.message);wrap.classList.add("hidden");return;}
+ saleCounters=data||[];
+ select.innerHTML='<option value="">নিজের বিক্রির নিয়মে</option>';
+ saleCounters.forEach(c=>{const o=document.createElement("option");o.value=c.id;o.textContent=c.name;select.append(o);});
+ select.value="";wrap.classList.toggle("hidden",!saleCounters.length);
+ select.onchange=()=>{selectedSaleCounter=select.value;};
+}
 async function sellSelected() {
   if(activeTrip?.is_active===false){message("actionMessage","এই Bus BUS OFF / OMIT করা আছে। Ticket বিক্রি বন্ধ।","error");return;}
   if(!selectedSeats.size)return;let passenger;
@@ -672,16 +688,18 @@ async function sellSelected() {
     const discount=Number($("discountAmount").value||0);
     if(!Number.isFinite(discount)||discount<0||discount>Number(activeTrip.ticket_price)) throw new Error("Discount সঠিকভাবে দিন। Fare-এর বেশি Discount দেওয়া যাবে না।");
     const discounts=seats.map(()=>discount);
-    const {data,error}=await supabase.rpc("busnex_sell_tickets_batch_with_discount",{
-      p_trip_id:activeTrip.id,p_seat_numbers:seats,p_discount_amounts:discounts,
+    const saleRpc=["super_admin","company_manager","nb_sub_manager","dhaka_sub_manager"].includes(profile.role)?"busnex_sell_tickets_batch_with_counter":"busnex_sell_tickets_batch_with_discount";
+    const saleArgs={p_trip_id:activeTrip.id,p_seat_numbers:seats,p_discount_amounts:discounts,
       p_passenger_name:passenger.name,p_passenger_phone:passenger.phone,
       p_boarding_stop_id:passenger.boarding,p_dropping_stop_id:passenger.dropping,
-      p_passenger_gender:passenger.gender,p_confirm_past_date:pastDateTripConfirmed
-    });
+      p_passenger_gender:passenger.gender,p_confirm_past_date:pastDateTripConfirmed};
+    if(saleRpc==="busnex_sell_tickets_batch_with_counter")saleArgs.p_target_counter_id=selectedSaleCounter||null;
+    const {data,error}=await supabase.rpc(saleRpc,saleArgs);
     if(error)throw error;
     if(!Array.isArray(data)||data.length!==seats.length)throw new Error("Ticket sale result সম্পূর্ণ পাওয়া যায়নি।");
     selectedSeats.forEach(clearSeatHoldTimer);selectedSeats.clear();message("actionMessage",seats.length+"টি Ticket সফলভাবে বিক্রি হয়েছে।","ok");
     $("passengerName").value="";$("passengerPhone").value="";
+    if($("saleCounter"))$("saleCounter").value="";selectedSaleCounter="";
     await loadSeats();
   }catch(e){message("actionMessage","Ticket বিক্রি হয়নি: "+e.message,"error");await loadSeats();}
   finally{renderSeats();}
@@ -842,7 +860,7 @@ async function showSeatDetails(seat){
    const members=group.length?group:[current];
    const seller=await loadTicketSeller(current.id);
    const rows=members.slice().sort((a,b)=>String(a.seat_number).localeCompare(String(b.seat_number),undefined,{numeric:true})).map(x=>'<tr><td><b>'+escapeHtml(x.seat_number)+'</b></td><td>'+escapeHtml(x.passenger_name)+'</td><td>'+escapeHtml(x.passenger_phone)+'</td><td>'+escapeHtml(x.passenger_gender)+'</td><td>৳'+escapeHtml(x.paid_price??x.ticket_price)+'</td></tr>').join("");
-   const sellerBlock='<div class="detail-grid"><div><small>বিক্রির Counter</small><strong>'+escapeHtml(seller.counter_name)+'</strong></div><div><small>Counter Mobile</small><strong>'+escapeHtml(seller.counter_mobile_number)+'</strong></div><div><small>বিক্রয়কারী</small><strong>'+escapeHtml(seller.seller_name)+'</strong></div><div><small>Seller Role</small><strong>'+escapeHtml(seller.seller_role||seller.role)+'</strong></div></div>';
+   const sellerBlock='<div class="detail-grid"><div><small>বিক্রির Counter</small><strong>'+escapeHtml(seller.counter_name)+'</strong></div><div><small>Counter Mobile</small><strong>'+escapeHtml(seller.counter_mobile_number)+'</strong></div><div><small>Referred By · Confirmed By</small><strong>'+escapeHtml(seller.seller_name)+'</strong></div><div><small>Confirming Role</small><strong>'+escapeHtml(roleName(seller.seller_role||seller.role))+'</strong></div></div>';
    const table='<div class="trip-sheet-seat-list"><small>একই বিক্রিতে Sold Seat · '+members.length+'টি</small><div class="sold-group-table"><table><thead><tr><th>Seat</th><th>Passenger</th><th>Mobile</th><th>Gender</th><th>Paid</th></tr></thead><tbody>'+rows+'</tbody></table></div></div>';
    const soldAt=current.created_at?new Date(current.created_at).toLocaleString("en-GB",{timeZone:"Asia/Dhaka",day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:true}):"সময় পাওয়া যায়নি";
    showModal("একই বিক্রির Seat Details",'<p class="hint">নির্বাচিত Seat: '+escapeHtml(seat.seat_number)+'</p>'+sellerBlock+'<div class="detail-grid"><div><small>Ticket Sold At · Bangladesh Time</small><strong>'+escapeHtml(soldAt)+'</strong></div></div>'+table+'<div class="detail-grid"><div><small>Supervisor</small><strong>'+escapeHtml(activeTrip.supervisor_name||activeTrip.supervisor)+'</strong></div><div><small>Supervisor Mobile</small><strong>'+escapeHtml(activeTrip.supervisor_phone)+'</strong></div></div>');
