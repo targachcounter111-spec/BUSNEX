@@ -236,4 +236,8 @@ main{width:min(900px,100%);padding:18px 14px 44px}.compact{background:linear-gra
 /* Counter ownership colours: own male orange, own female baby pink, other counters red. */
 #tripView .seat.sold.own-male-sold{background:#6ee7b7!important;background-color:#6ee7b7!important;border:2px solid #b45309!important;color:#064e3b!important}
 #tripView .seat.sold.own-female-sold{background:#fbcfe8!important;background-color:#fbcfe8!important;border:2px solid #ec4899!important;color:#831843!important}
-#tripView .seat.sold.other-sold{background:#dc2626!important;background-color:#dc2626!important;border:2px solid #991b1b!important;color:#fff!important}
+#tripView .seat.sold.other-sold{background:#ef4444!important;background-color:#ef4444!important;border:2px solid #dc2626!important;color:#fff!important}
+
+/* Final reservation colour: navy blue, matching BUSNEX Web. */
+.seat.reserved{background:#1e3a8a!important;background-color:#1e3a8a!important;background-image:none!important;border:2px solid #172554!important;color:#fff!important}
+.seat-legend .reserved-dot{background:#1e3a8a!important;border:1px solid #172554!important}
