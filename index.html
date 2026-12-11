@@ -9131,15 +9131,20 @@ async function appendBookingSeatPicker(trip,card,confirmPastDate,readOnly = fals
       if (state === "sold") {
         const seatColour = ownSale
           ? (passengerGender === "female" ? "#fbcfe8" : "#6ee7b7")
-          : "#dc2626";
+          : "#ef4444";
         const seatBorder = ownSale
-          ? (passengerGender === "female" ? "#ec4899" : "#b45309")
-          : "#991b1b";
+          ? (passengerGender === "female" ? "#ec4899" : "#34d399")
+          : "#dc2626";
         const seatText = ownSale && passengerGender === "female" ? "#831843" : (ownSale ? "#064e3b" : "#ffffff");
         div.style.setProperty("background-color",seatColour,"important");
         div.style.setProperty("background-image","none","important");
         div.style.setProperty("border","2px solid "+seatBorder,"important");
         div.style.setProperty("color",seatText,"important");
+      } else if (state === "reserved" || isReservation) {
+        div.style.setProperty("background-color","#1e3a8a","important");
+        div.style.setProperty("background-image","none","important");
+        div.style.setProperty("border","2px solid #172554","important");
+        div.style.setProperty("color","#ffffff","important");
       }
       div.textContent = seat.seat_number;
       // Restore a visible hover card for every seat state. Sold seats retain
@@ -10764,6 +10769,11 @@ body{background:#f2f6f3!important;color:#172b20!important;font-family:Inter,"Not
 .seat.sold.sold-own-male{background:#f59e0b!important;background-color:#f59e0b!important;border:2px solid #b45309!important;color:#fff!important}
 .seat.sold.sold-own-female{background:#fbcfe8!important;background-color:#fbcfe8!important;border:2px solid #ec4899!important;color:#831843!important}
 .seat.sold.sold-other{background:#dc2626!important;background-color:#dc2626!important;border:2px solid #991b1b!important;color:#fff!important}
+</style>
+
+<style id="busnex-seat-colour-unification">
+#appScreen .booking-seat-panel .seat.sold.other-sold,#appScreen .booking-seat-panel .seat.sold:not(.own-male-sold):not(.own-female-sold){background:#ef4444!important;background-color:#ef4444!important;background-image:none!important;border:2px solid #dc2626!important;color:#fff!important}
+#appScreen .booking-seat-panel .seat.reserved,#tripView .seat.reserved,#appScreen .seat.reserved{background:#1e3a8a!important;background-color:#1e3a8a!important;background-image:none!important;border:2px solid #172554!important;color:#fff!important}
 </style>
 </body>
 </html>
