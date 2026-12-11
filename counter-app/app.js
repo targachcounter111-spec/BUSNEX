@@ -24,7 +24,7 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
 });
 const $ = id => document.getElementById(id);
 let loginAttemptInProgress = false;
-let profile = null, activeTrip = null, pastDateTripConfirmed = false, activeStops = [], seatRows = [], seatLayoutRows = [], seatGenderByNumber = new Map(), seatCounterByNumber = new Map(), soldTicketRows = [] soldTicketReadOk = false, selectedSeats = new Set(), pendingSeatHolds = new Set(), selectedCancelIds = new Set(), holdBusy = false, seatHoldTimers = new Map(), holdPollTimer = null, holdPollBusy = false, allTrips = [], selectedTripDate = "", reservationPermissions = new Set(), reservationCounters = [], selectedReservationCounter = "", scheduleSeatSummary = new Map(), bookingMode = "sold";
+let profile = null, activeTrip = null, pastDateTripConfirmed = false, activeStops = [], seatRows = [], seatLayoutRows = [], seatGenderByNumber = new Map(), seatCounterByNumber = new Map(), soldTicketRows = [], soldTicketReadOk = false, selectedSeats = new Set(), pendingSeatHolds = new Set(), selectedCancelIds = new Set(), holdBusy = false, seatHoldTimers = new Map(), holdPollTimer = null, holdPollBusy = false, allTrips = [], selectedTripDate = "", reservationPermissions = new Set(), reservationCounters = [], selectedReservationCounter = "", scheduleSeatSummary = new Map(), bookingMode = "sold";
 
 function message(id, text, type="") {
   const el = $(id); el.textContent = text; el.className = "message " + type;
