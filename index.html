@@ -7755,7 +7755,7 @@ async function appendBookingSeatPicker(trip,card,confirmPastDate,readOnly = fals
     });
     if (expireHoldsError) console.warn("Expired seat-hold cleanup failed; continuing to load seat inventory:",expireHoldsError);
 
-    let ticketGenderQuery=supabase.from("tickets").select("seat_number,passenger_gender,counter_id").eq("trip_id",trip.id).eq("status","sold");
+    let ticketGenderQuery=supabase.from("tickets").select("seat_number,passenger_gender,counter_id,sold_by").eq("trip_id",trip.id).eq("status","sold");
     if(currentProfile?.role==="counter_operator"&&String(currentProfile?.id_type||"").toUpperCase()==="AGENT")ticketGenderQuery=ticketGenderQuery.eq("counter_id",currentProfile.counter_id);
     const [tripLayoutResult,layoutResult,inventoryResult,ticketGenderResult] = await Promise.all([
       supabase
@@ -7804,7 +7804,7 @@ async function appendBookingSeatPicker(trip,card,confirmPastDate,readOnly = fals
       return "";
     };
     const saleBySeat = new Map((ticketGenderResult.data || []).map(ticket => [
-      normalizeSeatKey(ticket.seat_number),{gender:normalizePassengerGender(ticket.passenger_gender),counterId:ticket.counter_id||null}
+      normalizeSeatKey(ticket.seat_number),{gender:normalizePassengerGender(ticket.passenger_gender),counterId:ticket.counter_id||null,soldBy:ticket.sold_by||null}
     ]));
     const genderBySeat = new Map([...saleBySeat].map(([seat,sale])=>[seat,sale.gender]));
     if (!layout.length) {
@@ -9108,7 +9108,7 @@ async function appendBookingSeatPicker(trip,card,confirmPastDate,readOnly = fals
 
       const saleInfo = saleBySeat.get(normalizeSeatKey(seat.seat_number));
       const passengerGender = saleInfo?.gender || "";
-      const ownSale = currentProfile?.role === "counter_operator" && saleInfo?.counterId === currentProfile.counter_id;
+      const ownSale = (currentProfile?.role === "counter_operator" && saleInfo?.counterId === currentProfile.counter_id) || (["company_manager","super_admin"].includes(currentProfile?.role) && saleInfo?.soldBy === currentProfile.id);
       const genderClass = ownSale && passengerGender === "male" ? " sold-own-male" :
         ownSale && passengerGender === "female" ? " sold-own-female" : " sold-other";
       if (state === "sold" && !(currentProfile?.role === "counter_operator" && String(currentProfile?.id_type||"").toUpperCase() === "AGENT" && saleInfo?.counterId !== currentProfile.counter_id)) {
