@@ -320,7 +320,7 @@ async function openTrip(trip) {
   try{const {error}=await supabase.rpc("busnex_expire_trip_seat_holds",{p_trip_id:trip.id});if(error)console.warn("Expired holds cleanup failed:",error);}catch(e){console.warn("Expired holds cleanup failed:",e);}
   // Load boarding stops first so Reservation cutoff is calculated from the first boarding point.
   await loadStops();
-  await Promise.all([loadSeats(),loadReservationAccess()]);
+  await Promise.all([loadSaleCounters(),loadSeats(),loadReservationAccess()]);
   setReservationAvailability();
   startSeatHoldPolling();
   updateBookingModeUI();
@@ -428,8 +428,7 @@ function startSeatHoldTimer(seatNumber,holdUntil){
    // The server expiry RPC releases only holds whose hold_until has passed.
    const {error}=await supabase.rpc("busnex_expire_trip_seat_holds",{p_trip_id:tripId});
    if(error)throw error;
-   await loadSaleCounters();
- await loadSeats();
+   await loadSeats();
    if(!selectedSeats.has(seatNumber)){
     clearSeatHoldTimer(seatNumber);
     message("actionMessage","Seat "+seatNumber+"-এর ১০৫ সেকেন্ড Hold শেষ। Seat Release হয়েছে।","ok");
