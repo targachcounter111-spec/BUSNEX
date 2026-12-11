@@ -118,6 +118,7 @@ async function login(login_id, password) {
     if(pe) throw pe; profile = p;
   }
   if(!profile) throw new Error("আপনার BUSNEX Profile পাওয়া যায়নি।");
+  if(profile.role==="counter_operator"&&!profile.id_type){const {data:counterKind,error:counterKindError}=await supabase.from("profiles").select("id_type,counter_id").eq("id",profile.id).maybeSingle();if(counterKindError)throw counterKindError;profile={...profile,...(counterKind||{})};}
   if(profile.is_active === false) throw new Error("এই Login ID বর্তমানে বন্ধ রয়েছে।");
   const allowedRoles=["counter_operator","company_manager","super_admin","nb_sub_manager","dhaka_sub_manager"];
   if(!allowedRoles.includes(profile.role)) throw new Error("এই BUSNEX App-এ আপনার Role এখনো অনুমোদিত নয়।");
