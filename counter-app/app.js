@@ -330,7 +330,7 @@ async function openTrip(trip) {
   try{const {error}=await supabase.rpc("busnex_expire_trip_seat_holds",{p_trip_id:trip.id});if(error)console.warn("Expired holds cleanup failed:",error);}catch(e){console.warn("Expired holds cleanup failed:",e);}
   // Load boarding stops first so Reservation cutoff is calculated from the first boarding point.
   await loadStops();
-  await Promise.all([loadSaleCounters(),loadSeats(),loadReservationAccess()]);
+  await Promise.all([loadSaleCounters(),loadSeats({expireHolds:false}),loadReservationAccess()]);
   setReservationAvailability();
   startSeatHoldPolling();
   updateBookingModeUI();
@@ -357,18 +357,19 @@ async function loadStops() {
   setDefaultReservationTill();
 }
 
-async function loadSeats() {
+async function loadSeats(options = {}) {
+  const {refreshAccess=true,refreshLayout=true,expireHolds=true}=options;
   // Clear expired holds server-side before rendering, including after manual refresh.
-  if(activeTrip?.id){const {error:expiryError}=await supabase.rpc("busnex_expire_trip_seat_holds",{p_trip_id:activeTrip.id});if(expiryError)throw expiryError;}
+  if(expireHolds&&activeTrip?.id){const {error:expiryError}=await supabase.rpc("busnex_expire_trip_seat_holds",{p_trip_id:activeTrip.id});if(expiryError)throw expiryError;}
   const previousSeatView=JSON.stringify([seatRows,soldTicketRows,seatLayoutRows]);
   if(!seatRows.length)message("seatMessage","সিটের অবস্থা লোড হচ্ছে...");
-  if(profile?.role==="counter_operator"&&String(profile?.id_type||"").toUpperCase()==="AGENT")await refreshAgentFullInfoAccess();
+  if(refreshAccess&&profile?.role==="counter_operator"&&String(profile?.id_type||"").toUpperCase()==="AGENT")await refreshAgentFullInfoAccess();
   let ticketQuery=supabase.from("tickets").select("id,seat_number,passenger_name,passenger_phone,passenger_gender,ticket_price,discount_amount,paid_price,created_at,counter_id,sold_by,status").eq("trip_id",activeTrip.id).eq("status","sold").order("seat_number",{ascending:true});
   if(profile?.role==="counter_operator"&&String(profile?.id_type||"").toUpperCase()==="AGENT"&&!agentFullInfoShared)ticketQuery=ticketQuery.eq("counter_id",profile.counter_id);
   const [seatResult,ticketResult,layoutResult]=await Promise.all([
     supabase.from("trip_seats").select("seat_number,status,hold_until,held_by,reservation_id").eq("trip_id",activeTrip.id).order("seat_number",{ascending:true}),
     ticketQuery,
-    supabase.from("trip_seat_layouts").select("seat_number,row_label,seat_position,seat_order").eq("trip_id",activeTrip.id).order("seat_order",{ascending:true})
+    refreshLayout ? supabase.from("trip_seat_layouts").select("seat_number,row_label,seat_position,seat_order").eq("trip_id",activeTrip.id).order("seat_order",{ascending:true}) : Promise.resolve({data:seatLayoutRows,error:null})
   ]);
   if(seatResult.error){message("seatMessage","সিট লোড হয়নি: "+seatResult.error.message,"error");return;}
   seatRows=seatResult.data||[];
@@ -439,7 +440,7 @@ function startSeatHoldTimer(seatNumber,holdUntil){
    // The server expiry RPC releases only holds whose hold_until has passed.
    const {error}=await supabase.rpc("busnex_expire_trip_seat_holds",{p_trip_id:tripId});
    if(error)throw error;
-   await loadSeats();
+   await loadSeats({expireHolds:false});
    if(!selectedSeats.has(seatNumber)){
     clearSeatHoldTimer(seatNumber);
     message("actionMessage","Seat "+seatNumber+"-এর ১০৫ সেকেন্ড Hold শেষ। Seat Release হয়েছে।","ok");
@@ -461,10 +462,10 @@ function startSeatHoldPolling(){
  holdPollTimer=setInterval(async()=>{
   if(document.hidden||holdPollBusy||!activeTrip)return;
   holdPollBusy=true;
-  try{await loadSeats();}
-  catch(e){console.warn("Seat availability / expired-hold refresh failed:",e);}
+  try{await loadSeats({refreshAccess:false,refreshLayout:false,expireHolds:false});}
+  catch(e){console.warn("Seat availability refresh failed:",e);}
   finally{holdPollBusy=false;}
- },15000);
+ },20000);
 }
 let holdReleaseAccessToken=null;
 supabase.auth.onAuthStateChange((_event,session)=>{
