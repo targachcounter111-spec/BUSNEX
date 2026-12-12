@@ -7387,7 +7387,10 @@ async function appendBookingSeatPicker(trip,card,confirmPastDate,readOnly = fals
       reservationCounterChoices=(counterRows || []).map(counter=>({
         id:counter.counter_id,name:counter.counter_name,address:counter.counter_address,types:new Set(["standard","vip"])
       }));
-      selectedReservationCounterId=reservationCounterChoices[0]?.id || null;
+      const role=currentProfile?.role;
+      const preferredName=role==="company_manager"?"HEAD OFFICE":role==="super_admin"?"BUSNEX ADMIN":role==="nb_sub_manager"?"COMPANY EMPLOYEE - NB":role==="dhaka_sub_manager"?"COMPANY EMPLOYEE - DHAKA":"";
+      const preferredCounter=reservationCounterChoices.find(counter=>counter.name.toUpperCase()===preferredName);
+      selectedReservationCounterId=preferredCounter?.id||reservationCounterChoices[0]?.id||null;
       allowedReservationTypes=new Set(["standard","vip"]);
     }
   } catch(permissionLoadError) {
@@ -8722,7 +8725,12 @@ async function appendBookingSeatPicker(trip,card,confirmPastDate,readOnly = fals
         if(currentProfile.role==="dhaka_sub_manager")counterQuery=counterQuery.eq("region","DHAKA");
         counterQuery.then(({data,error})=>{
           if(error){console.warn("SALE COUNTER LIST:",error.message);counterWrap.remove();return;}
-          (data||[]).forEach(counter=>{const option=document.createElement("option");option.value=counter.id;option.textContent=counter.name;saleCounterSelect.appendChild(option);});
+          const rows=data||[];
+          rows.forEach(counter=>{const option=document.createElement("option");option.value=counter.id;option.textContent=counter.name;saleCounterSelect.appendChild(option);});
+          const role=currentProfile.role;
+          const preferredName=role==="company_manager"?"HEAD OFFICE":role==="super_admin"?"BUSNEX ADMIN":role==="nb_sub_manager"?"COMPANY EMPLOYEE - NB":"COMPANY EMPLOYEE - DHAKA";
+          const preferred=rows.find(counter=>counter.name.toUpperCase()===preferredName);
+          if(preferred)saleCounterSelect.value=preferred.id;
         }).catch(error=>{console.warn("SALE COUNTER LIST:",error.message);counterWrap.remove();});
         const optionalHint=document.createElement("small");optionalHint.textContent="Counter নির্বাচন না করলে আগের নিয়মেই Ticket বিক্রি হবে।";counterWrap.appendChild(optionalHint);
       }
