@@ -5373,6 +5373,13 @@ async function loadTrips(view) {
       query = query.eq("company_id",activeCompanyId);
     }
 
+    // Filter by the selected view in PostgreSQL instead of downloading
+    // every unarchived trip and filtering the full list in the browser.
+    const viewCutoff = new Date().toISOString();
+    query = tripListView === "history"
+      ? query.lt("departure_time",viewCutoff)
+      : query.gte("departure_time",viewCutoff);
+
     const tripResult = await query;
     if (tripResult.error) throw new Error("Trip তথ্য: " + tripResult.error.message);
     const trips = tripResult.data || [];
