@@ -2673,6 +2673,13 @@ const supabase = supabaseLib.createClient(
 
 let currentProfile = null;
 let agentFullInfoShared = false;
+async function refreshAgentFullInfoAccess(){
+  if(currentProfile?.role!=="counter_operator"||String(currentProfile?.id_type||"").toUpperCase()!=="AGENT"){agentFullInfoShared=false;return false;}
+  const {data,error}=await supabase.rpc("busnex_agent_full_info_enabled");
+  if(error)throw error;
+  agentFullInfoShared=data===true;
+  return agentFullInfoShared;
+}
 let activeCompanyId = null;
 let activeCompanyName = "";
 let companies = [];
@@ -3014,6 +3021,7 @@ async function loadDashboardStats() {
         .eq("status","sold")
         .gte("created_at",startISO)
         .lt("created_at",endISO);
+      if(profile.role==="counter_operator"&&String(profile.id_type||"").toUpperCase()==="AGENT") await refreshAgentFullInfoAccess();
       if (profile.role === "counter_operator" && !(String(profile.id_type||"").toUpperCase()==="AGENT" && agentFullInfoShared)) {
         ticketQuery = ticketQuery.eq("counter_id",profile.counter_id);
       }
@@ -7819,6 +7827,7 @@ async function appendBookingSeatPicker(trip,card,confirmPastDate,readOnly = fals
     });
     if (expireHoldsError) console.warn("Expired seat-hold cleanup failed; continuing to load seat inventory:",expireHoldsError);
 
+    if(currentProfile?.role==="counter_operator"&&String(currentProfile?.id_type||"").toUpperCase()==="AGENT") await refreshAgentFullInfoAccess();
     let ticketGenderQuery=supabase.from("tickets").select("seat_number,passenger_gender,counter_id,sold_by").eq("trip_id",trip.id).eq("status","sold");
     if(currentProfile?.role==="counter_operator"&&String(currentProfile?.id_type||"").toUpperCase()==="AGENT"&&!agentFullInfoShared)ticketGenderQuery=ticketGenderQuery.eq("counter_id",currentProfile.counter_id);
     const [tripLayoutResult,layoutResult,inventoryResult,ticketGenderResult] = await Promise.all([
