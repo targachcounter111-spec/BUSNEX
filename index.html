@@ -9580,7 +9580,7 @@ async function appendBookingSeatPicker(trip,card,confirmPastDate,readOnly = fals
       } finally {
         holdExpiryPollRunning = false;
       }
-    },15000);
+    },20000);
     window.addEventListener("pagehide",() => window.clearInterval(holdExpiryPoll),{once:true});
 
     summary.textContent =
