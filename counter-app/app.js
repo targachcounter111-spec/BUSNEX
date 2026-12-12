@@ -828,6 +828,9 @@ async function loadTickets() {
   rows.forEach(t=>{
     const row=document.createElement("div");row.className="ticket-row";
     const check=document.createElement("input");check.type="checkbox";check.value=t.id;
+    const isAgentForeignTicket=profile.role==="counter_operator"&&String(profile.id_type||"").toUpperCase()==="AGENT"&&t.counter_id!==profile.counter_id;
+    check.disabled=isAgentForeignTicket;
+    if(isAgentForeignTicket)check.title="শুধু নিজের Counter-এর Ticket Cancel করা যাবে।";
     check.addEventListener("change",()=>{
       if(check.checked){if(selectedCancelIds.size>=8){check.checked=false;message("ticketMessage","একবারে সর্বোচ্চ ৮টি Ticket Cancel করা যাবে।","error");return;}selectedCancelIds.add(t.id);}
       else selectedCancelIds.delete(t.id);
