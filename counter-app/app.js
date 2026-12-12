@@ -459,11 +459,19 @@ function startSeatHoldTimer(seatNumber,holdUntil){
 }
 function startSeatHoldPolling(){
  if(holdPollTimer)clearInterval(holdPollTimer);
+ let lastExpirySweep=0;
  holdPollTimer=setInterval(async()=>{
   if(document.hidden||holdPollBusy||!activeTrip)return;
   holdPollBusy=true;
-  try{await loadSeats({refreshAccess:false,refreshLayout:false,expireHolds:false});}
-  catch(e){console.warn("Seat availability refresh failed:",e);}
+  try{
+   const now=Date.now();
+   if(now-lastExpirySweep>=60000){
+    const {error}=await supabase.rpc("busnex_expire_trip_seat_holds",{p_trip_id:activeTrip.id});
+    if(error)throw error;
+    lastExpirySweep=now;
+   }
+   await loadSeats({refreshAccess:false,refreshLayout:false,expireHolds:false});
+  }catch(e){console.warn("Seat availability refresh failed:",e);}
   finally{holdPollBusy=false;}
  },20000);
 }
