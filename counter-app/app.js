@@ -358,7 +358,7 @@ async function loadStops() {
 }
 
 async function loadSeats(options = {}) {
-  const {refreshAccess=true,refreshLayout=true,expireHolds=true}=options;
+  const {refreshAccess=true,refreshLayout=true,refreshTicketDetails=true,expireHolds=true}=options;
   // Clear expired holds server-side before rendering, including after manual refresh.
   if(expireHolds&&activeTrip?.id){const {error:expiryError}=await supabase.rpc("busnex_expire_trip_seat_holds",{p_trip_id:activeTrip.id});if(expiryError)throw expiryError;}
   const previousSeatView=JSON.stringify([seatRows,soldTicketRows,seatLayoutRows]);
@@ -368,7 +368,7 @@ async function loadSeats(options = {}) {
   if(profile?.role==="counter_operator"&&String(profile?.id_type||"").toUpperCase()==="AGENT"&&!agentFullInfoShared)ticketQuery=ticketQuery.eq("counter_id",profile.counter_id);
   const [seatResult,ticketResult,layoutResult]=await Promise.all([
     supabase.from("trip_seats").select("seat_number,status,hold_until,held_by,reservation_id").eq("trip_id",activeTrip.id).order("seat_number",{ascending:true}),
-    ticketQuery,
+    refreshTicketDetails ? ticketQuery : Promise.resolve({data:soldTicketRows,error:null}),
     refreshLayout ? supabase.from("trip_seat_layouts").select("seat_number,row_label,seat_position,seat_order").eq("trip_id",activeTrip.id).order("seat_order",{ascending:true}) : Promise.resolve({data:seatLayoutRows,error:null})
   ]);
   if(seatResult.error){message("seatMessage","সিট লোড হয়নি: "+seatResult.error.message,"error");return;}
@@ -460,9 +460,11 @@ function startSeatHoldTimer(seatNumber,holdUntil){
 function startSeatHoldPolling(){
  if(holdPollTimer)clearInterval(holdPollTimer);
  let lastExpirySweep=0;
+ let pollCycle=0;
  holdPollTimer=setInterval(async()=>{
   if(document.hidden||holdPollBusy||!activeTrip)return;
   holdPollBusy=true;
+  pollCycle++;
   try{
    const now=Date.now();
    if(now-lastExpirySweep>=60000){
@@ -470,7 +472,9 @@ function startSeatHoldPolling(){
     if(error)throw error;
     lastExpirySweep=now;
    }
-   await loadSeats({refreshAccess:false,refreshLayout:false,expireHolds:false});
+   // Ticket passenger details are heavier than seat-state reads. Keep them fresh
+   // every third poll; seat availability itself still refreshes on every cycle.
+   await loadSeats({refreshAccess:false,refreshLayout:false,refreshTicketDetails:pollCycle%3===0,expireHolds:false});
   }catch(e){console.warn("Seat availability refresh failed:",e);}
   finally{holdPollBusy=false;}
  },20000);
