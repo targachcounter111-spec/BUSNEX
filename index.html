@@ -1984,9 +1984,7 @@ html,body{background:var(--bnx-paper)!important;color:#1d3325!important}
   <header class="topbar">
     <div class="topbar-left">
       <button id="menuToggle" class="menu-toggle" type="button" aria-label="মেনু খুলুন" aria-expanded="false">☰</button>
-<div id="globalAdminHamburgerMenu" class="hidden" style="position:absolute;left:0;top:50px;z-index:2001;min-width:245px;padding:8px;background:#fff;border:1px solid #dce8df;border-radius:13px;box-shadow:0 12px 30px #12331f24">
-        <button id="openAgentAccessFromMenu" type="button" style="width:100%;text-align:left;padding:13px;border:0;border-radius:9px;background:#f0f8f2;color:#14532d;font-weight:850;cursor:pointer">🔐 Agent ID Access Control</button>
-      </div>
+
 
       <div class="brand bnx-header-brand" aria-label="BUSNEX"><svg class="bnx-header-mark" viewBox="0 0 64 48" aria-hidden="true"><path d="M8 4h25c12 0 19 6 19 15 0 6-3 10-9 12 8 2 12 7 12 14 0 9-8 14-20 14H8V4zm13 11v11h11c5 0 8-2 8-6s-3-5-8-5H21zm0 21v12h14c5 0 8-2 8-6s-3-6-8-6H21z" transform="translate(0,-7)" fill="#159451"/><path d="M2 37c13-5 24-15 37-29" fill="none" stroke="#f59a18" stroke-width="5" stroke-linecap="round"/><path d="M33 8l12-4-4 12" fill="none" stroke="#f59a18" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="bnx-header-word"><i>BUS</i><b>NEX</b></span></div>
       <div class="topbar-company" id="topbarCompany">BUSNEX Bus Counter</div>
@@ -2124,6 +2122,7 @@ html,body{background:var(--bnx-paper)!important;color:#1d3325!important}
         <button class="nav-btn" data-page="sheet"><span class="bnx-nav-icon">☷</span><span>Trip Sheet</span><span class="bnx-nav-arrow">›</span></button>
         <button class="nav-btn" data-page="reservations"><span class="bnx-nav-icon">▣</span><span>Reservations</span><span class="bnx-nav-arrow">›</span></button></div>
       <div class="bnx-nav-group"><span class="bnx-nav-caption">MANAGEMENT</span>
+        <button class="nav-btn super-admin-agent-access" id="openAgentAccessFromMenu" type="button"><span class="bnx-nav-icon">🔐</span><span>Agent ID Access Control</span><span class="bnx-nav-arrow">›</span></button>
         <button class="nav-btn manager-only nb-counter-manager-only" data-page="counters"><span class="bnx-nav-icon">♙</span><span>Counters & Access</span><span class="bnx-nav-arrow">›</span></button>
         <button class="nav-btn company-manager-notice-nav hidden" data-page="notices"><span class="bnx-nav-icon">📢</span><span>Notice</span><span class="bnx-nav-arrow">›</span></button>
         <button class="nav-btn admin-only" data-page="billing"><span class="bnx-nav-icon">৳</span><span>Billing</span><span class="bnx-nav-arrow">›</span></button></div>
@@ -3405,8 +3404,10 @@ async function loadAgentFullInfoShareSetting(){
 }
 $("openAgentAccessFromMenu").addEventListener("click",()=>{
   if(currentProfile?.role!=="super_admin")return;
-  $("globalAdminHamburgerMenu").classList.add("hidden");
+  $("appScreen").classList.remove("menu-open");
   $("menuToggle").setAttribute("aria-expanded","false");
+  document.querySelector("#appScreen>.layout")?.classList.add("hidden");
+  $("globalCompanyHub").classList.remove("hidden");
   $("agentFullInfoSharePanel").classList.remove("hidden");
   loadAgentFullInfoShareSetting();
   $("agentFullInfoSharePanel").scrollIntoView({behavior:"smooth",block:"start"});
@@ -5997,24 +5998,12 @@ $("refreshTripsButton").addEventListener("click",async() => {
 $("dashboardRefreshButton").addEventListener("click",loadDashboardStats);
 
 $("menuToggle").addEventListener("click",() => {
-  if(currentProfile?.role==="super_admin"){
-    const menu=$("globalAdminHamburgerMenu");
-    const opened=menu?.classList.toggle("hidden")===false;
-    $("menuToggle").setAttribute("aria-expanded",String(opened));
-    return;
+  if(currentProfile?.role==="super_admin" && !activeCompanyId){
+    const layout=document.querySelector("#appScreen>.layout");
+    if(layout)layout.classList.remove("hidden");
   }
-  const opened = $("appScreen").classList.toggle("menu-open");
+  const opened=$("appScreen").classList.toggle("menu-open");
   $("menuToggle").setAttribute("aria-expanded",String(opened));
-});
-
-document.addEventListener("click",(event)=>{
-  if(currentProfile?.role!=="super_admin")return;
-  const menu=$("globalAdminHamburgerMenu"),toggle=$("menuToggle");
-  if(!menu||menu.classList.contains("hidden"))return;
-  if(!menu.contains(event.target)&&!toggle.contains(event.target)){
-    menu.classList.add("hidden");
-    toggle.setAttribute("aria-expanded","false");
-  }
 });
 
 // Close the slide-out menu when the user clicks anywhere outside it.
