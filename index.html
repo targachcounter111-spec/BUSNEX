@@ -1907,6 +1907,18 @@ html,body{background:var(--bnx-paper)!important;color:#1d3325!important}
 #appScreen>.layout>.sidebar.bnx-glass-sidebar .bnx-app-download-link .bnx-nav-arrow{margin-left:auto;color:#7da58b;font-size:20px}
 #appScreen>.layout>.sidebar.bnx-glass-sidebar .bnx-app-download-link:hover{background:#e2f4e7;border-color:#b9dfc4}
 </style>
+<style id="busnex-sidebar-scroll-lock-fix">
+/* Keep the original BUSNEX slide-out menu appearance; contain menu scrolling. */
+body.busnex-menu-lock{overflow:hidden!important;overscroll-behavior:none!important}
+#appScreen>.layout>.sidebar.bnx-glass-sidebar{
+  overflow-y:auto!important;overflow-x:hidden!important;
+  overscroll-behavior:contain!important;
+  -webkit-overflow-scrolling:touch!important;
+  touch-action:pan-y!important;
+  scrollbar-gutter:stable;
+}
+#appScreen.menu-open>.layout>.sidebar.bnx-glass-sidebar{overscroll-behavior:contain!important}
+</style>
 </head>
 
 <body>
@@ -3405,6 +3417,7 @@ async function loadAgentFullInfoShareSetting(){
 $("openAgentAccessFromMenu").addEventListener("click",()=>{
   if(currentProfile?.role!=="super_admin")return;
   $("appScreen").classList.remove("menu-open");
+  document.body.classList.remove("busnex-menu-lock");
   $("menuToggle").setAttribute("aria-expanded","false");
   document.querySelector("#appScreen>.layout")?.classList.add("hidden");
   $("globalCompanyHub").classList.remove("hidden");
@@ -6003,6 +6016,7 @@ $("menuToggle").addEventListener("click",() => {
     if(layout)layout.classList.remove("hidden");
   }
   const opened=$("appScreen").classList.toggle("menu-open");
+  document.body.classList.toggle("busnex-menu-lock",opened);
   $("menuToggle").setAttribute("aria-expanded",String(opened));
 });
 
@@ -6018,6 +6032,7 @@ document.addEventListener("click",(event) => {
   const selectedNavigationItem = event.target.closest?.(".sidebar .nav-btn");
   if ((!clickedInsideSidebar && !clickedToggle) || selectedNavigationItem) {
     app.classList.remove("menu-open");
+    document.body.classList.remove("busnex-menu-lock");
     toggle.setAttribute("aria-expanded","false");
   }
 });
@@ -6027,6 +6042,7 @@ document.addEventListener("keydown",(event) => {
   const app = $("appScreen");
   if (!app?.classList.contains("menu-open")) return;
   app.classList.remove("menu-open");
+  document.body.classList.remove("busnex-menu-lock");
   $("menuToggle").setAttribute("aria-expanded","false");
 });
 
@@ -6105,6 +6121,7 @@ document.querySelectorAll(".nav-btn").forEach(button => {
     document.querySelectorAll(".page").forEach(page=>page.classList.add("hidden"));
     targetPage.classList.remove("hidden");
     $("appScreen").classList.remove("menu-open");
+    document.body.classList.remove("busnex-menu-lock");
     $("menuToggle").setAttribute("aria-expanded","false");
 
     try{
