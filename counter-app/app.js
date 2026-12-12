@@ -673,7 +673,10 @@ async function loadSaleCounters(){
  saleCounters=data||[];
  select.innerHTML='<option value="">নিজের বিক্রির নিয়মে</option>';
  saleCounters.forEach(c=>{const o=document.createElement("option");o.value=c.id;o.textContent=c.name;select.append(o);});
- select.value="";wrap.classList.toggle("hidden",!saleCounters.length);
+ const preferredName=role==="company_manager"?"HEAD OFFICE":role==="super_admin"?"BUSNEX ADMIN":role==="nb_sub_manager"?"COMPANY EMPLOYEE - NB":"COMPANY EMPLOYEE - DHAKA";
+ const preferred=saleCounters.find(c=>c.name.toUpperCase()===preferredName);
+ selectedSaleCounter=preferred?.id||"";
+ select.value=selectedSaleCounter;wrap.classList.toggle("hidden",!saleCounters.length);
  select.onchange=()=>{selectedSaleCounter=select.value;};
 }
 async function sellSelected() {
@@ -793,7 +796,9 @@ async function loadReservationAccess(){
    const first=document.createElement("option");first.value="";first.textContent="Counter নির্বাচন করুন";sel.append(first);
    reservationCounters.forEach(c=>{const o=document.createElement("option");o.value=c.counter_id;o.textContent=c.counter_name;sel.append(o);});
    const permittedCounterIds=new Set(permissions.map(x=>x.counter_id));
-   selectedReservationCounter=reservationCounters.some(c=>c.counter_id===previousCounter&&permittedCounterIds.has(c.counter_id))?previousCounter:(reservationCounters.find(c=>permittedCounterIds.has(c.counter_id))?.counter_id|| (reservationCounters.some(c=>c.counter_id===previousCounter)?previousCounter:(reservationCounters[0]?.counter_id||"")));
+   const preferredName=role==="company_manager"?"HEAD OFFICE":role==="super_admin"?"BUSNEX ADMIN":role==="nb_sub_manager"?"COMPANY EMPLOYEE - NB":role==="dhaka_sub_manager"?"COMPANY EMPLOYEE - DHAKA":"";
+   const preferredCounter=reservationCounters.find(c=>c.counter_name.toUpperCase()===preferredName&&permittedCounterIds.has(c.counter_id));
+   selectedReservationCounter=preferredCounter?.counter_id||(reservationCounters.some(c=>c.counter_id===previousCounter&&permittedCounterIds.has(c.counter_id))?previousCounter:(reservationCounters.find(c=>permittedCounterIds.has(c.counter_id))?.counter_id|| (reservationCounters.some(c=>c.counter_id===previousCounter)?previousCounter:(reservationCounters[0]?.counter_id||"")));
    sel.value=selectedReservationCounter;
    permissions.filter(x=>x.counter_id===selectedReservationCounter).forEach(x=>reservationPermissions.add(x.reservation_type));
    $("reservationCounterWrap").classList.toggle("hidden",!reservationCounters.length);
