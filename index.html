@@ -6995,6 +6995,7 @@ async function loadTripSheet(tripId) {
   try {
     // Load core trip and sold-ticket data independently; optional schedule/stop data
     // must not hide the entire sheet when one related table is unavailable.
+    if(currentProfile.role==="counter_operator"&&String(currentProfile.id_type||"").toUpperCase()==="AGENT") await refreshAgentFullInfoAccess();
     let ticketQuery=supabase.from("tickets").select("id,seat_number,passenger_name,passenger_phone,passenger_gender,ticket_price,discount_amount,paid_price,status,created_at,boarding_stop_id,dropping_stop_id,counter_id").eq("trip_id",tripId).eq("status","sold").order("seat_number",{ascending:true});
     if(currentProfile.role==="counter_operator"&&String(currentProfile.id_type||"").toUpperCase()==="AGENT"&&!agentFullInfoShared)ticketQuery=ticketQuery.eq("counter_id",currentProfile.counter_id);
     const [tripResult,ticketResult,pointResult,stopResult]=await Promise.all([
