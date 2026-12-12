@@ -2002,11 +2002,15 @@ html,body{background:var(--bnx-paper)!important;color:#1d3325!important}
       <div><h1>Super Admin Global Dashboard</h1><p>এক জায়গা থেকে সব Company Website নির্বাচন ও পরিচালনা করুন।</p></div>
       <span class="user-chip" style="background:#f0eaff;color:#6500d6">SUPER ADMIN</span>
     </div>
-    <div class="company-add-panel" style="margin:14px 0 18px;padding:18px 20px;border:2px solid #86c99a;background:linear-gradient(110deg,#eaf8ee,#ffffff);display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;border-radius:14px">
-      <div><strong style="display:block;color:#14532d;font-size:16px">⚙ SUPER ADMIN MENU</strong><span class="muted" style="font-size:13px">Company-wise Agent ID তথ্য দেখার Access নিয়ন্ত্রণের আলাদা Menu Option।</span></div>
-      <a href="#agentFullInfoSharePanel" style="display:inline-flex;align-items:center;gap:10px;padding:14px 20px;border-radius:12px;background:linear-gradient(110deg,#14532d,#16834f);color:#fff;text-decoration:none;font-weight:900;font-size:14px;box-shadow:0 6px 16px rgba(20,112,64,.18)">🔐 Agent ID Access Control <span aria-hidden="true">→</span></a>
+    <div class="global-admin-overflow" style="position:relative;display:flex;justify-content:flex-end;margin:10px 0 12px">
+      <details id="globalAdminMoreMenu" style="position:relative">
+        <summary aria-label="Super Admin options" title="More options" style="list-style:none;cursor:pointer;width:42px;height:42px;display:grid;place-items:center;border:1px solid #d7e6da;border-radius:11px;background:#fff;color:#14532d;font-size:27px;font-weight:900;line-height:1">⋮</summary>
+        <div style="position:absolute;right:0;top:48px;z-index:100;min-width:245px;padding:7px;background:#fff;border:1px solid #dce8df;border-radius:12px;box-shadow:0 12px 30px #12331f24">
+          <button id="openAgentAccessFromMenu" type="button" style="width:100%;text-align:left;padding:12px;border:0;border-radius:8px;background:#f0f8f2;color:#14532d;font-weight:850;cursor:pointer">🔐 Agent ID Access Control</button>
+        </div>
+      </details>
     </div>
-    <div id="agentFullInfoSharePanel" class="company-add-panel section">
+    <div id="agentFullInfoSharePanel" class="company-add-panel section hidden">
       <h2>🔐 Agent ID Full Information Access</h2>
       <p class="muted">প্রতিটি Company-এর Agent ID-কে সব Counter-এর Ticket, Passenger, Seat Information ও Trip Sheet দেখার অনুমতি আলাদাভাবে ON/OFF করুন। OFF থাকলে Agent শুধু নিজের Counter-এর তথ্য দেখবে। Manager, Operator ও Sub Manager-এর বর্তমান Access অপরিবর্তিত থাকবে।</p>
       <div class="form-row" style="align-items:end">
@@ -3403,6 +3407,13 @@ async function loadAgentFullInfoShareSetting(){
     status.textContent="Setting লোড হয়নি।";message.textContent="Agent Access Setting লোড হয়নি: "+error.message;message.className="message error";
   }
 }
+$("openAgentAccessFromMenu").addEventListener("click",()=>{
+  if(currentProfile?.role!=="super_admin")return;
+  $("globalAdminMoreMenu").open=false;
+  $("agentFullInfoSharePanel").classList.remove("hidden");
+  loadAgentFullInfoShareSetting();
+  $("agentFullInfoSharePanel").scrollIntoView({behavior:"smooth",block:"start"});
+});
 $("agentShareCompanySelect").addEventListener("change",loadAgentFullInfoShareSetting);
 $("saveAgentShareButton").addEventListener("click",async()=>{
   if(currentProfile?.role!=="super_admin"){alert("শুধু Super Admin এই Setting পরিবর্তন করতে পারবেন।");return;}
