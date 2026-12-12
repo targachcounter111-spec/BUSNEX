@@ -2030,6 +2030,16 @@ html,body{background:var(--bnx-paper)!important;color:#1d3325!important}
       <div id="globalTicketFooterMessage" class="message" aria-live="polite">প্রথমে Company নির্বাচন করুন।</div>
       <div class="notice"><strong>Live Preview:</strong> <span id="globalTicketFooterPreview">BUSNEX থেকে টিকিট কাটুন ঘরে বসেই</span></div>
     </div>
+    <div id="agentFullInfoSharePanel" class="company-add-panel section">
+      <h2>🔐 Agent ID Full Information Access</h2>
+      <p class="muted">প্রতিটি Company-এর Agent ID-কে সব Counter-এর Ticket, Passenger, Seat Information ও Trip Sheet দেখার অনুমতি আলাদাভাবে ON/OFF করুন। OFF থাকলে Agent শুধু নিজের Counter-এর তথ্য দেখবে। Manager, Operator ও Sub Manager-এর বর্তমান Access অপরিবর্তিত থাকবে।</p>
+      <div class="form-row" style="align-items:end">
+        <div class="field"><label for="agentShareCompanySelect">Company নির্বাচন করুন</label><select id="agentShareCompanySelect"><option value="">Company নির্বাচন করুন</option></select></div>
+        <div class="field"><label>বর্তমান Access</label><div id="agentShareStatus" class="notice">প্রথমে Company নির্বাচন করুন। Default: OFF</div></div>
+        <div class="field"><label style="display:flex;align-items:center;gap:9px"><input id="agentShareEnabled" type="checkbox" style="width:19px;height:19px"> এই Company-এর Agent ID-কে ALL INFO SHARE দিন</label><button id="saveAgentShareButton" class="primary" type="button" disabled>Access Setting Save করুন</button></div>
+      </div>
+      <div id="agentShareMessage" class="message" aria-live="polite">নতুন ও পুরোনো সব Company-এর জন্য Default OFF।</div>
+    </div>
     <div class="company-add-panel section">
       <h2>＋ Create Company Manager Login</h2>
       <p class="muted">প্রথমে Company তৈরি করুন, তারপর সেই Company নির্বাচন করে Manager ID তৈরি করুন।</p>
@@ -3357,6 +3367,42 @@ $("globalTicketFooterSaveButton").addEventListener("click",async()=>{
   finally{button.disabled=false;button.textContent="এই Company-এর Footer Save করুন";}
 });
 
+async function loadAgentFullInfoShareSetting(){
+  const companyId=$("agentShareCompanySelect")?.value||"";
+  const checkbox=$("agentShareEnabled"),status=$("agentShareStatus"),button=$("saveAgentShareButton"),message=$("agentShareMessage");
+  if(!companyId){checkbox.checked=false;checkbox.disabled=true;button.disabled=true;status.textContent="প্রথমে Company নির্বাচন করুন। Default: OFF";message.textContent="Company নির্বাচন করুন।";message.className="message";return;}
+  checkbox.disabled=true;button.disabled=true;status.textContent="Setting লোড হচ্ছে...";message.textContent="";
+  try{
+    const {data,error}=await supabase.from("companies").select("agent_full_info_shared").eq("id",companyId).maybeSingle();
+    if(error)throw error;
+    checkbox.checked=data?.agent_full_info_shared===true;
+    checkbox.disabled=false;button.disabled=false;
+    status.textContent=checkbox.checked?"ON — এই Company-এর Agent ID সব Counter-এর তথ্য দেখতে পারবে।":"OFF — Agent ID শুধু নিজের Counter-এর তথ্য দেখবে।";
+    status.className=checkbox.checked?"notice success":"notice";
+    message.textContent="Company-এর বর্তমান Access Setting লোড হয়েছে।";message.className="message ok";
+  }catch(error){
+    checkbox.checked=false;checkbox.disabled=true;button.disabled=true;
+    status.textContent="Setting লোড হয়নি।";message.textContent="Agent Access Setting লোড হয়নি: "+error.message;message.className="message error";
+  }
+}
+$("agentShareCompanySelect").addEventListener("change",loadAgentFullInfoShareSetting);
+$("saveAgentShareButton").addEventListener("click",async()=>{
+  if(currentProfile?.role!=="super_admin"){alert("শুধু Super Admin এই Setting পরিবর্তন করতে পারবেন।");return;}
+  const companyId=$("agentShareCompanySelect").value,enabled=$("agentShareEnabled").checked,button=$("saveAgentShareButton"),message=$("agentShareMessage"),status=$("agentShareStatus");
+  if(!companyId){message.textContent="প্রথমে Company নির্বাচন করুন।";message.className="message error";return;}
+  if(!confirm((companies.find(c=>c.id===companyId)?.name||"এই Company")+"-এর Agent ID Full Information Access "+(enabled?"ON":"OFF")+" করতে চান?"))return;
+  button.disabled=true;message.textContent="Access Setting Save হচ্ছে...";message.className="message";
+  try{
+    const {data,error}=await supabase.from("companies").update({agent_full_info_shared:enabled}).eq("id",companyId).select("id,agent_full_info_shared").single();
+    if(error)throw error;
+    if(!data||data.agent_full_info_shared!==enabled)throw new Error("পরিবর্তন নিশ্চিত করা যায়নি।");
+    status.textContent=enabled?"ON — এই Company-এর Agent ID সব Counter-এর তথ্য দেখতে পারবে।":"OFF — Agent ID শুধু নিজের Counter-এর তথ্য দেখবে।";
+    status.className=enabled?"notice success":"notice";
+    message.textContent="সফলভাবে "+(enabled?"ALL INFO SHARE ON":"ALL INFO SHARE OFF")+" করা হয়েছে। Agent ID-এর পরবর্তী Request থেকেই নতুন নিয়ম কার্যকর হবে।";message.className="message ok";
+  }catch(error){message.textContent="Setting Save হয়নি: "+error.message;message.className="message error";checkbox.checked=!enabled;}
+  finally{button.disabled=false;}
+});
+
 async function loadGlobalCompanyHub() {
   const message = $("companyHubMessage");
   message.textContent = "Company তালিকা লোড হচ্ছে...";
@@ -3364,6 +3410,14 @@ async function loadGlobalCompanyHub() {
     const {data,error} = await supabase.from("companies").select("id,name,is_active,trial_enabled,trial_started_at,trial_ends_at").order("name");
     if (error) throw error;
     companies = data || [];
+    const agentShareSelect=$("agentShareCompanySelect");
+    if(agentShareSelect){
+      const previousAgentCompany=agentShareSelect.value;
+      agentShareSelect.innerHTML='<option value="">Company নির্বাচন করুন</option>';
+      companies.forEach(company=>{const option=document.createElement("option");option.value=company.id;option.textContent=company.name;agentShareSelect.appendChild(option);});
+      if(companies.some(company=>company.id===previousAgentCompany))agentShareSelect.value=previousAgentCompany;
+      await loadAgentFullInfoShareSetting();
+    }
     fillBillReminderCompanyOptions();
     fillNoticeAdminCompanyOptions();
     const footerCompanySelect=$("globalTicketFooterCompanySelect");
