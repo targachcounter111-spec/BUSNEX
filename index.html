@@ -7390,7 +7390,8 @@ async function appendBookingSeatPicker(trip,card,confirmPastDate,readOnly = fals
       const role=currentProfile?.role;
       const preferredName=role==="company_manager"?"HEAD OFFICE":role==="super_admin"?"BUSNEX ADMIN":role==="nb_sub_manager"?"COMPANY EMPLOYEE - NB":role==="dhaka_sub_manager"?"COMPANY EMPLOYEE - DHAKA":"";
       const preferredCounter=reservationCounterChoices.find(counter=>counter.name.toUpperCase()===preferredName);
-      selectedReservationCounterId=preferredCounter?.id||reservationCounterChoices[0]?.id||null;
+      const fallbackReservationCounter=reservationCounterChoices.find(counter=>counter.name.toUpperCase()==="COMPANY EMPLOYEE - NB"||counter.name.toUpperCase()==="COMPANY EMPLOYEE - DHAKA")||reservationCounterChoices[0];
+      selectedReservationCounterId=preferredCounter?.id||fallbackReservationCounter?.id||null;
       allowedReservationTypes=new Set(["standard","vip"]);
     }
   } catch(permissionLoadError) {
