@@ -24,6 +24,7 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
 });
 const $ = id => document.getElementById(id);
 let loginAttemptInProgress = false;
+let agentFullInfoShared = false;
 let profile = null, activeTrip = null, pastDateTripConfirmed = false, activeStops = [], seatRows = [], seatLayoutRows = [], seatGenderByNumber = new Map(), seatCounterByNumber = new Map(), seatSellerByNumber = new Map(), soldTicketRows = [], soldTicketReadOk = false, selectedSeats = new Set(), pendingSeatHolds = new Set(), selectedCancelIds = new Set(), holdBusy = false, seatHoldTimers = new Map(), holdPollTimer = null, holdPollBusy = false, allTrips = [], selectedTripDate = "", reservationPermissions = new Set(), reservationCounters = [], selectedReservationCounter = "", saleCounters = [], selectedSaleCounter = "", scheduleSeatSummary = new Map(), bookingMode = "sold";
 
 function message(id, text, type="") {
@@ -124,6 +125,8 @@ async function login(login_id, password) {
   if(!allowedRoles.includes(profile.role)) throw new Error("এই BUSNEX App-এ আপনার Role এখনো অনুমোদিত নয়।");
   if(profile.role==="counter_operator"&&(!profile.company_id||!profile.counter_id)) throw new Error("আপনার Company বা Counter Assignment পাওয়া যায়নি।");
   if(["company_manager","nb_sub_manager","dhaka_sub_manager"].includes(profile.role)&&!profile.company_id) throw new Error("আপনার Company Assignment পাওয়া যায়নি।");
+  agentFullInfoShared=false;
+  if(profile.role==="counter_operator"&&String(profile.id_type||"").toUpperCase()==="AGENT"){const {data,error}=await supabase.rpc("busnex_agent_full_info_enabled");if(error)throw error;agentFullInfoShared=data===true;}
 }
 
 $("loginForm").addEventListener("submit",async e=>{
@@ -353,7 +356,7 @@ async function loadSeats() {
   const previousSeatView=JSON.stringify([seatRows,soldTicketRows,seatLayoutRows]);
   if(!seatRows.length)message("seatMessage","সিটের অবস্থা লোড হচ্ছে...");
   let ticketQuery=supabase.from("tickets").select("id,seat_number,passenger_name,passenger_phone,passenger_gender,ticket_price,discount_amount,paid_price,created_at,counter_id,sold_by,status").eq("trip_id",activeTrip.id).eq("status","sold").order("seat_number",{ascending:true});
-  if(profile?.role==="counter_operator"&&String(profile?.id_type||"").toUpperCase()==="AGENT")ticketQuery=ticketQuery.eq("counter_id",profile.counter_id);
+  if(profile?.role==="counter_operator"&&String(profile?.id_type||"").toUpperCase()==="AGENT"&&!agentFullInfoShared)ticketQuery=ticketQuery.eq("counter_id",profile.counter_id);
   const [seatResult,ticketResult,layoutResult]=await Promise.all([
     supabase.from("trip_seats").select("seat_number,status,hold_until,held_by,reservation_id").eq("trip_id",activeTrip.id).order("seat_number",{ascending:true}),
     ticketQuery,
@@ -816,7 +819,7 @@ async function loadTickets() {
   $("ticketList").innerHTML='<div class="empty">বিক্রি হওয়া Ticket লোড হচ্ছে...</div>';
   message("ticketMessage","");
   let ticketQuery=supabase.from("tickets").select("id,seat_number,passenger_name,passenger_phone,ticket_price,discount_amount,paid_price,created_at,status,counter_id").eq("trip_id",activeTrip.id).eq("status","sold").order("created_at",{ascending:false}).limit(200);
-  if(profile.role==="counter_operator"&&String(profile.id_type||"").toUpperCase()==="AGENT")ticketQuery=ticketQuery.eq("counter_id",profile.counter_id);
+  if(profile.role==="counter_operator"&&String(profile.id_type||"").toUpperCase()==="AGENT"&&!agentFullInfoShared)ticketQuery=ticketQuery.eq("counter_id",profile.counter_id);
   const {data,error}=await ticketQuery;
   if(error){$("ticketList").innerHTML="";message("ticketMessage","Ticket list লোড হয়নি: "+error.message,"error");return;}
   const rows=data||[];
