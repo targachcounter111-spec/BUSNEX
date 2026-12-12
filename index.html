@@ -1984,14 +1984,9 @@ html,body{background:var(--bnx-paper)!important;color:#1d3325!important}
   <header class="topbar">
     <div class="topbar-left">
       <button id="menuToggle" class="menu-toggle" type="button" aria-label="মেনু খুলুন" aria-expanded="false">☰</button>
-<div class="global-admin-overflow" style="position:absolute;left:52px;top:8px;z-index:2001;display:none">
-      <details id="globalAdminMoreMenu" style="position:relative">
-        <summary aria-label="Super Admin options" title="More options" style="list-style:none;cursor:pointer;width:42px;height:42px;display:grid;place-items:center;border:1px solid #d7e6da;border-radius:11px;background:#fff;color:#14532d;font-size:27px;font-weight:900;line-height:1">⋮</summary>
-        <div style="position:absolute;right:0;top:48px;z-index:100;min-width:245px;padding:7px;background:#fff;border:1px solid #dce8df;border-radius:12px;box-shadow:0 12px 30px #12331f24">
-          <button id="openAgentAccessFromMenu" type="button" style="width:100%;text-align:left;padding:12px;border:0;border-radius:8px;background:#f0f8f2;color:#14532d;font-weight:850;cursor:pointer">🔐 Agent ID Access Control</button>
-        </div>
-      </details>
-    </div>
+<div id="globalAdminHamburgerMenu" class="hidden" style="position:absolute;left:0;top:50px;z-index:2001;min-width:245px;padding:8px;background:#fff;border:1px solid #dce8df;border-radius:13px;box-shadow:0 12px 30px #12331f24">
+        <button id="openAgentAccessFromMenu" type="button" style="width:100%;text-align:left;padding:13px;border:0;border-radius:9px;background:#f0f8f2;color:#14532d;font-weight:850;cursor:pointer">🔐 Agent ID Access Control</button>
+      </div>
 
       <div class="brand bnx-header-brand" aria-label="BUSNEX"><svg class="bnx-header-mark" viewBox="0 0 64 48" aria-hidden="true"><path d="M8 4h25c12 0 19 6 19 15 0 6-3 10-9 12 8 2 12 7 12 14 0 9-8 14-20 14H8V4zm13 11v11h11c5 0 8-2 8-6s-3-5-8-5H21zm0 21v12h14c5 0 8-2 8-6s-3-6-8-6H21z" transform="translate(0,-7)" fill="#159451"/><path d="M2 37c13-5 24-15 37-29" fill="none" stroke="#f59a18" stroke-width="5" stroke-linecap="round"/><path d="M33 8l12-4-4 12" fill="none" stroke="#f59a18" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="bnx-header-word"><i>BUS</i><b>NEX</b></span></div>
       <div class="topbar-company" id="topbarCompany">BUSNEX Bus Counter</div>
@@ -3410,8 +3405,7 @@ async function loadAgentFullInfoShareSetting(){
 }
 $("openAgentAccessFromMenu").addEventListener("click",()=>{
   if(currentProfile?.role!=="super_admin")return;
-  $("globalAdminMoreMenu").open=false;
-  $("globalAdminMoreMenu").parentElement.style.display="none";
+  $("globalAdminHamburgerMenu").classList.add("hidden");
   $("menuToggle").setAttribute("aria-expanded","false");
   $("agentFullInfoSharePanel").classList.remove("hidden");
   loadAgentFullInfoShareSetting();
@@ -6004,13 +5998,23 @@ $("dashboardRefreshButton").addEventListener("click",loadDashboardStats);
 
 $("menuToggle").addEventListener("click",() => {
   if(currentProfile?.role==="super_admin"){
-    const menu=$("globalAdminMoreMenu");
-    if(menu){menu.open=!menu.open;menu.parentElement.style.display=menu.open?"block":"none";}
-    $("menuToggle").setAttribute("aria-expanded",String(Boolean(menu?.open)));
+    const menu=$("globalAdminHamburgerMenu");
+    const opened=menu?.classList.toggle("hidden")===false;
+    $("menuToggle").setAttribute("aria-expanded",String(opened));
     return;
   }
   const opened = $("appScreen").classList.toggle("menu-open");
   $("menuToggle").setAttribute("aria-expanded",String(opened));
+});
+
+document.addEventListener("click",(event)=>{
+  if(currentProfile?.role!=="super_admin")return;
+  const menu=$("globalAdminHamburgerMenu"),toggle=$("menuToggle");
+  if(!menu||menu.classList.contains("hidden"))return;
+  if(!menu.contains(event.target)&&!toggle.contains(event.target)){
+    menu.classList.add("hidden");
+    toggle.setAttribute("aria-expanded","false");
+  }
 });
 
 // Close the slide-out menu when the user clicks anywhere outside it.
