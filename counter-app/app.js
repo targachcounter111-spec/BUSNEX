@@ -798,7 +798,8 @@ async function loadReservationAccess(){
    const permittedCounterIds=new Set(permissions.map(x=>x.counter_id));
    const preferredName=role==="company_manager"?"HEAD OFFICE":role==="super_admin"?"BUSNEX ADMIN":role==="nb_sub_manager"?"COMPANY EMPLOYEE - NB":role==="dhaka_sub_manager"?"COMPANY EMPLOYEE - DHAKA":"";
    const preferredCounter=reservationCounters.find(c=>c.counter_name.toUpperCase()===preferredName&&permittedCounterIds.has(c.counter_id));
-   selectedReservationCounter=preferredCounter?.counter_id||(reservationCounters.some(c=>c.counter_id===previousCounter&&permittedCounterIds.has(c.counter_id))?previousCounter:(reservationCounters.find(c=>permittedCounterIds.has(c.counter_id))?.counter_id|| (reservationCounters.some(c=>c.counter_id===previousCounter)?previousCounter:(reservationCounters[0]?.counter_id||"")));
+   const fallbackCounter=reservationCounters.find(c=>c.counter_id===previousCounter&&permittedCounterIds.has(c.counter_id))||reservationCounters.find(c=>permittedCounterIds.has(c.counter_id))||reservationCounters.find(c=>c.counter_id===previousCounter)||reservationCounters[0];
+   selectedReservationCounter=preferredCounter?.counter_id||fallbackCounter?.counter_id||"";
    sel.value=selectedReservationCounter;
    permissions.filter(x=>x.counter_id===selectedReservationCounter).forEach(x=>reservationPermissions.add(x.reservation_type));
    $("reservationCounterWrap").classList.toggle("hidden",!reservationCounters.length);
