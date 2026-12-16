@@ -8031,7 +8031,7 @@ async function appendBookingSeatPicker(trip,card,confirmPastDate,readOnly = fals
         addLine("Type",String(row.reservation_type||"").toUpperCase());
         addLine("Route",(row.trips?.routes?.starting_point||"—")+" → "+(row.trips?.routes?.ending_point||"—"));
         addLine("Coach",row.trips?.coach_number||"—");
-        addLine("Counter Name",row.counters?.name||"—");
+        addLine("Counter Name",String(row.counters?.name||"").toUpperCase()==="BUSNEX ADMIN"?"SUPER ADMIN":row.counters?.name||"—");
         addLine("Counter ID",row.counters?.id||row.counter_id||"—");
         addLine("Operator Name",row.operator?.full_name||"তথ্য পাওয়া যায়নি");
         addLine("Operator / Agent ID",row.operator?.login_id||"তথ্য পাওয়া যায়নি");
