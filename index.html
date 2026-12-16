@@ -9272,10 +9272,10 @@ selectedInfo.textContent="Reservation ID: "+data;
       if (state === "sold") {
         const seatColour = ownSale
           ? (passengerGender === "female" ? "#fbcfe8" : "#6ee7b7")
-          : (passengerGender === "female" ? "#db2777" : "#ef4444");
+          : (passengerGender === "female" ? "#FF1493" : "#ef4444");
         const seatBorder = ownSale
           ? (passengerGender === "female" ? "#ec4899" : "#34d399")
-          : (passengerGender === "female" ? "#9d174d" : "#dc2626");
+          : (passengerGender === "female" ? "#C71585" : "#dc2626");
         const seatText = ownSale && passengerGender === "female" ? "#831843" : (ownSale ? "#064e3b" : "#ffffff");
         div.style.setProperty("background-color",seatColour,"important");
         div.style.setProperty("background-image","none","important");
