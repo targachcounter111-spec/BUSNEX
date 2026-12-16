@@ -6255,7 +6255,8 @@ async function loadReservationsPage() {
           const reservationStatus=row.status==="active"&&row.confirmed_at?"confirmed":row.status;
           const canConfirm=row.status==="active"&&!row.confirmed_at&&currentProfile?.role!=="nb_sub_manager";
           const canCancel=["active","confirmed"].includes(reservationStatus);
-          return '<tr><td>'+escapeHtml(row.trips?.routes?.starting_point||"—")+' → '+escapeHtml(row.trips?.routes?.ending_point||"—")+'<br><small>Counter: '+escapeHtml(row.counters?.name||"—")+'</small><br><small>Counter ID: '+escapeHtml(row.counters?.id||row.counter_id||"—")+'</small></td><td>'+operatorInfo+'</td><td>'+seats+'</td><td>'+escapeHtml(row.reservation_type)+'</td><td>'+escapeHtml(reservationStatus)+'</td><td>'+escapeHtml(expiry)+remainingText+'</td><td>'+(canConfirm?'<button type="button" class="secondary reservation-confirm" data-id="'+escapeHtml(row.id)+'">Confirm</button> ':'')+(canCancel?'<button type="button" class="danger reservation-cancel" data-id="'+escapeHtml(row.id)+'">Cancel</button>':'—')+'</td></tr>';
+          const displayCounterName=String(row.counters?.name||"").toUpperCase()==="BUSNEX ADMIN"?"SUPER ADMIN":row.counters?.name||"—";
+          return '<tr><td>'+escapeHtml(row.trips?.routes?.starting_point||"—")+' → '+escapeHtml(row.trips?.routes?.ending_point||"—")+'<br><small>Counter: '+escapeHtml(displayCounterName)+'</small><br><small>Counter ID: '+escapeHtml(row.counters?.id||row.counter_id||"—")+'</small></td><td>'+operatorInfo+'</td><td>'+seats+'</td><td>'+escapeHtml(row.reservation_type)+'</td><td>'+escapeHtml(reservationStatus)+'</td><td>'+escapeHtml(expiry)+remainingText+'</td><td>'+(canConfirm?'<button type="button" class="secondary reservation-confirm" data-id="'+escapeHtml(row.id)+'">Confirm</button> ':'')+(canCancel?'<button type="button" class="danger reservation-cancel" data-id="'+escapeHtml(row.id)+'">Cancel</button>':'—')+'</td></tr>';
         }).join("")+'</tbody></table>';
       const updateReservationCountdowns=()=>{
         $("reservationList").querySelectorAll(".reservation-list-countdown").forEach(node=>{
@@ -7955,7 +7956,7 @@ async function appendBookingSeatPicker(trip,card,confirmPastDate,readOnly = fals
       const reservationProfileById=new Map((reservationProfilesResult.data||[]).map(profile=>[profile.id,profile]));
       const reservationCounterById=new Map((reservationCountersResult.data||[]).map(counter=>[counter.id,counter]));
       validReservations.forEach(item=>reservationInfoById.set(item.id,{
-        counterName:reservationCounterById.get(item.counter_id)?.name||"তথ্য পাওয়া যায়নি",
+        counterName:String(reservationCounterById.get(item.counter_id)?.name||"").toUpperCase()==="BUSNEX ADMIN"?"SUPER ADMIN":reservationCounterById.get(item.counter_id)?.name||"তথ্য পাওয়া যায়নি",
         counterId:item.counter_id||"তথ্য পাওয়া যায়নি",
         operatorName:reservationProfileById.get(item.reserved_by)?.full_name||"তথ্য পাওয়া যায়নি",
         operatorLoginId:reservationProfileById.get(item.reserved_by)?.login_id||"তথ্য পাওয়া যায়নি",
