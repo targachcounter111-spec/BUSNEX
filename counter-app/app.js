@@ -367,7 +367,7 @@ async function loadSeats(options = {}) {
   let ticketQuery=supabase.from("tickets").select("id,seat_number,passenger_name,passenger_phone,passenger_gender,ticket_price,discount_amount,paid_price,created_at,counter_id,sold_by,status").eq("trip_id",activeTrip.id).eq("status","sold").order("seat_number",{ascending:true});
   if(profile?.role==="counter_operator"&&String(profile?.id_type||"").toUpperCase()==="AGENT"&&!agentFullInfoShared)ticketQuery=ticketQuery.eq("counter_id",profile.counter_id);
   const [seatResult,ticketResult,layoutResult]=await Promise.all([
-    supabase.from("trip_seats").select("seat_number,status,hold_until,held_by,reservation_id").eq("trip_id",activeTrip.id).order("seat_number",{ascending:true}),
+select("seat_number,status,hold_until,held_by,held_counter_id,reservation_id")
     refreshTicketDetails ? ticketQuery : Promise.resolve({data:soldTicketRows,error:null}),
     refreshLayout ? supabase.from("trip_seat_layouts").select("seat_number,row_label,seat_position,seat_order").eq("trip_id",activeTrip.id).order("seat_order",{ascending:true}) : Promise.resolve({data:seatLayoutRows,error:null})
   ]);
@@ -521,7 +521,7 @@ async function toggleSeat(seat,button) {
     if(error)throw error;
     selectedSeats.add(n);seat.status="held";seat.held_by=profile.id;seat.hold_until=data?.hold_until||new Date(Date.now()+105000).toISOString();
     startSeatHoldTimer(n,seat.hold_until);
-    message("actionMessage","Seat "+n+" আপনার Counter-এর জন্য ১ মিনিট ৪৫ সেকেন্ড Hold হয়েছে।","ok");
+message("actionMessage","","");
   }catch(e){message("actionMessage","Seat Hold হয়নি: "+e.message,"error");await loadSeats();}
   finally{pendingSeatHolds.delete(n);renderSeats();updateTripDock();}
 }
@@ -578,9 +578,9 @@ function setBookingMode(mode){
    message("actionMessage","Reservation-এর সময় শেষ। এখন শুধু Ticket Sell করা যাবে।","error");
    return;
   }
-  message("actionMessage","Reservation নির্বাচন করা হয়েছে। যাত্রীর তথ্য ও Valid Till দিয়ে Seat নির্বাচন করে Reserve Seat চাপুন।","");
+message("actionMessage","","");
  }else{
-  message("actionMessage","Ticket Sold নির্বাচন করা হয়েছে। যাত্রীর তথ্য দিয়ে Seat নির্বাচন করে Ticket Sell চাপুন।","");
+message("actionMessage","","");
  }
 }
 function setReservationAvailability(){
@@ -755,7 +755,7 @@ async function reserveSelected() {
       p_valid_till:new Date(validTill).toISOString(),p_counter_id:targetCounter
     });
     if(error)throw error;
-    selectedSeats.forEach(clearSeatHoldTimer);selectedSeats.clear();message("actionMessage","Reservation তৈরি হয়েছে। Reservation ID: "+data,"ok");
+selectedSeats.forEach(clearSeatHoldTimer);selectedSeats.clear();message("actionMessage","","");
     $("passengerName").value="";$("passengerPhone").value="";
     await loadSeats();
   }catch(e){message("actionMessage","Reservation হয়নি: "+e.message,"error");await loadSeats();}
@@ -924,8 +924,8 @@ async function showSeatDetails(seat){
    showModal("Seat "+seat.seat_number+" · Reserved",'<div class="detail-grid"><div><small>যাত্রীর নাম</small><strong>'+escapeHtml(rs?.passenger_name)+'</strong></div><div><small>যাত্রীর মোবাইল</small><strong>'+escapeHtml(rs?.passenger_phone)+'</strong></div><div><small>Reservation</small><strong>'+escapeHtml(r?.reservation_type)+' · '+escapeHtml(r?.status)+'</strong></div><div><small>Counter</small><strong>'+escapeHtml(reservationCounterName)+'</strong></div><div><small>Counter Mobile</small><strong>'+escapeHtml(u?.mobile_number)+'</strong></div><div><small>Reserved By</small><strong>'+escapeHtml(u?.full_name)+'</strong></div><div><small>Valid Till</small><strong>'+escapeHtml(r?.expires_at?formatDate(r.expires_at):"—")+'</strong></div></div>');
   }else if(status==="held"){
     const {data:h,error:he}=await supabase.from("profiles").select("full_name,login_id,counter_id,mobile_number").eq("id",seat.held_by).maybeSingle();if(he)throw he;
-    const {data:c,error:ce}=h?.counter_id?await supabase.from("counters").select("name").eq("id",h.counter_id).maybeSingle():{data:null,error:null};if(ce)throw ce;
-    const heldUntil=seat.hold_until?formatDate(seat.hold_until):"—";
+const heldCounterId=seat.held_counter_id||h?.counter_id;
+     const {data:c,error:ce}=heldCounterId?await supabase.from("counters").select("name").eq("id",heldCounterId).maybeSingle():{data:null,error:null};
     showModal("Seat "+seat.seat_number+" · HOLD",'<div class="detail-grid"><div><small>Hold করেছে</small><strong>'+escapeHtml(h?.full_name||h?.login_id||"BUSNEX User")+'</strong></div><div><small>Counter Number / Name</small><strong>'+escapeHtml(c?.name||h?.login_id||"—")+'</strong></div><div><small>Login ID</small><strong>'+escapeHtml(h?.login_id||"—")+'</strong></div><div><small>Counter Mobile</small><strong>'+escapeHtml(h?.mobile_number||"—")+'</strong></div><div><small>Hold Expiry · Bangladesh Time</small><strong>'+escapeHtml(heldUntil)+'</strong></div></div>');
    }else{showModal("Seat "+seat.seat_number+" · "+status.toUpperCase(),'<p>এই Seat বর্তমানে '+escapeHtml(status)+' অবস্থায় আছে।</p>');}
  }catch(e){showModal("Seat "+seat.seat_number,'<p class="message error">তথ্য পাওয়া যায়নি: '+escapeHtml(e.message)+'</p>');}
