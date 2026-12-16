@@ -798,7 +798,9 @@ async function loadReservationAccess(){
  const previousCounter=selectedReservationCounter;reservationPermissions=new Set();reservationCounters=[];selectedReservationCounter=previousCounter;
  try{
   const role=profile.role;
-  const [pr,cr]=await Promise.all([supabase.rpc("busnex_get_reservation_permissions",{p_company_id:profile.company_id}),role==="counter_operator"?Promise.resolve({data:[],error:null}):supabase.rpc("busnex_get_reservation_booking_counters",{p_company_id:profile.company_id})]);
+  const reservationCompanyId=role==="super_admin"?activeTrip?.company_id:profile.company_id;
+  if(role!=="counter_operator"&&!reservationCompanyId)throw new Error("Reservation-এর জন্য Company নির্বাচন করা নেই।");
+  const [pr,cr]=await Promise.all([supabase.rpc("busnex_get_reservation_permissions",{p_company_id:reservationCompanyId}),role==="counter_operator"?Promise.resolve({data:[],error:null}):supabase.rpc("busnex_get_reservation_booking_counters",{p_company_id:reservationCompanyId})]);
   if(pr.error)throw pr.error;const permissions=pr.data||[];
   const sel=$("reservationCounter");
   if(role==="counter_operator"){
