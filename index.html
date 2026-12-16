@@ -9146,7 +9146,7 @@ async function appendBookingSeatPicker(trip,card,confirmPastDate,readOnly = fals
           } catch(expiryReadError) {
             console.warn("RESERVATION EXPIRY DISPLAY:",expiryReadError.message);
           }
-          selectedInfo.textContent=seatsToReserve.length+"টি Seat-এর "+(type==="vip"?"VIP":"Standard")+" Reservation তৈরি হয়েছে। ID: "+data;
+selectedInfo.textContent="Reservation ID: "+data;
           if(expiryDetails?.expires_at) {
             const expiryDate=new Date(expiryDetails.expires_at);
             const expiryLabel=document.createElement("div");
@@ -9371,7 +9371,7 @@ async function appendBookingSeatPicker(trip,card,confirmPastDate,readOnly = fals
       }
 
       if (isReservation) {
-        div.title="Reservation Slip দেখতে ক্লিক করুন";
+div.title="";
         div.setAttribute("role","button");
         div.setAttribute("tabindex","0");
         const openReservationSlip=()=>showReservationSlip(reservationId);
@@ -9495,12 +9495,9 @@ async function appendBookingSeatPicker(trip,card,confirmPastDate,readOnly = fals
             selectedSeats.add(seat.seat_number);
             div.classList.remove("available");
             div.classList.add("selected");
-            div.title = "আপনার Counter-এর জন্য ১ মিনিট ৪৫ সেকেন্ড Hold করা হয়েছে";
+div.title = "";
             div.textContent = seat.seat_number;
-            selectedInfo.textContent =
-              "নির্বাচিত Seat (" + selectedSeats.size + "/8): " +
-              [...selectedSeats].join(", ") +
-              " — Hold ১ মিনিট ৪৫ সেকেন্ডের জন্য।";
+            selectedInfo.textContent = "নির্বাচিত Seat (" + selectedSeats.size + "/8): " + [...selectedSeats].join(", ");
             renderPassengerFields();
 
             localHoldTimer = setTimeout(async () => {
