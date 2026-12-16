@@ -367,7 +367,7 @@ async function loadSeats(options = {}) {
   let ticketQuery=supabase.from("tickets").select("id,seat_number,passenger_name,passenger_phone,passenger_gender,ticket_price,discount_amount,paid_price,created_at,counter_id,sold_by,status").eq("trip_id",activeTrip.id).eq("status","sold").order("seat_number",{ascending:true});
   if(profile?.role==="counter_operator"&&String(profile?.id_type||"").toUpperCase()==="AGENT"&&!agentFullInfoShared)ticketQuery=ticketQuery.eq("counter_id",profile.counter_id);
   const [seatResult,ticketResult,layoutResult]=await Promise.all([
-select("seat_number,status,hold_until,held_by,held_counter_id,reservation_id")
+    supabase.from("trip_seats").select("seat_number,status,hold_until,held_by,held_counter_id,reservation_id").eq("trip_id",activeTrip.id).order("seat_number",{ascending:true}),
     refreshTicketDetails ? ticketQuery : Promise.resolve({data:soldTicketRows,error:null}),
     refreshLayout ? supabase.from("trip_seat_layouts").select("seat_number,row_label,seat_position,seat_order").eq("trip_id",activeTrip.id).order("seat_order",{ascending:true}) : Promise.resolve({data:seatLayoutRows,error:null})
   ]);
