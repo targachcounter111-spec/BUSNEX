@@ -7896,6 +7896,25 @@ async function appendBookingSeatPicker(trip,card,confirmPastDate,readOnly = fals
     if (inventoryResult.error) throw inventoryResult.error;
     if (ticketGenderResult.error) console.warn("Seat gender colours unavailable:",ticketGenderResult.error);
 
+    // Agent IDs may not read other counters' ticket records. Use the restricted
+    // SECURITY DEFINER RPC that returns only seat number, gender and counter ID
+    // for this same-company, region-authorized trip; never expose passenger data.
+    if (currentProfile?.role==="counter_operator" && String(currentProfile?.id_type||"").toUpperCase()==="AGENT") {
+      const {data:agentSeatGenders,error:agentSeatGenderError}=await supabase.rpc("busnex_get_agent_trip_seat_genders",{p_trip_id:trip.id});
+      if (agentSeatGenderError) {
+        console.warn("Agent seat gender lookup unavailable:",agentSeatGenderError);
+      } else {
+        const merged=new Map((agentSeatGenders||[]).map(item=>[
+          String(item.seat_number||"").trim().toUpperCase(),
+          {seat_number:item.seat_number,passenger_gender:item.passenger_gender,counter_id:item.counter_id||null,sold_by:null}
+        ]));
+        (ticketGenderResult.data||[]).forEach(item=>merged.set(
+          String(item.seat_number||"").trim().toUpperCase(),item
+        ));
+        ticketGenderResult.data=[...merged.values()];
+      }
+    }
+
     // Trip-specific Layout-ই অগ্রাধিকার পাবে; কেবল পুরোনো Trip-এ সেটি না থাকলে Coach Layout fallback।
     const layout = (tripLayoutResult.data && tripLayoutResult.data.length)
       ? tripLayoutResult.data : (layoutResult.data || []);
