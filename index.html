@@ -9398,7 +9398,12 @@ div.title="";
         div.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();openReservationSlip();}});
       }
 
-      if (state === "sold") {
+      const agentCannotViewOtherCounterDetails =
+        currentProfile?.role === "counter_operator" &&
+        String(currentProfile?.id_type||"").toUpperCase() === "AGENT" &&
+        !agentFullInfoShared &&
+        saleInfo?.counterId !== currentProfile.counter_id;
+      if (state === "sold" && !agentCannotViewOtherCounterDetails) {
         let hoverTimer = null;
         let hoverTooltip = null;
         div.addEventListener("mouseenter",() => {
