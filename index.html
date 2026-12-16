@@ -9565,11 +9565,36 @@ div.title = "";
             console.warn("EXPIRED HOLD SWEEP TEMPORARY ERROR:",expireError);
           }
         }
-        const {data:latestSeats,error:latestSeatsError} = await supabase
+        let latestSeatsResult = await supabase
           .from("trip_seats")
           .select("seat_number,status,reservation_id")
           .eq("trip_id",trip.id);
+        let latestSeatsError = latestSeatsResult.error;
+        // Recover once from an expired access token without weakening table RLS.
+        const authFailure = latestSeatsError && (
+          Number(latestSeatsError.status) === 401 ||
+          latestSeatsError.code === "PGRST301" ||
+          /401|invalid jwt|jwt expired|token is expired/i.test(String(latestSeatsError.message||""))
+        );
+        if (authFailure) {
+          const {data:sessionData,error:sessionError} = await supabase.auth.getSession();
+          if (!sessionError && sessionData?.session?.refresh_token) {
+            const {data:refreshed,error:refreshError} = await supabase.auth.refreshSession({
+              refresh_token:sessionData.session.refresh_token
+            });
+            if (!refreshError && refreshed?.session) {
+              latestSeatsResult = await supabase
+                .from("trip_seats")
+                .select("seat_number,status,reservation_id")
+                .eq("trip_id",trip.id);
+              latestSeatsError = latestSeatsResult.error;
+            } else if (refreshError) {
+              console.warn("SEAT CHECK SESSION REFRESH FAILED:",refreshError);
+            }
+          }
+        }
         if (latestSeatsError) throw latestSeatsError;
+        const latestSeats = latestSeatsResult.data;
         (latestSeats || []).forEach(item => {
           if (item.status !== "available" || item.reservation_id) return;
           const button = seatButtons.get(item.seat_number);
