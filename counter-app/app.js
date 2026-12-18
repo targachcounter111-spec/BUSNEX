@@ -949,13 +949,13 @@ async function showSeatDetails(seat){
    const {data:r,error:rr}=await supabase.from("ticket_reservations").select("reservation_type,status,expires_at,counter_id,reserved_by").eq("id",reservationId).maybeSingle();if(rr)throw rr;
    if(!r)throw new Error("এই Seat-এর Reservation Record পাওয়া যায়নি।");
    const [counterResult,userResult]=await Promise.all([
-    r.counter_id?supabase.from("counters").select("name").eq("id",r.counter_id).maybeSingle():Promise.resolve({data:null,error:null}),
-    r.reserved_by?supabase.from("profiles").select("full_name,mobile_number").eq("id",r.reserved_by).maybeSingle():Promise.resolve({data:null,error:null})
+    r.counter_id?supabase.from("counters").select("id,name").eq("id",r.counter_id).maybeSingle():Promise.resolve({data:null,error:null}),
+    r.reserved_by?supabase.from("profiles").select("full_name,login_id,mobile_number").eq("id",r.reserved_by).maybeSingle():Promise.resolve({data:null,error:null})
    ]);
    if(counterResult.error)throw counterResult.error;if(userResult.error)throw userResult.error;
    const c=counterResult.data,u=userResult.data;
    const reservationCounterName=String(c?.name||"").toUpperCase()==="BUSNEX ADMIN"?"SUPER ADMIN":(c?.name||"—");
-   showModal("Seat "+seat.seat_number+" · Reserved",'<div class="detail-grid"><div><small>যাত্রীর নাম</small><strong>'+escapeHtml(rs?.passenger_name||"—")+'</strong></div><div><small>যাত্রীর মোবাইল</small><strong>'+escapeHtml(rs?.passenger_phone||"—")+'</strong></div><div><small>Reservation</small><strong>'+escapeHtml((r?.reservation_type||"—")+' · '+(r?.status||"—"))+'</strong></div><div><small>Counter</small><strong>'+escapeHtml(reservationCounterName)+'</strong></div><div><small>Counter Mobile</small><strong>'+escapeHtml(u?.mobile_number||"—")+'</strong></div><div><small>Reserved By</small><strong>'+escapeHtml(u?.full_name||"—")+'</strong></div><div><small>Valid Till</small><strong>'+escapeHtml(r?.expires_at?formatDate(r.expires_at):"—")+'</strong></div></div>');
+   showModal("Seat "+seat.seat_number+" · Reserved",'<div class="detail-grid"><div><small>যাত্রীর নাম</small><strong>'+escapeHtml(rs?.passenger_name||"—")+'</strong></div><div><small>যাত্রীর মোবাইল</small><strong>'+escapeHtml(rs?.passenger_phone||"—")+'</strong></div><div><small>Reservation</small><strong>'+escapeHtml((r?.reservation_type||"—")+' · '+(r?.status||"—"))+'</strong></div><div><small>Reserve করা Counter</small><strong>'+escapeHtml(reservationCounterName)+'</strong></div><div><small>Counter Number / ID</small><strong>'+escapeHtml(c?.id||r?.counter_id||"—")+'</strong></div><div><small>Counter Mobile</small><strong>'+escapeHtml(u?.mobile_number||"—")+'</strong></div><div><small>যিনি Reserve করেছেন</small><strong>'+escapeHtml(u?.full_name||"—")+'</strong></div><div><small>Operator / Agent ID</small><strong>'+escapeHtml(u?.login_id||"—")+'</strong></div><div><small>Valid Till</small><strong>'+escapeHtml(r?.expires_at?formatDate(r.expires_at):"—")+'</strong></div></div>');
   }else if(status==="held"){
     const {data:h,error:he}=await supabase.from("profiles").select("full_name,login_id,counter_id,mobile_number").eq("id",seat.held_by).maybeSingle();if(he)throw he;
 const heldCounterId=seat.held_counter_id||h?.counter_id;
