@@ -1,5 +1,5 @@
-const CACHE="busnex-counter-shell-v59";
-const FILES=["./","./index.html","./styles.css?v=28","./app.js?v=agent-female-deep-pink-20261216","./manifest.webmanifest","./icon.svg"];
+const CACHE="busnex-counter-shell-v60";
+const FILES=["./","./index.html","./styles.css?v=28","./app.js?v=reservation-uuid-guard-20261218","./manifest.webmanifest","./icon.svg"];
 
 self.addEventListener("install",event=>{
   event.waitUntil(
