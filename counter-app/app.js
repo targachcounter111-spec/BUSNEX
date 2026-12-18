@@ -943,11 +943,19 @@ async function showSeatDetails(seat){
    }catch(permissionError){console.warn("Ticket cancellation permission check unavailable:",permissionError);}
 
   }else if(seat.reservation_id){
-   const {data:rs,error:re}=await supabase.from("ticket_reservation_seats").select("passenger_name,passenger_phone").eq("reservation_id",seat.reservation_id).eq("seat_number",seat.seat_number).maybeSingle();if(re)throw re;
-   const {data:r,error:rr}=await supabase.from("ticket_reservations").select("reservation_type,status,expires_at,counter_id,reserved_by").eq("id",seat.reservation_id).maybeSingle();if(rr)throw rr;
-   const [{data:c,error:ce},{data:u,error:ue}]=await Promise.all([supabase.from("counters").select("name").eq("id",r?.counter_id).maybeSingle(),supabase.from("profiles").select("full_name,mobile_number").eq("id",r?.reserved_by).maybeSingle()]);if(ce)throw ce;if(ue)throw ue;
-   const reservationCounterName=String(c?.name||"").toUpperCase()==="BUSNEX ADMIN"?"SUPER ADMIN":c?.name;
-   showModal("Seat "+seat.seat_number+" · Reserved",'<div class="detail-grid"><div><small>যাত্রীর নাম</small><strong>'+escapeHtml(rs?.passenger_name)+'</strong></div><div><small>যাত্রীর মোবাইল</small><strong>'+escapeHtml(rs?.passenger_phone)+'</strong></div><div><small>Reservation</small><strong>'+escapeHtml(r?.reservation_type)+' · '+escapeHtml(r?.status)+'</strong></div><div><small>Counter</small><strong>'+escapeHtml(reservationCounterName)+'</strong></div><div><small>Counter Mobile</small><strong>'+escapeHtml(u?.mobile_number)+'</strong></div><div><small>Reserved By</small><strong>'+escapeHtml(u?.full_name)+'</strong></div><div><small>Valid Till</small><strong>'+escapeHtml(r?.expires_at?formatDate(r.expires_at):"—")+'</strong></div></div>');
+   const reservationId=String(seat.reservation_id||"").trim();
+   if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(reservationId))throw new Error("এই Seat-এর Reservation ID সঠিক নয়।");
+   const {data:rs,error:re}=await supabase.from("ticket_reservation_seats").select("passenger_name,passenger_phone").eq("reservation_id",reservationId).eq("seat_number",seat.seat_number).maybeSingle();if(re)throw re;
+   const {data:r,error:rr}=await supabase.from("ticket_reservations").select("reservation_type,status,expires_at,counter_id,reserved_by").eq("id",reservationId).maybeSingle();if(rr)throw rr;
+   if(!r)throw new Error("এই Seat-এর Reservation Record পাওয়া যায়নি।");
+   const [counterResult,userResult]=await Promise.all([
+    r.counter_id?supabase.from("counters").select("name").eq("id",r.counter_id).maybeSingle():Promise.resolve({data:null,error:null}),
+    r.reserved_by?supabase.from("profiles").select("full_name,mobile_number").eq("id",r.reserved_by).maybeSingle():Promise.resolve({data:null,error:null})
+   ]);
+   if(counterResult.error)throw counterResult.error;if(userResult.error)throw userResult.error;
+   const c=counterResult.data,u=userResult.data;
+   const reservationCounterName=String(c?.name||"").toUpperCase()==="BUSNEX ADMIN"?"SUPER ADMIN":(c?.name||"—");
+   showModal("Seat "+seat.seat_number+" · Reserved",'<div class="detail-grid"><div><small>যাত্রীর নাম</small><strong>'+escapeHtml(rs?.passenger_name||"—")+'</strong></div><div><small>যাত্রীর মোবাইল</small><strong>'+escapeHtml(rs?.passenger_phone||"—")+'</strong></div><div><small>Reservation</small><strong>'+escapeHtml((r?.reservation_type||"—")+' · '+(r?.status||"—"))+'</strong></div><div><small>Counter</small><strong>'+escapeHtml(reservationCounterName)+'</strong></div><div><small>Counter Mobile</small><strong>'+escapeHtml(u?.mobile_number||"—")+'</strong></div><div><small>Reserved By</small><strong>'+escapeHtml(u?.full_name||"—")+'</strong></div><div><small>Valid Till</small><strong>'+escapeHtml(r?.expires_at?formatDate(r.expires_at):"—")+'</strong></div></div>');
   }else if(status==="held"){
     const {data:h,error:he}=await supabase.from("profiles").select("full_name,login_id,counter_id,mobile_number").eq("id",seat.held_by).maybeSingle();if(he)throw he;
 const heldCounterId=seat.held_counter_id||h?.counter_id;
