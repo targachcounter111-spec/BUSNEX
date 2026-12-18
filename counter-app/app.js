@@ -948,14 +948,24 @@ async function showSeatDetails(seat){
    const {data:rs,error:re}=await supabase.from("ticket_reservation_seats").select("passenger_name,passenger_phone").eq("reservation_id",reservationId).eq("seat_number",seat.seat_number).maybeSingle();if(re)throw re;
    const {data:r,error:rr}=await supabase.from("ticket_reservations").select("reservation_type,status,expires_at,counter_id,reserved_by").eq("id",reservationId).maybeSingle();if(rr)throw rr;
    if(!r)throw new Error("এই Seat-এর Reservation Record পাওয়া যায়নি।");
-   const [counterResult,userResult]=await Promise.all([
-    r.counter_id?supabase.from("counters").select("id,name").eq("id",r.counter_id).maybeSingle():Promise.resolve({data:null,error:null}),
-    r.reserved_by?supabase.from("profiles").select("full_name,login_id,mobile_number,role").eq("id",r.reserved_by).maybeSingle():Promise.resolve({data:null,error:null})
-   ]);
-   if(counterResult.error)throw counterResult.error;if(userResult.error)throw userResult.error;
-   const c=counterResult.data,u=userResult.data;
+   let c=null,u=null;
+   if(String(profile?.id_type||"").toUpperCase()==="OPERATOR"){
+    const {data:contactRows,error:contactError}=await supabase.rpc("busnex_counter_app_reservation_contact",{p_reservation_id:reservationId});
+    if(contactError)throw contactError;
+    const contact=Array.isArray(contactRows)?contactRows[0]:contactRows;
+    if(!contact)throw new Error("Reservation Counter/Manager তথ্য পাওয়া যায়নি।");
+    c={name:contact.counter_name};
+    u={full_name:contact.reserver_name,login_id:contact.reserver_login_id,mobile_number:contact.reserver_mobile,role:contact.reserver_role};
+   }else{
+    const [counterResult,userResult]=await Promise.all([
+     r.counter_id?supabase.from("counters").select("id,name").eq("id",r.counter_id).maybeSingle():Promise.resolve({data:null,error:null}),
+     r.reserved_by?supabase.from("profiles").select("full_name,login_id,mobile_number,role").eq("id",r.reserved_by).maybeSingle():Promise.resolve({data:null,error:null})
+    ]);
+    if(counterResult.error)throw counterResult.error;if(userResult.error)throw userResult.error;
+    c=counterResult.data;u=userResult.data;
+   }
    const isManager=u?.role==="company_manager";
-   const reservationCounterName=isManager?"HEAD OFFICE":(String(c?.name||"").toUpperCase()==="BUSNEX ADMIN"?"SUPER ADMIN":(c?.name||"—"));
+   const reservationCounterName=c?.name||"—";
    const reservedByLabel=isManager?"Manager Name":"Reserved By";
    showModal("Seat "+seat.seat_number+" · Reserved",'<div class="detail-grid"><div><small>যাত্রীর নাম</small><strong>'+escapeHtml(rs?.passenger_name||"—")+'</strong></div><div><small>যাত্রীর মোবাইল</small><strong>'+escapeHtml(rs?.passenger_phone||"—")+'</strong></div><div><small>Reservation</small><strong>'+escapeHtml((r?.reservation_type||"—")+' · '+(r?.status||"—"))+'</strong></div><div><small>Reserve করা Counter</small><strong>'+escapeHtml(reservationCounterName)+'</strong></div><div><small>Counter Phone Number</small><strong>'+escapeHtml(u?.mobile_number||"—")+'</strong></div><div><small>'+reservedByLabel+'</small><strong>'+escapeHtml(u?.full_name||"—")+'</strong></div><div><small>Operator / Agent ID</small><strong>'+escapeHtml(u?.login_id||"—")+'</strong></div><div><small>Valid Till</small><strong>'+escapeHtml(r?.expires_at?formatDate(r.expires_at):"—")+'</strong></div></div>');;
   }else if(status==="held"){
