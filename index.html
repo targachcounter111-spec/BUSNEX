@@ -8541,19 +8541,17 @@ async function appendBookingSeatPicker(trip,card,confirmPastDate,readOnly = fals
 .bnx-road-bus{position:absolute;z-index:2;left:0;bottom:11%;width:clamp(260px,48vw,540px);aspect-ratio:1000/300;transform:translate3d(var(--bus-start,110vw),0,0);animation-name:bnxBusDrive;animation-timing-function:linear;animation-iteration-count:infinite;cursor:pointer;filter:drop-shadow(0 7px 6px rgba(0,0,0,.32));will-change:transform;backface-visibility:hidden}
 .bnx-road-bus:hover{animation-play-state:paused;filter:drop-shadow(0 11px 10px rgba(0,0,0,.42)) brightness(1.04)}
 .bnx-road-bus svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-.bnx-svg-notice-title{font-family:Arial,"Noto Sans Bengali",sans-serif;font-size:19px;font-weight:1000;fill:#a20d16;stroke:#fff6d2;stroke-width:.65px;paint-order:stroke;text-shadow:0 1px 2px #fff}
+.bnx-svg-notice-title{font-family:Arial,"Noto Sans Bengali",sans-serif;font-size:19px;font-weight:1000;fill:#a20d16;stroke:#fff6d2;stroke-width:.65px;paint-order:stroke}
 .bnx-svg-notice-message{font-family:Arial,"Noto Sans Bengali",sans-serif;font-size:16px;font-weight:1000;fill:#27100a;stroke:#fff2b5;stroke-width:.55px;paint-order:stroke}
 .bnx-priority-urgent .bnx-svg-notice-title{fill:#8e0009}
 .bnx-priority-urgent .bnx-svg-notice-message{fill:#56080b}
 .bnx-wheel-spin{animation:bnxWheelRotate .7s linear infinite;transform-box:fill-box;transform-origin:center}
 .bnx-road-bus:hover,.bnx-road-bus.bnx-user-paused{animation-play-state:paused!important}
 .bnx-road-bus:hover .bnx-wheel-spin,.bnx-road-bus.bnx-user-paused .bnx-wheel-spin{animation-play-state:paused!important}
-@media(max-width:650px){.bnx-svg-notice-title{font-size:19px}.bnx-svg-notice-message{font-size:15px}}
-@keyframes bnxBusDrive{from{transform:translate3d(var(--bus-start,110vw),0,0)}to{transform:translate3d(-115%,0,0)}}100%{transform:translate3d(-115%,0,0)}}
+@keyframes bnxBusDrive{from{transform:translate3d(var(--bus-start,110vw),0,0)}to{transform:translate3d(-115%,0,0)}}
 @keyframes bnxRoadLines{to{background-position:-86px 0}}
 @keyframes bnxWheelRotate{to{transform:rotate(360deg)}}
-@media(max-width:650px){.bnx-notice-road{height:150px;border-radius:13px}.bnx-road-bus{width:300px;bottom:12%}.bnx-svg-notice-title{font-size:22px}.bnx-svg-notice-message{font-size:18px}}.bnx-svg-notice-message{font-size:18px}}
-@media(prefers-reduced-motion:reduce){.bnx-road-lane{animation:none!important}.bnx-road-bus{animation-duration:var(--bus-duration)!important}}
+@media(max-width:650px){.bnx-notice-road{height:150px;border-radius:13px}.bnx-road-bus{width:300px;bottom:12%}.bnx-svg-notice-title{font-size:19px}.bnx-svg-notice-message{font-size:15px}}
 </style>
 </head>
 <body>${printMarkup}</body>
