@@ -2978,7 +2978,7 @@ async function disableAllCompanyNotices(kind){
 
 function bnxSplitNoticeText(value,maxLength=150){const words=String(value||"").trim().split(/\s+/);const chunks=[];let part="";for(const word of words){if(!word)continue;if(part&&((part+" "+word).length>maxLength)){chunks.push(part);part=word;}else part+=(part?" ":"")+word;}if(part)chunks.push(part);return chunks.length?chunks:[""];}
 function bnxBuildNoticeBus(row,part,index,total){
-const bus=document.createElement("article");bus.className="bnx-road-bus bnx-priority-"+(row.priority||"normal");bus.setAttribute("aria-label",(row.title||"Notice")+": "+part);bus.style.setProperty("--bus-delay",String(index*7.5)+"s");
+const bus=document.createElement("article");bus.className="bnx-road-bus bnx-priority-"+(row.priority||"normal");bus.setAttribute("aria-label",(row.title||"Notice")+": "+part);bus.style.setProperty("--bus-delay",String(-index*7.5)+"s");
 const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");svg.setAttribute("viewBox","0 0 1000 300");svg.setAttribute("aria-hidden","true");
 svg.innerHTML='<defs><linearGradient id="bnxBusRed" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff6868"/><stop offset=".38" stop-color="#e3131d"/><stop offset="1" stop-color="#870711"/></linearGradient><linearGradient id="bnxBusGlass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#355365"/><stop offset="1" stop-color="#081722"/></linearGradient><linearGradient id="bnxBodyBoard" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff5c7"/><stop offset="1" stop-color="#ffc83d"/></linearGradient></defs><ellipse cx="505" cy="282" rx="445" ry="11" fill="#111" opacity=".28"/><path d="M55 95 Q62 42 145 38 L890 38 Q954 39 972 92 L982 225 Q978 252 946 255 L80 255 Q30 252 28 220 L30 130 Q31 106 55 95Z" fill="url(#bnxBusRed)" stroke="#790810" stroke-width="8"/><path d="M83 98 Q95 59 151 56 L891 56 Q929 57 947 98 L938 151 L93 151Z" fill="url(#bnxBusGlass)" stroke="#171d22" stroke-width="8"/><path d="M96 63 L178 62 L160 145 L88 145Z" fill="#152b3a" stroke="#b7c5ce" stroke-width="5"/><path d="M190 62 H340 V145 H174Z M352 62 H500 V145 H350Z M512 62 H660 V145 H512Z M672 62 H820 V145 H672Z M832 62 H928 L918 145 H832Z" fill="url(#bnxBusGlass)" stroke="#b7c5ce" stroke-width="5"/><path d="M180 153 H930 V166 H180Z" fill="#850c15"/><path d="M70 171 Q80 165 105 165 H917 Q938 165 940 180 V226 Q937 236 918 237 H98 Q72 236 70 222Z" fill="url(#bnxBodyBoard)" stroke="#fff0b0" stroke-width="5"/><path d="M70 171 H940" stroke="#fff" stroke-width="3" opacity=".8"/><path d="M80 229 H930" stroke="#7b0a11" stroke-width="5" opacity=".7"/><rect x="948" y="177" width="16" height="36" rx="3" fill="#f3e8d0"/><rect x="34" y="187" width="18" height="22" rx="5" fill="#f8e8c4"/><path d="M60 104 L40 157 M975 106 L988 160" stroke="#ffb0a6" stroke-width="5" opacity=".8"/><rect x="530" y="30" width="110" height="10" rx="4" fill="#b7c2ca"/>';
 const ns="http://www.w3.org/2000/svg";
@@ -8534,11 +8534,11 @@ async function appendBookingSeatPicker(trip,card,confirmPastDate,readOnly = fals
 <style id="busnex-moving-notice-road">
 #companyNoticeBannerArea.company-notice-board{display:block!important;width:100%;margin:0 0 18px;padding:0;overflow:hidden;background:transparent;border:0}
 #companyNoticeBannerArea.hidden{display:none!important}
-.bnx-notice-road{position:relative;width:100%;height:clamp(178px,21vw,238px);overflow:hidden;isolation:isolate;border-radius:17px;background:linear-gradient(180deg,#f7fbf8 0%,#e7eee9 48%,#d6ded8 49%,#c5cec8 100%);box-shadow:inset 0 0 0 1px rgba(30,70,48,.10),0 8px 22px rgba(25,48,34,.09)}
+.bnx-notice-road{position:relative;width:100%;height:clamp(150px,17vw,190px);overflow:hidden;isolation:isolate;border-radius:17px;background:linear-gradient(180deg,#f7fbf8 0%,#e7eee9 48%,#d6ded8 49%,#c5cec8 100%);box-shadow:inset 0 0 0 1px rgba(30,70,48,.10),0 8px 22px rgba(25,48,34,.09)}
 .bnx-road-asphalt{position:absolute;left:0;right:0;bottom:0;height:39%;background:linear-gradient(180deg,#626a6b,#30383b 42%,#20272a);box-shadow:inset 0 4px 5px rgba(255,255,255,.16)}
 .bnx-road-asphalt:before{content:"";position:absolute;left:0;right:0;top:4px;height:2px;background:rgba(255,255,255,.35)}
 .bnx-road-lane{position:absolute;left:0;right:0;top:53%;height:4px;background:repeating-linear-gradient(90deg,#f9e7a8 0 46px,transparent 46px 86px);opacity:.95;animation:bnxRoadLines 1.1s linear infinite}
-.bnx-road-bus{position:absolute;z-index:2;left:0;bottom:10%;width:clamp(390px,72vw,780px);aspect-ratio:1000/300;transform:translateX(110vw);animation:bnxBusDrive 24s linear infinite;animation-delay:var(--bus-delay,0s);cursor:pointer;filter:drop-shadow(0 9px 7px rgba(0,0,0,.32));will-change:transform}
+.bnx-road-bus{position:absolute;z-index:2;left:0;bottom:11%;width:clamp(260px,48vw,540px);aspect-ratio:1000/300;transform:translate3d(110vw,0,0);animation:bnxBusDrive 18s linear infinite;animation-delay:var(--bus-delay,0s);cursor:pointer;filter:drop-shadow(0 7px 6px rgba(0,0,0,.32));will-change:transform;backface-visibility:hidden}
 .bnx-road-bus:hover{animation-play-state:paused;filter:drop-shadow(0 11px 10px rgba(0,0,0,.42)) brightness(1.04)}
 .bnx-road-bus svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .bnx-svg-notice-title{font-family:Arial,"Noto Sans Bengali",sans-serif;font-size:19px;font-weight:1000;fill:#a20d16;stroke:#fff6d2;stroke-width:.65px;paint-order:stroke;text-shadow:0 1px 2px #fff}
@@ -8549,9 +8549,10 @@ async function appendBookingSeatPicker(trip,card,confirmPastDate,readOnly = fals
 .bnx-road-bus:hover,.bnx-road-bus.bnx-user-paused{animation-play-state:paused!important}
 .bnx-road-bus:hover .bnx-wheel-spin,.bnx-road-bus.bnx-user-paused .bnx-wheel-spin{animation-play-state:paused!important}
 @media(max-width:650px){.bnx-svg-notice-title{font-size:19px}.bnx-svg-notice-message{font-size:15px}}
-@keyframes bnxBusDrive{0%{transform:translateX(110vw)}100%{transform:translateX(-115%)}}
-@keyframes bnxRoadLines{to{background-position:-86px 0}}\n@keyframes bnxWheelRotate{to{transform:rotate(360deg)}}
-@media(max-width:650px){.bnx-notice-road{height:178px;border-radius:13px}.bnx-road-bus{width:500px;max-width:none;bottom:10%;animation-duration:21s}.bnx-bus-window-notice{left:18.3%;top:19.5%;width:75%;height:29%}.bnx-bus-window-pane{font-size:8px;padding:0 1px}.bnx-bus-window-title{font-size:7px;padding:1px 3px}}
+@keyframes bnxBusDrive{0%{transform:translate3d(110vw,0,0)}100%{transform:translate3d(-115%,0,0)}}
+@keyframes bnxRoadLines{to{background-position:-86px 0}}
+@keyframes bnxWheelRotate{to{transform:rotate(360deg)}}
+@media(max-width:650px){.bnx-notice-road{height:150px;border-radius:13px}.bnx-road-bus{width:300px;max-width:none;bottom:12%;animation-duration:16s}.bnx-svg-notice-title{font-size:22px}.bnx-svg-notice-message{font-size:18px}}
 @media(prefers-reduced-motion:reduce){.bnx-road-bus,.bnx-road-lane{animation:none!important}.bnx-road-bus{transform:translateX(0);left:4%;}}
 </style>
 </head>
