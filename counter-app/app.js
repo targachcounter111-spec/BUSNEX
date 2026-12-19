@@ -971,7 +971,8 @@ async function showSeatDetails(seat){
   }else if(status==="held"){
     const {data:h,error:he}=await supabase.from("profiles").select("full_name,login_id,counter_id,mobile_number").eq("id",seat.held_by).maybeSingle();if(he)throw he;
 const heldCounterId=seat.held_counter_id||h?.counter_id;
-     const {data:c,error:ce}=heldCounterId?await supabase.from("counters").select("name").eq("id",heldCounterId).maybeSingle():{data:null,error:null};
+     const {data:c,error:ce}=heldCounterId?await supabase.from("counters").select("name").eq("id",heldCounterId).maybeSingle():{data:null,error:null};if(ce)throw ce;
+     const heldUntil=seat.hold_until?formatDate(seat.hold_until):"সময় পাওয়া যায়নি";
     showModal("Seat "+seat.seat_number+" · HOLD",'<div class="detail-grid"><div><small>Hold করেছে</small><strong>'+escapeHtml(h?.full_name||h?.login_id||"BUSNEX User")+'</strong></div><div><small>Counter Number / Name</small><strong>'+escapeHtml(c?.name||h?.login_id||"—")+'</strong></div><div><small>Login ID</small><strong>'+escapeHtml(h?.login_id||"—")+'</strong></div><div><small>Counter Mobile</small><strong>'+escapeHtml(h?.mobile_number||"—")+'</strong></div><div><small>Hold Expiry · Bangladesh Time</small><strong>'+escapeHtml(heldUntil)+'</strong></div></div>');
    }else{showModal("Seat "+seat.seat_number+" · "+status.toUpperCase(),'<p>এই Seat বর্তমানে '+escapeHtml(status)+' অবস্থায় আছে।</p>');}
  }catch(e){showModal("Seat "+seat.seat_number,'<p class="message error">তথ্য পাওয়া যায়নি: '+escapeHtml(e.message)+'</p>');}
