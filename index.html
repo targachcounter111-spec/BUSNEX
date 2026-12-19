@@ -3078,6 +3078,8 @@ function syncBusnexTabAccountGuard(session, eventName = "") {
 }
 
 async function loadDashboardStats() {
+  const profile = currentProfile;
+  if (!profile?.role) return;
   const message = $("dashboardMessage");
   const fields = ["dashboardTrips","dashboardTickets","dashboardSeats","dashboardCounters"];
   fields.forEach(id => { $(id).textContent = "…"; });
@@ -3099,7 +3101,7 @@ async function loadDashboardStats() {
       .gte("departure_time",startISO)
       .lt("departure_time",endISO);
 
-    if (currentProfile.role !== "super_admin") {
+    if (profile.role !== "super_admin") {
       if (!currentProfile.company_id) throw new Error("আপনার Company Assignment পাওয়া যায়নি।");
       tripQuery = tripQuery.eq("company_id",currentProfile.company_id);
     } else if (activeCompanyId) {
@@ -3119,8 +3121,8 @@ async function loadDashboardStats() {
         .eq("status","sold")
         .gte("created_at",startISO)
         .lt("created_at",endISO);
-      if (currentProfile.role === "counter_operator") {
-        ticketQuery = ticketQuery.eq("counter_id",currentProfile.counter_id);
+      if (profile.role === "counter_operator") {
+        ticketQuery = ticketQuery.eq("counter_id",profile.counter_id);
       }
       const {count,error} = await ticketQuery;
       if (error) throw error;
@@ -3137,8 +3139,8 @@ async function loadDashboardStats() {
 
     let counterQuery = supabase.from("counters")
       .select("id",{count:"exact",head:true});
-    if (currentProfile.role !== "super_admin") {
-      counterQuery = counterQuery.eq("company_id",currentProfile.company_id);
+    if (profile.role !== "super_admin") {
+      counterQuery = counterQuery.eq("company_id",profile.company_id);
     } else if (activeCompanyId) {
       counterQuery = counterQuery.eq("company_id",activeCompanyId);
     }
@@ -3157,6 +3159,111 @@ async function loadDashboardStats() {
     message.textContent = "Dashboard-এর তথ্য লোড হয়নি: " + (error.message || "অজানা সমস্যা");
     message.className = "message section error";
   }
+}
+
+let billReminderShownForSession = false;
+let billReminderTimer = null;
+
+function fillBillReminderCompanyOptions() {
+  const select=$("billReminderCompanySelect");
+  if(!select)return;
+  const previous=select.value;
+  select.innerHTML='<option value="">Company নির্বাচন করুন</option>';
+  (companies||[]).forEach(company=>{
+    const option=document.createElement("option");
+    option.value=company.id; option.textContent=company.name;
+    select.appendChild(option);
+  });
+  if(companies.some(company=>company.id===previous))select.value=previous;
+}
+
+async function loadBillReminderAdminSettings() {
+  if(currentProfile?.role!=="super_admin")return;
+  const companyId=$("billReminderCompanySelect").value;
+  const message=$("billReminderAdminMessage");
+  if(!companyId){message.textContent="প্রথমে Company নির্বাচন করুন।";message.className="message error";return;}
+  message.textContent="সেটিং লোড হচ্ছে...";message.className="message";
+  try{
+    const {data,error}=await supabase.from("company_bill_reminders")
+      .select("message,payment_deadline,is_active").eq("company_id",companyId).maybeSingle();
+    if(error)throw error;
+    $("billReminderMessage").value=data?.message||"আপনার কোম্পানির বকেয়া বিল দ্রুত পরিশোধ করুন।";
+    $("billReminderDeadline").value=data?.payment_deadline||"";
+    $("billReminderEnabled").checked=data?.is_active===true;
+    message.textContent=data?"বর্তমান Reminder সেটিং লোড হয়েছে।":"এই Company-এর Reminder এখনো তৈরি হয়নি।";
+    message.className="message ok";
+  }catch(error){message.textContent="লোড করা যায়নি: "+error.message;message.className="message error";}
+}
+
+async function disableBillReminderAdminSetting() {
+  if(currentProfile?.role!=="super_admin")return;
+  const companyId=$("billReminderCompanySelect").value;
+  const status=$("billReminderAdminMessage");
+  if(!companyId){status.textContent="প্রথমে Company নির্বাচন করুন।";status.className="message error";return;}
+  const button=$("disableBillReminderButton");button.disabled=true;
+  status.textContent="Reminder বন্ধ করা হচ্ছে...";status.className="message";
+  try{
+    const {data:userData,error:userError}=await supabase.auth.getUser();
+    if(userError)throw userError;
+    const {data,error}=await supabase.from("company_bill_reminders")
+      .update({is_active:false,updated_by:userData.user.id})
+      .eq("company_id",companyId).select("id").maybeSingle();
+    if(error)throw error;
+    if(!data)throw new Error("এই Company-এর Reminder সেটিং পাওয়া যায়নি।");
+    $("billReminderEnabled").checked=false;
+    status.textContent="Reminder সম্পূর্ণ OFF করা হয়েছে। এই Company-এর Manager ও Counter-এ আর দেখাবে না।";
+    status.className="message ok";
+  }catch(error){status.textContent="বন্ধ করা যায়নি: "+error.message;status.className="message error";}
+  finally{button.disabled=false;}
+}
+
+async function saveBillReminderAdminSettings() {
+  if(currentProfile?.role!=="super_admin")return;
+  const companyId=$("billReminderCompanySelect").value;
+  const message=$("billReminderMessage").value.trim();
+  const deadline=$("billReminderDeadline").value;
+  const enabled=$("billReminderEnabled").checked;
+  const status=$("billReminderAdminMessage");
+  if(!companyId||!deadline||!message){status.textContent="Company, Message এবং শেষ তারিখ পূরণ করুন।";status.className="message error";return;}
+  const button=$("saveBillReminderButton");button.disabled=true;
+  status.textContent="সংরক্ষণ হচ্ছে...";status.className="message";
+  try{
+    const {data:userData,error:userError}=await supabase.auth.getUser();
+    if(userError)throw userError;
+    const payload={company_id:companyId,message,payment_deadline:deadline,is_active:enabled,updated_by:userData.user.id};
+    const {error}=await supabase.from("company_bill_reminders").upsert(payload,{onConflict:"company_id"});
+    if(error)throw error;
+    status.textContent=enabled?"Reminder ON করা হয়েছে। নির্বাচিত Company-এর Manager ও Counter Dashboard-এ দেখাবে।":"Reminder OFF করা হয়েছে। আর দেখাবে না।";
+    status.className="message ok";
+  }catch(error){status.textContent="সংরক্ষণ হয়নি: "+error.message;status.className="message error";}
+  finally{button.disabled=false;}
+}
+
+function showCompanyBillReminder(reminder) {
+  if(billReminderShownForSession||!reminder||reminder.is_active!==true)return;
+  billReminderShownForSession=true;
+  let overlay=document.getElementById("busnexBillReminderOverlay");
+  if(!overlay){
+    overlay=document.createElement("div");overlay.id="busnexBillReminderOverlay";overlay.hidden=true;
+    const card=document.createElement("div");card.className="bnx-bill-card";
+    const icon=document.createElement("div");icon.className="bnx-bill-icon";icon.textContent="৳";
+    const heading=document.createElement("h2");heading.textContent="জরুরি বিল পরিশোধের নোটিশ";
+    const company=document.createElement("div");company.className="bnx-bill-company";
+    const body=document.createElement("p");body.className="bnx-bill-message";
+    const deadline=document.createElement("div");deadline.className="bnx-bill-deadline";
+    const foot=document.createElement("div");foot.className="bnx-bill-foot";foot.textContent="অনুগ্রহ করে নির্ধারিত সময়ের মধ্যে বকেয়া বিল পরিশোধ করুন।";
+    const progress=document.createElement("div");progress.className="bnx-bill-progress";
+    const bar=document.createElement("span");progress.appendChild(bar);
+    card.append(icon,heading,company,body,deadline,foot,progress);overlay.appendChild(card);document.body.appendChild(overlay);
+  }
+  const children=overlay.querySelector(".bnx-bill-card").children;
+  children[2].textContent=reminder.company_name||activeCompanyName||currentProfile?.company_name||"আপনার Company";
+  children[3].textContent=reminder.message||"আপনার কোম্পানির বকেয়া বিল দ্রুত পরিশোধ করুন।";
+  const d=new Date(reminder.payment_deadline+"T00:00:00");
+  children[4].textContent="বিল পরিশোধের শেষ তারিখ: "+(Number.isNaN(d.getTime())?reminder.payment_deadline:d.toLocaleDateString("bn-BD",{year:"numeric",month:"long",day:"numeric",timeZone:"Asia/Dhaka"}));
+  overlay.hidden=false;
+  if(billReminderTimer)clearTimeout(billReminderTimer);
+  billReminderTimer=setTimeout(()=>{overlay.hidden=true;},10000);
 }
 
 let maintenanceWatchTimer = null;
@@ -3687,8 +3794,8 @@ async function loadCompanyBranding() {
     if (currentProfile?.role !== "super_admin") $("topbarCompany").textContent = name;
     $("counterCompanyBrandName").textContent = name.toUpperCase();
     renderCompanyLogo(data?.logo_path, name);
-    $("counterCompanyBrandMeta").textContent = currentProfile?.role === "super_admin" ? "Super Admin • Company Workspace" : roleText(currentProfile.role);
-    $("counterCompanyBrandId").textContent = currentProfile?.role === "super_admin" ? "Global Management Access" : (currentProfile.role === "counter_operator" ? "Counter ID: " : "Manager ID: ") + (currentProfile.login_id || "—");
+    $("counterCompanyBrandMeta").textContent = currentProfile?.role === "super_admin" ? "Super Admin • Company Workspace" : roleText(currentProfile?.role);
+    $("counterCompanyBrandId").textContent = currentProfile?.role === "super_admin" ? "Global Management Access" : ((currentProfile?.role === "counter_operator" ? "Counter ID: " : "Manager ID: ") + (currentProfile?.login_id || "—"));
 
     // Show the exact counter assigned to this operator; RLS permits an operator
     // to read only their own counter row. Other roles display their role name.
