@@ -1159,3 +1159,184 @@ footer{color:var(--app-muted);letter-spacing:1.2px}
 :root[data-theme="light"] #themeToggle{color:#17613a!important;background:#eaf5ee!important;border-color:#c9ded0!important}
 #themeToggle{min-height:38px;padding:7px 11px;border-radius:12px;font-size:12px;white-space:nowrap}
 @media(max-width:520px){#themeToggle{padding:7px 9px;font-size:11px}.top-actions{gap:5px}}
+
+
+/* BUSNEX premium light theme refinement */
+:root[data-theme="light"]{
+  --light-ink:#183b2a;
+  --light-muted:#667d70;
+  --light-line:#dce9e0;
+  --light-green:#087c48;
+  --light-cyan:#087f98;
+}
+:root[data-theme="light"] body{
+  background:
+    radial-gradient(ellipse at 8% 4%,rgba(87,202,145,.16),transparent 34%),
+    radial-gradient(ellipse at 94% 18%,rgba(74,177,205,.12),transparent 30%),
+    linear-gradient(145deg,#f7fbf8 0%,#edf5f0 52%,#f5faf7 100%)!important;
+  background-attachment:fixed!important;
+}
+:root[data-theme="light"] .topbar{
+  background:rgba(255,255,255,.82)!important;
+  border-bottom:1px solid rgba(190,216,199,.72)!important;
+  box-shadow:0 8px 30px rgba(29,76,49,.065)!important;
+  backdrop-filter:blur(18px) saturate(145%)!important;
+  -webkit-backdrop-filter:blur(18px) saturate(145%)!important;
+}
+:root[data-theme="light"] .brand-mark{
+  background:linear-gradient(145deg,#07975a,#087e9b)!important;
+  border:1px solid rgba(255,255,255,.55)!important;
+  box-shadow:0 5px 14px rgba(8,126,78,.22)!important;
+}
+:root[data-theme="light"] .welcome,
+:root[data-theme="light"] .compact{
+  position:relative;isolation:isolate;overflow:hidden;
+  background:linear-gradient(118deg,#e5f8ec 0%,#f8fffb 48%,#e5f4f7 100%)!important;
+  border:1px solid rgba(164,207,181,.72)!important;
+  border-radius:23px!important;
+  box-shadow:0 16px 38px rgba(34,93,58,.10),inset 0 1px 0 rgba(255,255,255,.95)!important;
+}
+:root[data-theme="light"] .welcome::after,
+:root[data-theme="light"] .compact::after{
+  content:"";position:absolute;z-index:-1;width:210px;height:210px;right:-90px;top:-112px;
+  border-radius:50%;background:radial-gradient(circle,rgba(24,174,111,.17),rgba(24,174,111,0) 70%);
+  pointer-events:none;
+}
+:root[data-theme="light"] .welcome .eyebrow,
+:root[data-theme="light"] .compact .eyebrow{color:#078653!important;letter-spacing:2.2px}
+:root[data-theme="light"] .welcome h1,
+:root[data-theme="light"] .compact h1{color:#173e2b!important;letter-spacing:-.65px}
+:root[data-theme="light"] .welcome p,
+:root[data-theme="light"] .compact p{color:#567365!important}
+:root[data-theme="light"] .panel,
+:root[data-theme="light"] .trip-card,
+:root[data-theme="light"] .role-tool-card,
+:root[data-theme="light"] .reservation-card,
+:root[data-theme="light"] .ticket-panel,
+:root[data-theme="light"] .reservation-panel{
+  background:rgba(255,255,255,.86)!important;
+  border:1px solid rgba(210,228,216,.94)!important;
+  border-radius:19px!important;
+  box-shadow:0 9px 26px rgba(35,83,53,.055),inset 0 1px 0 rgba(255,255,255,.98)!important;
+  backdrop-filter:blur(12px)!important;
+}
+:root[data-theme="light"] .trip-card{
+  transition:transform .22s ease,box-shadow .22s ease,border-color .22s ease!important;
+}
+:root[data-theme="light"] .trip-card:hover{
+  transform:translateY(-3px)!important;border-color:#a9d4b8!important;
+  box-shadow:0 15px 32px rgba(35,105,64,.11)!important;
+}
+:root[data-theme="light"] .schedule-heading h2,
+:root[data-theme="light"] #tripDetails h2,
+:root[data-theme="light"] .toolbar strong{color:#183f2b!important}
+:root[data-theme="light"] .schedule-heading .eyebrow{color:#078653!important}
+:root[data-theme="light"] .day-chip{
+  border-radius:16px!important;background:rgba(255,255,255,.9)!important;
+  border:1px solid #d9e8de!important;box-shadow:0 5px 16px rgba(37,85,54,.06)!important;
+  transition:transform .2s ease,box-shadow .2s ease!important;
+}
+:root[data-theme="light"] .day-chip.active{
+  background:linear-gradient(145deg,#078b53,#087f9b)!important;border-color:transparent!important;
+  box-shadow:0 9px 20px rgba(8,139,83,.22)!important;
+}
+:root[data-theme="light"] .trip-coach,
+:root[data-theme="light"] .status{
+  background:#eaf7ef!important;border:1px solid #d2eadb!important;color:#17653d!important;
+}
+:root[data-theme="light"] .trip-fare{color:#078653!important;font-weight:900}
+:root[data-theme="light"] .trip-time{color:#173e2b!important}
+:root[data-theme="light"] .trip-open,
+:root[data-theme="light"] .primary{
+  color:#fff!important;background:linear-gradient(110deg,#07894f,#087f9b)!important;
+  border:1px solid rgba(5,119,73,.15)!important;
+  box-shadow:0 6px 15px rgba(8,130,79,.17)!important;
+}
+:root[data-theme="light"] .secondary,
+:root[data-theme="light"] .quiet,
+:root[data-theme="light"] .back,
+:root[data-theme="light"] #themeToggle{
+  color:#17613d!important;background:rgba(239,249,242,.94)!important;
+  border:1px solid #cfe3d5!important;box-shadow:0 2px 7px rgba(32,85,51,.035)!important;
+}
+:root[data-theme="light"] .login-form input,
+:root[data-theme="light"] .passenger-form input,
+:root[data-theme="light"] .passenger-form select,
+:root[data-theme="light"] #reservationTill,
+:root[data-theme="light"] #reservationCounter{
+  background:rgba(255,255,255,.96)!important;border:1px solid #d1e2d7!important;
+  border-radius:12px!important;color:#183b2a!important;
+  box-shadow:inset 0 1px 2px rgba(27,70,43,.025)!important;
+}
+:root[data-theme="light"] .login-form input:focus,
+:root[data-theme="light"] .passenger-form input:focus,
+:root[data-theme="light"] .passenger-form select:focus{
+  border-color:#26a66d!important;box-shadow:0 0 0 4px rgba(38,166,109,.12)!important;outline:0!important;
+}
+:root[data-theme="light"] .bus-shell{
+  background:linear-gradient(155deg,#fbfefc,#edf6f0)!important;
+  border:1px solid #cfe2d5!important;border-radius:28px!important;
+  box-shadow:inset 0 1px 0 #fff,0 15px 34px rgba(31,83,51,.09)!important;
+}
+:root[data-theme="light"] .bus-front{
+  background:linear-gradient(100deg,#e5f2e9,#e7f3f6)!important;
+  border:1px solid #cfe1d5!important;border-radius:15px!important;
+}
+:root[data-theme="light"] .seat.available{
+  background:linear-gradient(180deg,#fff,#f6fbf8)!important;
+  border:1px solid #bcd3c4!important;color:#28563a!important;
+  box-shadow:0 3px 7px rgba(35,83,52,.08),inset 0 1px 0 #fff!important;
+}
+:root[data-theme="light"] .seat.available:hover:not(:disabled){
+  border-color:#40ad77!important;box-shadow:0 7px 15px rgba(25,145,83,.16)!important;
+}
+:root[data-theme="light"] .seat.selected{
+  background:linear-gradient(145deg,#078b53,#087f9b)!important;
+  border-color:#087d58!important;color:#fff!important;
+  box-shadow:0 0 0 3px rgba(8,139,83,.14),0 5px 13px rgba(8,139,83,.2)!important;
+}
+:root[data-theme="light"] .seat-legend,
+:root[data-theme="light"] .toolbar{
+  background:rgba(255,255,255,.72)!important;border:1px solid #dce9e0!important;
+  border-radius:14px!important;padding:11px 13px!important;
+}
+:root[data-theme="light"] .passenger-form{
+  background:rgba(255,255,255,.91)!important;border:1px solid #d5e6da!important;
+  box-shadow:0 10px 28px rgba(35,83,53,.06)!important;
+}
+:root[data-theme="light"] .selected-fare-summary{
+  background:linear-gradient(145deg,#f4fbf6,#f0f8fa)!important;
+  border:1px solid #d3e7da!important;border-radius:15px!important;
+}
+:root[data-theme="light"] .fare-payable{
+  background:linear-gradient(110deg,#e2f6e9,#e4f3f6)!important;border:1px solid #b9dfc7!important;
+  border-radius:12px!important;
+}
+:root[data-theme="light"] .trip-status-dock{
+  background:rgba(255,255,255,.91)!important;border:1px solid #cfe3d5!important;
+  box-shadow:0 14px 36px rgba(28,77,47,.14)!important;
+  backdrop-filter:blur(20px) saturate(150%)!important;
+}
+:root[data-theme="light"] .trip-dock-counts span{
+  background:#f0f8f3!important;border:1px solid #dfede3!important;border-radius:10px!important;
+}
+:root[data-theme="light"] .detail-modal{background:rgba(18,48,32,.38)!important;backdrop-filter:blur(5px)!important}
+:root[data-theme="light"] .detail-modal-card{
+  background:rgba(255,255,255,.97)!important;border:1px solid #d6e7dc!important;
+  border-radius:22px!important;box-shadow:0 22px 65px rgba(17,54,33,.2)!important;
+}
+:root[data-theme="light"] .detail-grid>div{
+  background:linear-gradient(145deg,#fff,#f2f9f4)!important;border:1px solid #dcebe1!important;
+  border-radius:13px!important;
+}
+:root[data-theme="light"] .sold-group-table{border-radius:13px!important;overflow:hidden}
+:root[data-theme="light"] .sold-group-table th{background:#eaf6ef!important;color:#205b39!important}
+:root[data-theme="light"] #themeToggle{font-weight:800!important}
+:root[data-theme="light"] footer{color:#789083!important}
+@media(max-width:520px){
+  :root[data-theme="light"] .welcome,:root[data-theme="light"] .compact{border-radius:19px!important}
+  :root[data-theme="light"] .panel,:root[data-theme="light"] .trip-card{border-radius:16px!important}
+}
+@media(prefers-reduced-motion:reduce){
+  :root[data-theme="light"] .trip-card,:root[data-theme="light"] .day-chip{transition:none!important}
+}
