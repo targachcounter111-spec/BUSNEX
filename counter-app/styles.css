@@ -1488,3 +1488,67 @@ footer{color:var(--app-muted);letter-spacing:1.2px}
 :root[data-theme="light"] .fare-payable strong{color:#087c48!important}
 :root[data-theme="light"] .detail-modal{background:rgba(0,0,0,.35)!important}
 :root[data-theme="light"] .detail-modal-card{background:#fff!important}
+
+
+/* FINAL LIGHT MODE NORMALIZER: remove every green-tinted surface throughout the app. */
+:root[data-theme="light"] body,
+:root[data-theme="light"] body *:not(.seat):not(.legend-dot):not(.detail-modal) {
+  background-color:#fff!important;
+  background-image:none!important;
+  border-color:#e5e7eb!important;
+  box-shadow:none!important;
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+}
+:root[data-theme="light"] body *::before,
+:root[data-theme="light"] body *::after {
+  background-image:none!important;
+  box-shadow:none!important;
+}
+:root[data-theme="light"] #detailModal {
+  background:rgba(0,0,0,.38)!important;
+}
+:root[data-theme="light"] #appUpdateBanner,
+:root[data-theme="light"] #appUpdateBanner * {
+  background:#fff!important;
+  color:#172b21!important;
+  border-color:#e5e7eb!important;
+}
+/* Keep seat-state colours intact: they communicate live ticket status. */
+:root[data-theme="light"] #tripView .seat.available {
+  background:#fff!important;color:#263b2f!important;border:1px solid #cbd5ce!important;
+}
+:root[data-theme="light"] #tripView .seat.selected {
+  background:#087c48!important;color:#fff!important;border:1px solid #087c48!important;
+}
+:root[data-theme="light"] #tripView .seat.sold.own-male-sold {
+  background:#6ee7b7!important;background-color:#6ee7b7!important;border:2px solid #34d399!important;color:#064e3b!important;
+}
+:root[data-theme="light"] #tripView .seat.sold.own-female-sold {
+  background:#fbcfe8!important;background-color:#fbcfe8!important;border:2px solid #ec4899!important;color:#831843!important;
+}
+:root[data-theme="light"] #tripView .seat.sold.sold-other-male {
+  background:#ef4444!important;background-color:#ef4444!important;border:2px solid #dc2626!important;color:#fff!important;
+}
+:root[data-theme="light"] #tripView .seat.sold.sold-other-female {
+  background:#ff1493!important;background-color:#ff1493!important;border:2px solid #c71585!important;color:#fff!important;
+}
+:root[data-theme="light"] #tripView .seat.held {
+  background:#6d4db2!important;color:#fff!important;border:2px solid #a78bfa!important;
+}
+:root[data-theme="light"] #tripView .seat.reserved {
+  background:#1e3a8a!important;color:#fff!important;border:2px solid #172554!important;
+}
+:root[data-theme="light"] #tripView .seat.blocked,
+:root[data-theme="light"] #tripView .seat.unknown {
+  background:#e5e7eb!important;color:#4b5563!important;border:1px solid #cbd5e1!important;
+}
+:root[data-theme="light"] #tripView .legend-dot {
+  box-shadow:none!important;
+}
+:root[data-theme="light"] #tripView .available-dot {background:#fff!important;border:1px solid #b8c9bd!important}
+:root[data-theme="light"] #tripView .selected-dot {background:#168348!important;border-color:#168348!important}
+:root[data-theme="light"] #tripView .male-dot {background:#dbeafe!important;border-color:#93c5fd!important}
+:root[data-theme="light"] #tripView .female-dot {background:#fce7f3!important;border-color:#f9a8d4!important}
+:root[data-theme="light"] #tripView .held-dot {background:#fff0c7!important;border-color:#e7cb82!important}
+:root[data-theme="light"] #tripView .reserved-dot {background:#1e3a8a!important;border-color:#172554!important}
