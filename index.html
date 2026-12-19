@@ -527,6 +527,27 @@ input[type="date"],input[type="month"],input[type="time"]{color-scheme:light}
 }
 
 
+#companyNoticeBannerArea{display:block;margin:0 0 20px}
+.bnx-marquee-shell{display:flex;align-items:stretch;min-height:66px;overflow:hidden;border:1px solid #d4e5d9;border-radius:16px;background:linear-gradient(105deg,#f7fff9,#fff 60%,#f1faf4);box-shadow:0 8px 22px rgba(20,75,48,.09)}
+.bnx-marquee-bus{position:relative;z-index:2;flex:0 0 118px;display:flex;align-items:center;justify-content:center;gap:5px;padding:8px 10px;background:linear-gradient(145deg,#104b37,#19865a);color:#fff;box-shadow:5px 0 15px rgba(12,65,43,.12)}
+.bnx-bus-icon{position:relative;z-index:2;font-size:37px;line-height:1;filter:drop-shadow(0 3px 3px #062b1c66);animation:bnxBusBounce 2.2s ease-in-out infinite}
+.bnx-bus-label{position:absolute;right:7px;bottom:5px;font-size:8px;letter-spacing:1.5px;font-weight:900;color:#d8f8e5}
+.bnx-bus-smoke{position:absolute;left:-8px;top:12px;width:28px;height:28px;pointer-events:none}
+.bnx-bus-smoke:before,.bnx-bus-smoke:after{content:"";position:absolute;left:4px;bottom:2px;width:10px;height:10px;border-radius:50%;background:rgba(139,157,146,.52);filter:blur(2px);animation:bnxSmoke 2.1s ease-out infinite}
+.bnx-bus-smoke:after{left:0;bottom:9px;width:7px;height:7px;animation-delay:1s}
+.bnx-marquee-viewport{min-width:0;flex:1;display:flex;align-items:center;overflow:hidden;mask-image:linear-gradient(90deg,transparent 0,#000 3%,#000 97%,transparent 100%)}
+.bnx-marquee-track{display:flex;align-items:center;width:max-content;flex:0 0 auto;animation:bnxMarquee var(--bnx-marquee-duration,38s) linear infinite;will-change:transform}
+.bnx-marquee-shell:hover .bnx-marquee-track,.bnx-marquee-shell:focus-within .bnx-marquee-track{animation-play-state:paused}
+.bnx-marquee-group{display:flex;align-items:center;flex:0 0 auto;gap:23px;padding:0 24px;white-space:nowrap}
+.bnx-marquee-item{display:inline-flex;align-items:center;gap:9px;color:#274238;font-size:13px}
+.bnx-marquee-item strong{color:#126a45;font-size:13px;font-weight:900}
+.bnx-marquee-item.important strong{color:#a66a0a}.bnx-marquee-item.urgent strong{color:#b52d27}
+.bnx-marquee-item span{color:#52665b}.bnx-marquee-separator{color:#1a9862;font-size:14px}
+@keyframes bnxMarquee{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+@keyframes bnxSmoke{0%{transform:translate(0,0) scale(.55);opacity:0}20%{opacity:.8}100%{transform:translate(-25px,-19px) scale(2.2);opacity:0}}
+@keyframes bnxBusBounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
+@media(max-width:650px){.bnx-marquee-shell{min-height:60px;border-radius:13px}.bnx-marquee-bus{flex-basis:88px;padding:7px}.bnx-bus-icon{font-size:31px}.bnx-marquee-group{gap:16px;padding:0 17px}.bnx-marquee-item,.bnx-marquee-item strong{font-size:12px}}
+@media(prefers-reduced-motion:reduce){.bnx-marquee-track,.bnx-bus-icon,.bnx-bus-smoke:before,.bnx-bus-smoke:after{animation:none!important}.bnx-marquee-track{transform:none}}
 #companyNoticeBannerArea{display:grid;gap:10px}.bnx-company-notice{position:relative;padding:15px 18px;border:1px solid #c9dfd2;border-left:5px solid #198754;border-radius:12px;background:linear-gradient(110deg,#f1fbf5,#fff);box-shadow:0 5px 18px #153d2b0d;margin:8px 0}.bnx-company-notice.important{border-color:#e8d39b;border-left-color:#d28a18;background:linear-gradient(110deg,#fff9e9,#fff)}.bnx-company-notice.urgent{border-color:#efc1bc;border-left-color:#c0392b;background:linear-gradient(110deg,#fff1ef,#fff)}.bnx-company-notice-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}.bnx-company-notice h3{margin:0;font-size:15px;color:#183b2d}.bnx-company-notice p{margin:0;white-space:pre-wrap;line-height:1.65;font-size:13px;color:#34445a}.bnx-company-notice small{color:#718096;font-size:11px}.bnx-notice-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.bnx-notice-actions button{padding:7px 10px;font-size:11px}.bnx-notice-tag{font-size:10px;font-weight:800;border-radius:20px;padding:4px 8px;background:#e3f3e9;color:#17643c;white-space:nowrap}
 
 /* BUSNEX brand lockup — header only */
@@ -2166,6 +2187,8 @@ body.busnex-menu-lock{overflow:hidden!important;overscroll-behavior:none!importa
           <span class="dashboard-hero-orbit dashboard-hero-orbit-two" aria-hidden="true"></span>
         </div>
 
+        <div id="companyNoticeBannerArea" class="company-notice-board hidden" aria-live="polite" aria-label="চলমান কোম্পানি নোটিশ"></div>
+
         <div class="grid dashboard-stat-grid">
           <div class="card dashboard-stat-card"><span class="dashboard-stat-icon" aria-hidden="true">↗</span><div class="stat-label">আজকের ট্রিপ</div><div id="dashboardTrips" class="stat-value">—</div><div class="small muted">আজ যাত্রা শুরু হবে</div><span class="dashboard-stat-glow" aria-hidden="true"></span></div>
           <div class="card dashboard-stat-card"><span class="dashboard-stat-icon" aria-hidden="true">▣</span><div class="stat-label">আজ বিক্রিত টিকিট</div><div id="dashboardTickets" class="stat-value">—</div><div class="small muted">আজকের বিক্রির হিসাব</div><span class="dashboard-stat-glow" aria-hidden="true"></span></div>
@@ -2204,7 +2227,6 @@ body.busnex-menu-lock{overflow:hidden!important;overscroll-behavior:none!importa
       </section>
 
         <section id="page-booking" class="page hidden busnex-counter-page">
-        <div id="companyNoticeBannerArea" class="company-notice-board hidden" aria-live="polite" aria-label="Company notices"></div>
         <div class="counter-search-panel">
           <div class="counter-filter-grid">
             <div class="field"><label for="fromStop">From <b>*</b></label><select id="fromStop"><option value="">Select Departure Point</option></select></div>
@@ -2976,7 +2998,32 @@ async function disableAllCompanyNotices(kind){
   finally{button.disabled=false;}
 }
 
-async function loadCompanyNoticeBanners(){const area=$("companyNoticeBannerArea");if(!area)return;area.innerHTML="";const showForCounter=currentProfile?.role==="counter_operator"&&!!currentProfile.company_id;area.classList.toggle("hidden",!showForCounter);if(!showForCounter)return;try{const now=new Date().toISOString();const {data,error}=await supabase.from("company_notices").select("id,title,message,priority,created_at").eq("company_id",currentProfile.company_id).eq("is_active",true).lte("starts_at",now).or("expires_at.is.null,expires_at.gt."+now).order("created_at",{ascending:false}).limit(8);if(error)throw error;(data||[]).forEach(row=>{const card=document.createElement("article");card.className="bnx-company-notice "+row.priority;const head=document.createElement("div");head.className="bnx-company-notice-head";const title=document.createElement("h3");title.textContent="📢 "+row.title;const tag=document.createElement("span");tag.className="bnx-notice-tag";tag.textContent=({normal:"NOTICE",important:"IMPORTANT",urgent:"URGENT"}[row.priority]||"NOTICE");head.append(title,tag);const body=document.createElement("p");body.textContent=row.message;card.append(head,body);area.append(card);});}catch(e){console.warn("COMPANY NOTICE LOAD:",e.message);}}
+async function loadCompanyNoticeBanners(){
+  const area=$("companyNoticeBannerArea");if(!area)return;
+  area.innerHTML="";
+  const canShow=["company_manager","counter_operator"].includes(currentProfile?.role)&&!!currentProfile.company_id;
+  area.classList.toggle("hidden",!canShow);if(!canShow)return;
+  try{
+    const now=new Date().toISOString();
+    const {data,error}=await supabase.from("company_notices").select("id,title,message,priority,created_at")
+      .eq("company_id",currentProfile.company_id).eq("is_active",true).lte("starts_at",now)
+      .or("expires_at.is.null,expires_at.gt."+now).order("created_at",{ascending:false}).limit(8);
+    if(error)throw error;
+    const rows=data||[];if(!rows.length){area.classList.add("hidden");return;}
+    const shell=document.createElement("div");shell.className="bnx-marquee-shell";shell.setAttribute("aria-label","চলমান কোম্পানি নোটিশ");
+    const bus=document.createElement("div");bus.className="bnx-marquee-bus";bus.setAttribute("aria-hidden","true");
+    const smoke=document.createElement("span");smoke.className="bnx-bus-smoke";
+    const busIcon=document.createElement("span");busIcon.className="bnx-bus-icon";busIcon.textContent="🚌";
+    const busLabel=document.createElement("span");busLabel.className="bnx-bus-label";busLabel.textContent="NOTICE";
+    bus.append(smoke,busIcon,busLabel);
+    const viewport=document.createElement("div");viewport.className="bnx-marquee-viewport";
+    const track=document.createElement("div");track.className="bnx-marquee-track";
+    const makeGroup=()=>{const group=document.createElement("div");group.className="bnx-marquee-group";rows.forEach((row,index)=>{const item=document.createElement("span");item.className="bnx-marquee-item "+(row.priority||"normal");const title=document.createElement("strong");title.textContent=row.title||"BUSNEX Notice";const message=document.createElement("span");message.textContent=row.message||"";item.append(title,message);group.append(item);if(index<rows.length-1){const sep=document.createElement("span");sep.className="bnx-marquee-separator";sep.textContent="✦";group.append(sep);}});return group;};
+    track.append(makeGroup(),makeGroup());viewport.append(track);shell.append(bus,viewport);area.append(shell);
+    const chars=rows.reduce((n,row)=>n+String(row.title||"").length+String(row.message||"").length,0);
+    track.style.setProperty("--bnx-marquee-duration",Math.max(24,Math.min(70,chars*.11))+"s");
+  }catch(e){console.warn("COMPANY NOTICE LOAD:",e.message);}
+}
 function setupCompanyNoticeUI(){$("noticeAdminCompanySelect")?.addEventListener("change",()=>{resetNoticeForm("admin");loadCompanyNotices($("noticeAdminCompanySelect").value,"admin");});$("saveNoticeAdminButton")?.addEventListener("click",()=>saveCompanyNotice("admin"));$("cancelNoticeAdminEdit")?.addEventListener("click",()=>resetNoticeForm("admin"));$("noticeAdminList")?.addEventListener("click",e=>handleCompanyNoticeAction(e,"admin"));$("saveNoticeManagerButton")?.addEventListener("click",()=>saveCompanyNotice("manager"));$("cancelNoticeManagerEdit")?.addEventListener("click",()=>resetNoticeForm("manager"));$("noticeManagerList")?.addEventListener("click",e=>handleCompanyNoticeAction(e,"manager"));}
 
 async function loadCompanyBillReminderForUser() {
