@@ -3030,6 +3030,280 @@ async function loadCompanyNoticeBanners(){
     areas.forEach(area=>{area.append(makeTicker());area.classList.remove("hidden");});
   }catch(e){console.warn("COMPANY NOTICE LOAD:",e.message);}
 }
+/* BUSNEX cross-tab account guard: prevent stale tabs from acting as another login. */
+let busnexAccountGuardLocked = false;
+
+function lockBusnexTabForAccountChange(message = "এই Browser-এর অন্য একটি Tab-এ ভিন্ন Account Login হয়েছে।") {
+  busnexAccountGuardLocked = true;
+  const app = $("appScreen");
+  if (app) {
+    app.inert = true;
+    app.setAttribute("aria-hidden", "true");
+  }
+  let overlay = document.getElementById("busnexAccountChangedOverlay");
+  if (!overlay) {
+    overlay = document.createElement("div");
+    overlay.id = "busnexAccountChangedOverlay";
+    overlay.style.cssText = "position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;padding:20px;background:rgba(10,35,24,.72);backdrop-filter:blur(8px);";
+    overlay.innerHTML = '<section style="width:min(440px,100%);padding:28px;border-radius:20px;background:#fff;border:1px solid #dce9df;box-shadow:0 24px 80px rgba(0,0,0,.25);text-align:center;font-family:Arial,sans-serif;color:#18352a"><div style="font-size:34px;margin-bottom:10px">🔒</div><h2 style="margin:0 0 10px;color:#14532d;font-size:21px">Account পরিবর্তন হয়েছে</h2><p id="busnexAccountChangedMessage" style="font-size:14px;line-height:1.7;color:#52665a;margin:0 0 18px"></p><p style="font-size:12px;line-height:1.6;color:#758278;margin:0 0 20px">নিরাপত্তার জন্য এই পুরোনো Tab-এ Seat Hold, Ticket Sale বা অন্য কোনো কাজ বন্ধ রাখা হয়েছে। বর্তমান Account দেখতে পেজটি Reload করুন।</p><button id="busnexAccountChangedReload" type="button" style="background:#16834b;color:#fff;border:0;border-radius:11px;padding:12px 20px;font-weight:700;cursor:pointer">Reload করে বর্তমান Account খুলুন</button></section>';
+    document.body.appendChild(overlay);
+    overlay.querySelector("#busnexAccountChangedReload").addEventListener("click", () => window.location.reload());
+  }
+  const messageNode = document.getElementById("busnexAccountChangedMessage");
+  if (messageNode) messageNode.textContent = message;
+}
+
+function unlockBusnexTabAfterAccountCheck() {
+  busnexAccountGuardLocked = false;
+  const app = $("appScreen");
+  if (app) {
+    app.inert = false;
+    app.removeAttribute("aria-hidden");
+  }
+  const overlay = document.getElementById("busnexAccountChangedOverlay");
+  if (overlay) overlay.remove();
+}
+
+function syncBusnexTabAccountGuard(session, eventName = "") {
+  if (!currentProfile?.id) return;
+  if (!session?.user?.id) {
+    lockBusnexTabForAccountChange("অন্য Tab-এ Account Logout বা পরিবর্তন হয়েছে। নিরাপদে কাজ চালাতে Reload করুন।");
+    return;
+  }
+  if (String(session.user.id) !== String(currentProfile.id)) {
+    lockBusnexTabForAccountChange("এই Tab-এ " + (currentProfile.login_id || "আগের Account") + " খোলা ছিল, কিন্তু অন্য Tab-এ ভিন্ন Account Login হয়েছে।");
+    return;
+  }
+  if (busnexAccountGuardLocked) unlockBusnexTabAfterAccountCheck();
+}
+
+let maintenanceWatchTimer = null;
+
+function showCompanyOffScreen() {
+  showMaintenanceScreen("এই কোম্পানিটি বর্তমানে বন্ধ রয়েছে। অনুগ্রহ করে কোম্পানির কর্তৃপক্ষের সঙ্গে যোগাযোগ করুন।");
+  document.title="BUSNEX | Company Off";
+}
+function showMaintenanceScreen(message) {
+  $("sessionRestoreScreen").classList.add("hidden");
+  $("loginScreen").classList.add("hidden");
+  $("appScreen").classList.add("hidden");
+  $("maintenanceNoticeMessage").textContent = message ||
+    "BUSNEX বর্তমানে রক্ষণাবেক্ষণের কাজে সাময়িকভাবে বন্ধ রয়েছে। অনুগ্রহ করে কিছুক্ষণ পর আবার চেষ্টা করুন।";
+  $("maintenanceScreen").classList.remove("hidden");
+  document.title = "BUSNEX | Maintenance";
+}
+
+async function loadMaintenanceAdminPanel() {
+  const status = $("maintenanceStatusLabel");
+  const button = $("maintenanceToggleButton");
+  const message = $("maintenanceSettingsMessage");
+  button.disabled = true;
+  status.textContent = "অবস্থা যাচাই হচ্ছে...";
+  try {
+    const {data,error} = await supabase
+      .from("busnex_maintenance_settings")
+      .select("maintenance_enabled,maintenance_message")
+      .eq("id",1)
+      .maybeSingle();
+    if (error) throw error;
+    if (!data) throw new Error("Maintenance settings পাওয়া যায়নি।");
+    const enabled = data.maintenance_enabled === true;
+    status.textContent = enabled ? "ON — সাধারণ ব্যবহারকারীদের প্রবেশ বন্ধ" : "OFF — Website স্বাভাবিকভাবে চালু";
+    status.className = enabled ? "notice error" : "notice";
+    if (data.maintenance_message) $("maintenanceMessageInput").value = data.maintenance_message;
+    button.textContent = enabled ? "Maintenance OFF করুন" : "Maintenance ON করুন";
+    button.className = enabled ? "secondary" : "primary";
+    button.dataset.enabled = String(enabled);
+    button.disabled = false;
+    message.textContent = "সর্বশেষ অবস্থা Database থেকে যাচাই করা হয়েছে।";
+    message.className = "message ok";
+  } catch(error) {
+    status.textContent = "অবস্থা যাচাই করা যায়নি";
+    button.disabled = true;
+    message.textContent = "ত্রুটি: " + (error.message || "অজানা সমস্যা");
+    message.className = "message error";
+  }
+}
+
+async function toggleMaintenanceMode() {
+  const button = $("maintenanceToggleButton");
+  const message = $("maintenanceSettingsMessage");
+  const enabled = button.dataset.enabled !== "true";
+  const notice = $("maintenanceMessageInput").value.trim();
+  button.disabled = true;
+  message.textContent = "Maintenance Mode পরিবর্তন হচ্ছে...";
+  message.className = "message";
+  try {
+    const {error} = await supabase.rpc("busnex_set_maintenance_mode", {
+      p_enabled: enabled,
+      p_message: notice || null
+    });
+    if (error) throw error;
+    message.textContent = enabled
+      ? "Maintenance Mode ON করা হয়েছে। সাধারণ ব্যবহারকারীদের কাজ বন্ধ থাকবে।"
+      : "Maintenance Mode OFF করা হয়েছে। Website স্বাভাবিকভাবে চালু।";
+    message.className = "message ok";
+    await loadMaintenanceAdminPanel();
+  } catch(error) {
+    message.textContent = "পরিবর্তন করা যায়নি: " + (error.message || "অজানা সমস্যা");
+    message.className = "message error";
+    button.disabled = false;
+  }
+}
+
+async function showDashboard(profile) {
+  // Confirm the actual Supabase identity before rendering any account-specific dashboard.
+  try {
+    const {data:guardData,error:guardError} = await supabase.auth.getUser();
+    if (guardError || !guardData?.user || String(guardData.user.id) !== String(profile?.id)) {
+      lockBusnexTabForAccountChange("Login Account এবং বর্তমান Authentication Session মিলছে না। নিরাপত্তার জন্য কাজ বন্ধ রাখা হয়েছে।");
+      return;
+    }
+    unlockBusnexTabAfterAccountCheck();
+  } catch (guardError) {
+    console.error("BUSNEX account identity check:", guardError);
+    lockBusnexTabForAccountChange("Account যাচাই করা যায়নি। নিরাপত্তার জন্য Reload করে আবার Login করুন।");
+    return;
+  }
+  // A fresh successful login/session restore must trigger the reminder again.
+  billReminderShownForSession = false;
+  if (billReminderTimer) {
+    clearTimeout(billReminderTimer);
+    billReminderTimer = null;
+  }
+  const previousBillOverlay = document.getElementById("busnexBillReminderOverlay");
+  if (previousBillOverlay) previousBillOverlay.hidden = true;
+  currentProfile = profile || {};
+  startBusnexIdleLogoutTimer();
+  const noticeManagerPanel=$("companyNoticeManagerPanel");
+  if(noticeManagerPanel)noticeManagerPanel.classList.toggle("hidden",currentProfile.role!=="company_manager");
+  activeCompanyId = null;
+  activeCompanyName = "";
+
+  if (currentProfile.role !== "super_admin") {
+    try{
+      const {data:access,error:accessError}=await supabase.rpc("busnex_get_my_company_access_status");
+      if(accessError){
+        console.warn("COMPANY ACCESS CHECK TEMPORARY ERROR:",accessError);
+      } else if(!Array.isArray(access)||!access.length||access[0].is_active!==true){
+        await supabase.auth.signOut();showCompanyOffScreen();return;
+      }
+    }catch(error){console.error("COMPANY ACCESS CHECK:",error);showCompanyOffScreen();return;}
+    try {
+      const {data:maintenance,error:maintenanceError} = await supabase
+        .from("busnex_maintenance_settings")
+        .select("maintenance_enabled,maintenance_message")
+        .eq("id",1)
+        .maybeSingle();
+      if (maintenanceError || !maintenance) {
+        console.warn("MAINTENANCE STATUS TEMPORARY CHECK ERROR:",maintenanceError||"No row returned");
+      } else if (maintenance.maintenance_enabled === true) {
+        showMaintenanceScreen(maintenance.maintenance_message);
+        return;
+      }
+    } catch(error) {
+      console.warn("MAINTENANCE CHECK TEMPORARY ERROR:",error);
+    }
+
+    if (maintenanceWatchTimer) clearInterval(maintenanceWatchTimer);
+    maintenanceWatchTimer = setInterval(async() => {
+      if (!currentProfile || currentProfile.role === "super_admin") return;
+      try {
+        const {data:companyAccess,error:companyAccessError}=await supabase.rpc("busnex_get_my_company_access_status");
+        if(companyAccessError){
+          console.warn("COMPANY ACCESS POLLING TEMPORARY ERROR:",companyAccessError);
+        } else if(!Array.isArray(companyAccess)||!companyAccess.length||companyAccess[0].is_active!==true){
+          await supabase.auth.signOut();showCompanyOffScreen();return;
+        }
+        const {data,error} = await supabase
+          .from("busnex_maintenance_settings")
+          .select("maintenance_enabled,maintenance_message")
+          .eq("id",1)
+          .maybeSingle();
+        if (error || !data) {
+          console.warn("MAINTENANCE POLLING TEMPORARY ERROR:",error||"No row returned");
+        } else if (data.maintenance_enabled === true) {
+          showMaintenanceScreen(data.maintenance_message);
+        } else if ($("maintenanceScreen") && !$("maintenanceScreen").classList.contains("hidden")) {
+          $("maintenanceScreen").classList.add("hidden");
+          $("appScreen").classList.remove("hidden");
+        }
+      } catch(error) {
+        console.warn("MAINTENANCE POLLING EXCEPTION:",error);
+      }
+    },10000);
+  } else if (maintenanceWatchTimer) {
+    clearInterval(maintenanceWatchTimer);
+    maintenanceWatchTimer = null;
+  }
+
+  $("maintenanceScreen").classList.add("hidden");
+  $("sessionRestoreScreen").classList.add("hidden");
+  $("loginScreen").classList.add("hidden");
+  $("appScreen").classList.remove("hidden");
+
+  const person = currentProfile.full_name ||
+    currentProfile.login_id || "BUSNEX User";
+  $("userChip").textContent = person + " • " + roleText(currentProfile.role);
+  $("topbarUserName").textContent = person;
+  $("topbarUserRole").textContent = roleText(currentProfile.role);
+  $("bnxSidebarUserName").textContent = person;
+  $("bnxSidebarUserRole").textContent = roleText(currentProfile.role);
+  $("bnxSidebarAvatar").textContent = (person.trim().charAt(0) || "B").toUpperCase();
+  $("roleLabel").textContent = roleText(currentProfile.role);
+  $("counterRoleTag").textContent = roleText(currentProfile.role);
+  document.querySelectorAll(".admin-only").forEach(button => button.classList.toggle("hidden",!isAdmin()));
+  document.querySelectorAll(".company-manager-notice-nav").forEach(button => button.classList.toggle("hidden",currentProfile.role!=="company_manager"));
+  document.querySelectorAll(".trip-manager-only").forEach(button => button.classList.toggle("hidden",!isTripManager()));
+  document.querySelectorAll(".manager-only").forEach(button => button.classList.toggle("hidden",!canCreateCounter()));
+  document.querySelectorAll(".nb-counter-manager-only").forEach(button => button.classList.toggle("hidden",!["nb_sub_manager","dhaka_sub_manager"].includes(currentProfile.role) && !isAdmin()));
+
+  if (currentProfile.role === "super_admin") {
+    $("globalCompanyHub").classList.remove("hidden");
+    document.querySelector(".layout").classList.add("hidden");
+    $("topbarCompany").textContent = "Super Admin • Global Dashboard";
+    $("returnGlobalButton").style.display = "none";
+    $("counterCompanyBrand").classList.add("hidden");
+    document.title = "BUSNEX | Super Admin Global";
+    loadGlobalCompanyHub();
+    loadFooterSettingsAdmin();
+    loadMaintenanceAdminPanel();
+    return;
+  }
+
+  $("globalCompanyHub").classList.add("hidden");
+  document.querySelector(".layout").classList.remove("hidden");
+  $("returnGlobalButton").style.display = "none";
+  loadCompanyBranding();
+  document.querySelectorAll(".page").forEach(page => page.classList.add("hidden"));
+  // Counter operators should land directly on the ticket schedule/search screen.
+  // Managers retain the Dashboard as their landing page.
+  const initialPage = currentProfile.role === "counter_operator" ? "booking" : "dashboard";
+  $("page-" + initialPage).classList.remove("hidden");
+  document.querySelectorAll(".nav-btn").forEach(button => button.classList.toggle("active",button.dataset.page === initialPage));
+  $("appScreen").classList.remove("menu-open");
+  $("menuToggle").setAttribute("aria-expanded","false");
+  document.title = "BUSNEX | Dashboard";
+  loadDashboardStats();
+  loadBillingDashboardNotice();
+  loadCompanyBillReminderForUser();
+  loadCompanyNoticeBanners();
+  if(currentProfile.role==="company_manager") loadCompanyNotices(currentProfile.company_id,"manager");
+  // A Counter ID starts with a clean schedule view so stale date/route filters
+  // from another login cannot hide this counter's available trips.
+  if(currentProfile.role==="counter_operator") {
+    $("journeyDate").value = dhakaDateISO();
+    $("fromStop").value = "";
+    $("toStop").value = "";
+    ["bookingCoach","bookingReg"].forEach(id => { if($(id)) $(id).value = ""; });
+    ["bookingAcFilter","bookingNonAcFilter"].forEach(id => { if($(id)) $(id).checked = false; });
+    if($("bookingSeatType")) $("bookingSeatType").value = "any";
+    if($("bookingTimeFilter")) $("bookingTimeFilter").value = "any";
+    syncBookingDayButtons();
+  }
+  loadBookingStopsForSelectedDate();
+}
+
 async function loadGlobalCompanyTicketFooter(){
   const companyId=$("globalTicketFooterCompanySelect")?.value||"";
   const input=$("globalTicketFooterTextInput"),message=$("globalTicketFooterMessage"),save=$("globalTicketFooterSaveButton");
