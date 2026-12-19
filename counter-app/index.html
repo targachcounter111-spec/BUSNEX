@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#050b0a"><meta name="description" content="BUSNEX Counter mobile app for authorized bus counter operators.">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="BUSNEX"><link rel="icon" type="image/svg+xml" href="./icon.svg"><link rel="apple-touch-icon" href="./icon.svg">
-<link rel="manifest" href="./manifest.webmanifest"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="./styles.css?v=33">
+<link rel="manifest" href="./manifest.webmanifest"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="./styles.css?v=34">
 <title>BUSNEX Counter</title>
 <style>
 .app-update-banner{position:sticky;top:0;z-index:80;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;margin:0 auto 12px;max-width:980px;border:1px solid #cce7d2;border-radius:14px;background:#f0faf2;box-shadow:0 5px 18px rgba(20,83,45,.08);color:#14532d}
@@ -14,7 +14,7 @@
 </head>
 <body>
 <div id="appUpdateBanner" class="app-update-banner hidden" role="status" aria-live="polite"><div class="app-update-copy"><strong id="appUpdateTitle">BUSNEX Counter</strong><span id="appUpdateMessage">নতুন সংস্করণ প্রস্তুত।</span></div><div class="app-update-actions"><button id="installAppButton" class="secondary hidden" type="button">Install App</button><button id="upgradeAppButton" class="primary hidden" type="button">Upgrade Now</button></div></div>
-<header class="topbar"><div class="brand"><span class="brand-mark">B</span><div><strong>BUSNEX</strong><small>COUNTER</small></div></div><div class="top-actions"><button id="openWebWorkspace" class="secondary hidden" type="button">Full Workspace</button><button id="signOut" class="quiet hidden" type="button">লগআউট</button></div></header>
+<header class="topbar"><div class="brand"><span class="brand-mark">B</span><div><strong>BUSNEX</strong><small>COUNTER</small></div></div><div class="top-actions"><button id="themeToggle" class="secondary" type="button" aria-label="Switch to light theme">☀️ Light</button><button id="openWebWorkspace" class="secondary hidden" type="button">Full Workspace</button><button id="signOut" class="quiet hidden" type="button">লগআউট</button></div></header>
 <main>
 <section id="loginView" class="login-shell">
  <div class="welcome"><div class="eyebrow">COUNTER OPERATIONS</div><h1>আপনার কাউন্টার,<br>এখন হাতের মুঠোয়।</h1><p>BUSNEX Counter-এ লগইন করে আপনার অনুমোদিত ট্রিপ দেখুন।</p></div>
@@ -58,6 +58,22 @@
 
 <div id="detailModal" class="detail-modal hidden" role="dialog" aria-modal="true"><div class="detail-modal-card"><div class="detail-modal-head"><h2 id="detailModalTitle">Details</h2><button id="closeDetailModal" class="secondary" type="button">বন্ধ করুন</button></div><div id="detailModalBody"></div></div></div>
 <footer>BUSNEX BD CONCERN OF TAFSIR</footer>
+
+<script>
+(()=>{
+ const root=document.documentElement,button=document.getElementById("themeToggle");
+ let saved="dark";try{saved=localStorage.getItem("busnex-counter-theme")||"dark";}catch(_){}
+ const apply=theme=>{
+  const selected=theme==="light"?"light":"dark";
+  root.dataset.theme=selected;
+  if(button){button.textContent=selected==="dark"?"☀️ Light":"🌙 Dark";button.setAttribute("aria-label",selected==="dark"?"Switch to light theme":"Switch to dark theme");button.setAttribute("aria-pressed",String(selected==="light"));}
+  try{localStorage.setItem("busnex-counter-theme",selected);}catch(_){}
+ };
+ apply(saved);
+ button?.addEventListener("click",()=>apply(root.dataset.theme==="dark"?"light":"dark"));
+})();
+</script>
+
 <script type="module" src="./app.js?v=reservation-uuid-guard-20261218"></script>
 <script>
 (()=>{
