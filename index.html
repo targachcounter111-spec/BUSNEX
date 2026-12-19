@@ -2919,6 +2919,19 @@ async function saveBillReminderAdminSettings() {
   finally{button.disabled=false;}
 }
 
+async function loadCompanyBillReminderForUser() {
+  if(!["company_manager","counter_operator"].includes(currentProfile?.role)||billReminderShownForSession)return;
+  try{
+    const {data,error}=await supabase.from("company_bill_reminders")
+      .select("message,payment_deadline,is_active").eq("company_id",currentProfile.company_id).eq("is_active",true).maybeSingle();
+    if(error)throw error;
+    if(data){
+      const {data:company}=await supabase.from("companies").select("name").eq("id",currentProfile.company_id).maybeSingle();
+      showCompanyBillReminder({...data,company_name:company?.name||""});
+    }
+  }catch(error){console.warn("COMPANY BILL REMINDER:",error.message);}
+}
+
 function showCompanyBillReminder(reminder) {
   if(billReminderShownForSession||!reminder||reminder.is_active!==true)return;
   billReminderShownForSession=true;
