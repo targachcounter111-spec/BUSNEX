@@ -1063,3 +1063,99 @@ footer{color:var(--app-muted);letter-spacing:1.2px}
   #tripView .passenger-form input,#tripView .passenger-form select,
   #detailModal .detail-grid>div,.primary,.secondary,.quiet,.back {transition:none!important}
 }
+
+
+/* User-selectable light theme */
+:root[data-theme="light"]{
+ color-scheme:light;
+ --app-bg:#edf5f0;--app-panel:rgba(255,255,255,.88);--app-panel-2:rgba(255,255,255,.97);
+ --app-edge:#c8ddd0;--app-ink:#142d20;--app-muted:#61766a;
+ --app-neon:#078b50;--app-cyan:#087fa8;--app-warn:#a86400;--app-red:#c62836;
+ --app-cell:#fff;--app-shadow:0 14px 38px rgba(25,70,43,.09);
+}
+:root[data-theme="light"] body{color:var(--app-ink)!important;background:var(--app-bg)!important}
+:root[data-theme="light"] .topbar{background:rgba(255,255,255,.88)!important;border-color:#d4e4d9!important;box-shadow:0 5px 22px rgba(25,70,43,.07)!important}
+:root[data-theme="light"] .brand{color:#174b30!important}
+:root[data-theme="light"] .brand small{color:#668071!important}
+:root[data-theme="light"] .welcome,:root[data-theme="light"] .role-tools-head{
+ background:linear-gradient(145deg,#fff,#e5f5eb)!important;border-color:#c9e1d1!important;
+ color:#173c28!important;box-shadow:0 14px 35px rgba(25,70,43,.10)!important
+}
+:root[data-theme="light"] .welcome h1,:root[data-theme="light"] .compact h1,:root[data-theme="light"] .role-tools-head h2{color:#173c28!important}
+:root[data-theme="light"] .welcome p,:root[data-theme="light"] .compact p,:root[data-theme="light"] .role-tools-head p{color:#5b7565!important}
+:root[data-theme="light"] .eyebrow{color:#078b50!important}
+:root[data-theme="light"] .panel,:root[data-theme="light"] .trip-card,:root[data-theme="light"] .role-tool-card,
+:root[data-theme="light"] .trip-status-dock,:root[data-theme="light"] .detail-modal-card,
+:root[data-theme="light"] .reservation-card,:root[data-theme="light"] .ticket-panel,:root[data-theme="light"] .reservation-panel{
+ background:rgba(255,255,255,.91)!important;border-color:#d2e2d7!important;color:#173526!important;
+ box-shadow:0 12px 32px rgba(25,70,43,.08)!important
+}
+:root[data-theme="light"] .login-form label,:root[data-theme="light"] .passenger-form label{color:#4c6a58!important}
+:root[data-theme="light"] .login-form input,:root[data-theme="light"] .passenger-form input,
+:root[data-theme="light"] .passenger-form select,:root[data-theme="light"] #reservationTill,
+:root[data-theme="light"] #reservationCounter{
+ color:#173526!important;background:#fff!important;border-color:#c9dbcf!important
+}
+:root[data-theme="light"] input::placeholder{color:#87998d!important}
+:root[data-theme="light"] .secondary,:root[data-theme="light"] .quiet,:root[data-theme="light"] .back{
+ color:#17613a!important;background:#f1f8f3!important;border-color:#cbded1!important
+}
+:root[data-theme="light"] .schedule-heading h2,:root[data-theme="light"] #tripDetails h2,
+:root[data-theme="light"] .trip-route,:root[data-theme="light"] .trip-time,
+:root[data-theme="light"] .trip-supervisor strong,:root[data-theme="light"] .toolbar strong,
+:root[data-theme="light"] .passenger-form h2,:root[data-theme="light"] .fare-summary-head strong,
+:root[data-theme="light"] .fare-summary-totals strong,:root[data-theme="light"] .detail-grid strong{
+ color:#173c28!important
+}
+:root[data-theme="light"] .schedule-heading p,:root[data-theme="light"] .schedule-summary,
+:root[data-theme="light"] .trip-meta,:root[data-theme="light"] .trip-supervisor,
+:root[data-theme="light"] .toolbar small,:root[data-theme="light"] .hint,
+:root[data-theme="light"] .message,:root[data-theme="light"] .fare-seat-breakdown{color:#63796b!important}
+:root[data-theme="light"] .day-chip{color:#264c35!important;background:#fff!important;border-color:#d1e1d6!important;box-shadow:0 5px 15px rgba(25,70,43,.07)!important}
+:root[data-theme="light"] .day-chip .day-week,:root[data-theme="light"] .day-chip .day-month,
+:root[data-theme="light"] .day-chip .day-count{color:#71877a!important}
+:root[data-theme="light"] .day-chip .day-number{color:#173c28!important}
+:root[data-theme="light"] .day-chip.active{background:linear-gradient(135deg,#0a9b5c,#087fa8)!important;color:#fff!important}
+:root[data-theme="light"] .day-chip.active *{color:#fff!important}
+:root[data-theme="light"] .trip-coach,:root[data-theme="light"] .trip-meta span{
+ color:#37644a!important;background:#edf7f0!important;border-color:#d5e7da!important
+}
+:root[data-theme="light"] .trip-seat-stat,:root[data-theme="light"] .trip-dock-counts span,
+:root[data-theme="light"] .fare-summary-totals>div,:root[data-theme="light"] .fare-seat-row,
+:root[data-theme="light"] .detail-grid>div{
+ background:#f4faf6!important;border-color:#d6e5da!important;color:#214632!important
+}
+:root[data-theme="light"] .trip-seat-stat small,:root[data-theme="light"] .fare-summary-totals small,
+:root[data-theme="light"] .detail-grid small{color:#718477!important}
+:root[data-theme="light"] .bus-shell{
+ background:linear-gradient(180deg,#f9fdfb,#eaf4ee)!important;border-color:#bfd7c8!important;
+ box-shadow:inset 0 1px 0 #fff,0 12px 32px rgba(25,70,43,.10)!important
+}
+:root[data-theme="light"] .bus-front{background:#e4f1e8!important;border-color:#c9ded0!important;color:#5c7666!important}
+:root[data-theme="light"] .seat.available{background:#fff!important;border-color:#b9d0c1!important;color:#234b34!important}
+:root[data-theme="light"] .seat.blocked,:root[data-theme="light"] .seat.unknown{background:#e5eae6!important;color:#65756a!important}
+:root[data-theme="light"] .passenger-form,:root[data-theme="light"] .selected-fare-summary,
+:root[data-theme="light"] .toolbar,:root[data-theme="light"] .seat-legend{
+ background:rgba(255,255,255,.92)!important;border-color:#d1e2d7!important;color:#365c45!important
+}
+:root[data-theme="light"] .fare-payable{background:#e7f7ed!important;border-color:#9bcdb0!important}
+:root[data-theme="light"] .fare-payable strong,:root[data-theme="light"] .fare-summary-head span{color:#078b50!important}
+:root[data-theme="light"] .booking-mode-switch,:root[data-theme="light"] .reservation-box{
+ background:#f3f9f5!important;border-color:#d1e2d7!important
+}
+:root[data-theme="light"] .booking-mode-switch button{color:#60796a!important}
+:root[data-theme="light"] .booking-mode-switch button.active{color:#fff!important;background:linear-gradient(115deg,#078b50,#087fa8)!important}
+:root[data-theme="light"] #tripStatusDock{background:rgba(255,255,255,.96)!important;border-color:#b9d8c5!important}
+:root[data-theme="light"] .trip-dock-top strong,:root[data-theme="light"] .trip-dock-super strong{color:#173c28!important}
+:root[data-theme="light"] .trip-dock-top small,:root[data-theme="light"] .trip-dock-super span{color:#718477!important}
+:root[data-theme="light"] .detail-modal{background:rgba(22,45,32,.32)!important}
+:root[data-theme="light"] .detail-modal-head{background:rgba(255,255,255,.97)!important;border-color:#d6e5da!important}
+:root[data-theme="light"] .detail-modal-head h2{color:#173c28!important}
+:root[data-theme="light"] .sold-group-table{background:#fff!important;border-color:#d1e2d7!important}
+:root[data-theme="light"] .sold-group-table th{background:#eaf5ee!important;color:#17613a!important}
+:root[data-theme="light"] .sold-group-table td{color:#234b34!important;border-color:#e0ebe3!important}
+:root[data-theme="light"] .empty{background:#fff!important;border-color:#cbded1!important;color:#718477!important}
+:root[data-theme="light"] footer{color:#718477!important}
+:root[data-theme="light"] #themeToggle{color:#17613a!important;background:#eaf5ee!important;border-color:#c9ded0!important}
+#themeToggle{min-height:38px;padding:7px 11px;border-radius:12px;font-size:12px;white-space:nowrap}
+@media(max-width:520px){#themeToggle{padding:7px 9px;font-size:11px}.top-actions{gap:5px}}
