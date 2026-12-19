@@ -1,5 +1,5 @@
-const CACHE="busnex-counter-shell-v69";
-const FILES=["./","./index.html","./styles.css?v=37","./app.js?v=reservation-uuid-guard-20261218","./manifest.webmanifest","./icon.svg"];
+const CACHE="busnex-counter-shell-v70";
+const FILES=["./","./index.html","./styles.css?v=38","./light.css?v=1","./app.js?v=reservation-uuid-guard-20261218","./manifest.webmanifest","./icon.svg"];
 
 self.addEventListener("install",event=>{
   event.waitUntil(
@@ -20,7 +20,7 @@ self.addEventListener("fetch",event=>{
   const url=new URL(request.url);
   if(request.method!=="GET"||url.origin!==self.location.origin)return;
 
-  const isAppShell=request.mode==="navigate"||url.pathname.endsWith("/app.js")||url.pathname.endsWith("/index.html")||url.pathname.endsWith("/styles.css");
+  const isAppShell=request.mode==="navigate"||url.pathname.endsWith("/app.js")||url.pathname.endsWith("/index.html")||(url.pathname.endsWith("/styles.css")||url.pathname.endsWith("/light.css"));
   if(isAppShell){
     event.respondWith(fetch(request).then(response=>{
       if(response.ok){
