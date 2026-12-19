@@ -248,3 +248,288 @@ main{width:min(900px,100%);padding:18px 14px 44px}.compact{background:linear-gra
 #tripView .seat.sold.other-sold{background:#ef4444!important;background-color:#ef4444!important;background-image:none!important;border:2px solid #dc2626!important;color:#fff!important}
 #tripView .seat.sold.other-sold.sold-other-female{background:#FF1493!important;background-color:#FF1493!important;background-image:none!important;border:2px solid #C71585!important;color:#fff!important}
 #tripView .seat.reserved{background:#1e3a8a!important;background-color:#1e3a8a!important;background-image:none!important;border:2px solid #172554!important;color:#fff!important}
+
+
+/* BUSNEX Counter · Claude-inspired futuristic glass theme
+   Visual layer only: no application behaviour or data rules are changed. */
+:root{
+  color-scheme:dark;
+  --app-bg:#050b0a;--app-panel:rgba(13,27,23,.78);--app-panel-2:rgba(16,34,29,.9);
+  --app-edge:#24433a;--app-ink:#e7fff5;--app-muted:#8aa99d;
+  --app-neon:#3dffb0;--app-cyan:#35d4ff;--app-warn:#ffb340;--app-red:#ff4d5e;
+  --app-cell:#0b1714;--app-shadow:0 18px 50px rgba(0,0,0,.28);
+  font-family:"Hind Siliguri",system-ui,sans-serif;
+}
+@media(prefers-color-scheme:light){
+  :root{color-scheme:light;--app-bg:#eaf5f0;--app-panel:rgba(255,255,255,.78);--app-panel-2:rgba(255,255,255,.94);--app-edge:#b7d3c7;--app-ink:#0b2019;--app-muted:#557267;--app-neon:#00a86b;--app-cyan:#0a86b8;--app-warn:#b56b00;--app-red:#d4283a;--app-cell:#fff;--app-shadow:0 16px 42px rgba(22,75,53,.10)}
+}
+html{scroll-behavior:smooth;scroll-padding-top:80px;background:var(--app-bg)}
+body{
+  position:relative;isolation:isolate;overflow-x:hidden;min-height:100vh;
+  color:var(--app-ink);background:var(--app-bg);
+  font:400 15px/1.55 "Hind Siliguri",system-ui,sans-serif;
+}
+body::before{
+  content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;
+  background-image:linear-gradient(var(--app-edge) 1px,transparent 1px),linear-gradient(90deg,var(--app-edge) 1px,transparent 1px);
+  background-size:42px 42px;opacity:.24;
+  -webkit-mask:radial-gradient(ellipse at 50% 0,#000,transparent 76%);
+  mask:radial-gradient(ellipse at 50% 0,#000,transparent 76%);
+}
+body::after{
+  content:"";position:fixed;inset:-25%;z-index:-1;pointer-events:none;
+  background:radial-gradient(38% 32% at 18% 12%,color-mix(in srgb,var(--app-neon) 16%,transparent),transparent 72%),
+             radial-gradient(34% 28% at 86% 8%,color-mix(in srgb,var(--app-cyan) 15%,transparent),transparent 72%);
+  animation:busnex-aurora 26s ease-in-out infinite alternate;will-change:transform;
+}
+@keyframes busnex-aurora{to{transform:translate3d(3%,5%,0) rotate(5deg) scale(1.06)}}
+h1,h2,h3,.trip-fare,.trip-time,.trip-seat-stat strong,.day-number{font-family:"Space Grotesk","Hind Siliguri",sans-serif;letter-spacing:-.015em}
+button,input,select{font-family:inherit}
+:focus-visible{outline:2px solid var(--app-warn)!important;outline-offset:3px!important}
+.topbar{
+  height:auto;min-height:66px;padding:10px max(16px,env(safe-area-inset-left)) 10px;
+  background:color-mix(in srgb,var(--app-bg) 78%,transparent);
+  border-bottom:1px solid color-mix(in srgb,var(--app-edge) 88%,transparent);
+  box-shadow:0 8px 30px rgba(0,0,0,.08);
+  -webkit-backdrop-filter:blur(18px) saturate(1.35);backdrop-filter:blur(18px) saturate(1.35);
+}
+.brand{gap:11px;color:var(--app-ink)}
+.brand strong{
+  font:700 20px/1 "Space Grotesk",sans-serif;letter-spacing:1.7px;
+  background:linear-gradient(90deg,var(--app-neon),var(--app-cyan));
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.brand small{margin-top:4px;color:var(--app-muted);font:700 9px/1 "Space Grotesk",sans-serif;letter-spacing:2.1px}
+.brand-mark{
+  width:39px;height:39px;border:1px solid color-mix(in srgb,var(--app-neon) 55%,var(--app-edge));
+  border-radius:13px;color:#04140d;background:linear-gradient(135deg,var(--app-neon),var(--app-cyan));
+  box-shadow:0 0 25px -7px var(--app-neon);font:800 22px "Space Grotesk",sans-serif;
+}
+.top-actions{gap:8px}
+main{width:min(1040px,100%);padding:22px 16px 56px;position:relative}
+.login-shell{gap:16px;padding-top:18px}
+.welcome,.role-tools-head{
+  position:relative;overflow:hidden;color:var(--app-ink);
+  background:linear-gradient(145deg,color-mix(in srgb,var(--app-panel) 96%,var(--app-neon) 4%),var(--app-panel-2));
+  border:1px solid var(--app-edge);border-radius:24px;
+  box-shadow:var(--app-shadow);-webkit-backdrop-filter:blur(18px) saturate(1.35);backdrop-filter:blur(18px) saturate(1.35);
+}
+.welcome::after{
+  content:"";position:absolute;top:0;left:-45%;width:42%;height:1px;
+  background:linear-gradient(90deg,transparent,var(--app-neon),transparent);
+  animation:busnex-sweep 5.5s cubic-bezier(.22,1,.36,1) infinite;pointer-events:none;
+}
+@keyframes busnex-sweep{to{left:115%}}
+.welcome{padding:28px 24px;min-height:220px}
+.welcome h1{margin:12px 0 10px;color:var(--app-ink);font-size:clamp(26px,4vw,38px);line-height:1.22}
+.welcome p{color:var(--app-muted);font-size:14px;line-height:1.75}
+.eyebrow{color:var(--app-neon);font:700 10px/1.5 "Space Grotesk","Hind Siliguri",sans-serif;letter-spacing:2px}
+.panel,.trip-card,.role-tool-card,.trip-status-dock,.detail-modal-card,.reservation-card{
+  color:var(--app-ink);background:var(--app-panel);
+  border:1px solid var(--app-edge);border-radius:21px;
+  box-shadow:var(--app-shadow);-webkit-backdrop-filter:blur(18px) saturate(1.35);backdrop-filter:blur(18px) saturate(1.35);
+}
+.login-form{padding:22px;gap:11px}
+.login-form label,.passenger-form label{color:var(--app-muted);font-weight:700}
+.login-form input,.passenger-form input,.passenger-form select,#reservationTill,#reservationCounter{
+  min-height:48px;color:var(--app-ink);background:var(--app-cell);
+  border:1px solid var(--app-edge);border-radius:13px;padding:11px 13px;
+  transition:border-color .25s,box-shadow .25s,background .25s;
+}
+.login-form input::placeholder,.passenger-form input::placeholder{color:var(--app-muted)}
+.login-form input:focus,.passenger-form input:focus,.passenger-form select:focus,#reservationTill:focus,#reservationCounter:focus{
+  outline:none;border-color:var(--app-neon);box-shadow:0 0 0 4px color-mix(in srgb,var(--app-neon) 16%,transparent);
+}
+.primary,.secondary,.quiet,.back{
+  min-height:43px;border-radius:14px;font-weight:700;
+  transition:transform .28s cubic-bezier(.34,1.56,.64,1),box-shadow .28s,border-color .28s,background .28s;
+}
+.primary{
+  color:#04140d;background:linear-gradient(115deg,var(--app-neon),var(--app-cyan));
+  border:1px solid transparent;box-shadow:0 9px 24px -11px var(--app-neon);
+}
+.primary:hover{transform:translateY(-2px);box-shadow:0 14px 28px -10px var(--app-neon)}
+.secondary,.quiet,.back{
+  color:var(--app-ink);background:var(--app-panel);border:1px solid var(--app-edge);
+}
+.secondary:hover,.quiet:hover,.back:hover{border-color:var(--app-neon);color:var(--app-neon)}
+button:active:not(:disabled){transform:scale(.97)}
+button:disabled{opacity:.48;filter:saturate(.55)}
+.message{color:var(--app-muted)}
+.message.error{color:var(--app-red)}.message.ok{color:var(--app-neon)}
+.hint{color:var(--app-muted);line-height:1.65}
+.compact{padding:20px 22px;margin-bottom:18px}
+.compact h1{color:var(--app-ink);font-size:clamp(23px,4vw,30px)}
+.compact p{color:var(--app-muted)}
+.schedule-heading{align-items:center;margin:24px 2px 14px}
+.schedule-heading h2{color:var(--app-ink);font-size:clamp(23px,4vw,29px);margin:5px 0}
+.schedule-heading p{color:var(--app-muted)}
+.schedule-heading .eyebrow{color:var(--app-neon)}
+.schedule-days{gap:9px;padding:8px 2px 14px}
+.day-chip{
+  min-width:65px;padding:10px 8px;border:1px solid var(--app-edge);border-radius:17px;
+  color:var(--app-ink);background:var(--app-panel);
+  box-shadow:0 5px 16px rgba(0,0,0,.08);transition:transform .35s cubic-bezier(.34,1.56,.64,1),border-color .3s,box-shadow .3s;
+}
+.day-chip .day-week,.day-chip .day-month,.day-chip .day-count{color:var(--app-muted)}
+.day-chip .day-number{color:var(--app-ink);font-size:21px}
+.day-chip.active{
+  color:#04140d;background:linear-gradient(145deg,var(--app-neon),var(--app-cyan));
+  border-color:transparent;box-shadow:0 10px 26px -10px var(--app-neon);transform:translateY(-3px);
+}
+.day-chip.active .day-week,.day-chip.active .day-number,.day-chip.active .day-month,.day-chip.active .day-count{color:#04140d}
+.schedule-summary{color:var(--app-muted);padding:5px 2px 12px}
+.trip-list{gap:14px}
+.trip-card{
+  position:relative;overflow:hidden;padding:17px;transition:transform .35s,border-color .35s,box-shadow .35s;
+  animation:busnex-rise .55s cubic-bezier(.22,1,.36,1) both;
+}
+@keyframes busnex-rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.trip-card::before{
+  content:"";position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .35s;
+  background:radial-gradient(320px circle at 50% 0,color-mix(in srgb,var(--app-neon) 13%,transparent),transparent 72%);
+}
+.trip-card:hover{transform:translateY(-3px);border-color:var(--app-neon);box-shadow:0 18px 44px rgba(0,0,0,.24),0 0 22px -15px var(--app-neon)}
+.trip-card:hover::before{opacity:1}
+.trip-card>*{position:relative}
+.trip-card-top{align-items:center}
+.trip-coach{color:var(--app-muted);font:700 12px "Space Grotesk",sans-serif;letter-spacing:.04em}
+.trip-fare{color:var(--app-neon);font-size:26px}
+.trip-route{color:var(--app-ink);font-size:18px;line-height:1.4}
+.trip-time{color:var(--app-cyan);font-size:22px;font-weight:700}
+.trip-meta,.trip-supervisor{color:var(--app-muted);font-size:12px}
+.trip-supervisor strong{color:var(--app-ink)}
+.trip-supervisor a{color:var(--app-cyan);text-decoration:none}
+.trip-seat-summary{gap:8px}
+.trip-seat-stat{background:var(--app-cell);border:1px solid var(--app-edge);border-radius:14px;padding:10px 5px}
+.trip-seat-stat small{color:var(--app-muted)}
+.trip-seat-stat strong{font-size:19px;color:var(--app-ink)}
+.trip-seat-stat.sold strong{color:var(--app-red)}.trip-seat-stat.available strong{color:var(--app-neon)}.trip-seat-stat.reserved strong{color:var(--app-warn)}
+.trip-open{width:100%;margin-top:3px}
+.bus-off-badge,.bus-off-banner{border-radius:13px}
+.empty{color:var(--app-muted);background:var(--app-panel);border:1px dashed var(--app-edge);border-radius:16px}
+#tripDetails{padding:18px;margin:14px 0}
+#tripDetails h2{color:var(--app-ink)}#tripDetails p{color:var(--app-muted)}
+.back{margin-bottom:12px}
+.toolbar{padding:13px 15px;margin:18px 0 12px;border:1px solid var(--app-edge);border-radius:17px;background:var(--app-panel);box-shadow:var(--app-shadow)}
+.toolbar strong{color:var(--app-ink)}.toolbar small{color:var(--app-muted)}
+.seat-legend{gap:9px 13px;padding:12px 14px;border:1px solid var(--app-edge);border-radius:16px;background:var(--app-panel);color:var(--app-muted);font-size:11px}
+.legend-dot{box-shadow:0 0 10px currentColor}
+.available-dot{background:#e7fff5;color:#e7fff5}.selected-dot{background:var(--app-neon);color:var(--app-neon)}
+.male-dot{background:#34d399;color:#34d399}.female-dot{background:#f472b6;color:#f472b6}
+.held-dot{background:#a78bfa;color:#a78bfa}.reserved-dot{background:#f59e0b;color:#f59e0b}
+.bus-shell{
+  position:relative;margin:12px auto 18px;padding:48px 14px 18px;max-width:560px;
+  border:1px solid var(--app-edge);border-radius:105px 105px 28px 28px;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--app-panel) 92%,var(--app-cyan) 8%),color-mix(in srgb,var(--app-bg) 94%,transparent));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 0 35px -22px var(--app-cyan);
+}
+.bus-shell::before{
+  content:"";position:absolute;top:12px;left:22%;right:22%;height:25px;border-radius:40px 40px 8px 8px;
+  border-top:2px solid var(--app-cyan);background:linear-gradient(180deg,color-mix(in srgb,var(--app-cyan) 22%,transparent),transparent);
+  box-shadow:0 -5px 24px -9px var(--app-cyan);pointer-events:none;
+}
+.bus-front{color:var(--app-muted);font:700 10px "Space Grotesk",sans-serif;letter-spacing:.13em}
+.bus-front b{color:var(--app-cyan)}
+.seat-map{gap:8px}
+.bus-row{min-height:47px;gap:7px}
+.row-tag{color:var(--app-muted);font:700 10px "Space Grotesk",sans-serif}
+.seat-side{gap:6px}
+.seat-aisle{min-width:15px;border-left:1px dashed color-mix(in srgb,var(--app-neon) 24%,transparent);border-right:1px dashed color-mix(in srgb,var(--app-neon) 24%,transparent)}
+.seat{
+  min-height:43px;border-radius:10px 10px 7px 7px;border:1px solid var(--app-edge);
+  background:var(--app-cell);color:var(--app-ink);font:700 11px "Space Grotesk",sans-serif;
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.07),0 5px 13px rgba(0,0,0,.15);
+  transition:transform .28s cubic-bezier(.34,1.56,.64,1),box-shadow .28s,border-color .28s;
+}
+.seat.available{background:var(--app-cell);border-color:var(--app-edge);color:var(--app-ink)}
+.seat.available:hover:not(:disabled){transform:translateY(-3px);border-color:var(--app-neon);box-shadow:0 0 16px -5px var(--app-neon)}
+.seat.selected{
+  color:#04140d;background:linear-gradient(135deg,var(--app-neon),var(--app-cyan));
+  border:1px solid var(--app-neon);box-shadow:0 0 18px -4px var(--app-neon),inset 0 1px 0 rgba(255,255,255,.45);
+}
+.seat.sold,.seat.held,.seat.reserved,.seat.blocked,.seat.unknown{border-radius:10px 10px 7px 7px;box-shadow:0 4px 12px rgba(0,0,0,.18)}
+.seat.sold{filter:saturate(1.12)}
+.seat.held{background:#6d4db2;color:#fff;border-color:#a78bfa;box-shadow:0 0 12px -5px #a78bfa}
+.seat.reserved{box-shadow:0 0 13px -5px #f59e0b}
+.seat.blocked,.seat.unknown{background:#37443f;color:#d1d5db;border-color:#68736c}
+.bus-rear{color:var(--app-muted);letter-spacing:.2em}
+.seat-fallback{gap:8px}
+.passenger-form,.ticket-panel,.reservation-panel{padding:18px;margin-top:17px}
+.passenger-form h2{color:var(--app-ink);font-size:20px}
+.passenger-form input,.passenger-form select{color:var(--app-ink);background:var(--app-cell);border-color:var(--app-edge)}
+.passenger-form input::placeholder{color:var(--app-muted)}
+.selected-fare-summary{border:1px solid var(--app-edge);border-radius:17px;background:var(--app-cell);padding:13px}
+.fare-summary-head strong{color:var(--app-ink)}.fare-summary-head span{color:var(--app-neon)}
+.fare-seat-breakdown{color:var(--app-muted)}
+.fare-summary-totals>div{border:1px solid var(--app-edge);border-radius:12px;background:var(--app-panel);padding:9px}
+.fare-summary-totals small{color:var(--app-muted)}.fare-summary-totals strong{color:var(--app-ink)}
+.fare-payable{border-color:color-mix(in srgb,var(--app-neon) 55%,var(--app-edge))!important}
+.fare-payable strong{color:var(--app-neon)!important}
+.booking-mode-switch{padding:4px;border:1px solid var(--app-edge);border-radius:15px;background:var(--app-cell)}
+.booking-mode-switch button{border-radius:11px;color:var(--app-muted);background:transparent}
+.booking-mode-switch button.active{color:#04140d;background:linear-gradient(115deg,var(--app-neon),var(--app-cyan));box-shadow:0 5px 15px -8px var(--app-neon)}
+.reservation-box{background:color-mix(in srgb,var(--app-panel) 90%,transparent);border-color:var(--app-edge)}
+.reservation-box label{color:var(--app-muted)}
+.action-buttons{gap:9px}
+.trip-status-dock{padding:15px;margin:0 0 14px}
+.trip-dock-top strong{color:var(--app-ink)}.trip-dock-top small,.trip-dock-super span{color:var(--app-muted)}
+.trip-dock-counts span{background:var(--app-cell);border:1px solid var(--app-edge);border-radius:12px;color:var(--app-muted)}
+.trip-dock-counts b{color:var(--app-neon)}
+.trip-dock-super{border-top:1px solid var(--app-edge)}
+.detail-modal{
+  background:rgba(1,8,6,.72);-webkit-backdrop-filter:blur(9px);backdrop-filter:blur(9px);
+}
+.detail-modal-card{background:color-mix(in srgb,var(--app-bg) 90%,transparent);border-color:var(--app-edge);border-radius:23px}
+.detail-modal-head{border-bottom:1px solid var(--app-edge)}
+.detail-modal-head h2{color:var(--app-ink)}
+.detail-grid>div{background:var(--app-cell);border:1px solid var(--app-edge);border-radius:14px}
+.detail-grid small{color:var(--app-muted)}.detail-grid strong{color:var(--app-ink)}
+.trip-sheet-seat-list{border:1px solid var(--app-edge);border-radius:15px;background:var(--app-panel)}
+.trip-sheet-seat-list>small{color:var(--app-neon)}
+.sold-group-table{overflow:auto}
+.sold-group-table table{color:var(--app-ink)}
+.sold-group-table th{background:var(--app-cell);color:var(--app-muted);border-color:var(--app-edge)}
+.sold-group-table td{border-color:var(--app-edge)}
+.ticket-row{background:var(--app-cell);border-color:var(--app-edge);color:var(--app-ink)}
+.ticket-row input{accent-color:var(--app-neon)}
+.reservation-card{background:var(--app-panel)}
+.reservation-card strong{color:var(--app-neon)}.reservation-card p{color:var(--app-muted)}
+.role-tools-head{padding:22px}
+.role-tools-head h2{color:var(--app-ink)}.role-tools-head p{color:var(--app-muted)}
+.role-tool-card{color:var(--app-ink);transition:transform .3s,border-color .3s,box-shadow .3s}
+.role-tool-card:hover{border-color:var(--app-neon);box-shadow:0 15px 36px rgba(0,0,0,.2)}
+.role-tool-card strong{color:var(--app-ink)}.role-tool-card small{color:var(--app-muted)}
+.app-update-banner{
+  color:var(--app-ink)!important;background:var(--app-panel-2)!important;
+  border-color:var(--app-edge)!important;border-radius:16px!important;box-shadow:var(--app-shadow)!important;
+  -webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);
+}
+.app-update-copy span{color:var(--app-muted)!important}
+footer{color:var(--app-muted);letter-spacing:1.2px}
+@media(min-width:650px){
+  .login-shell{grid-template-columns:1.05fr .95fr;gap:20px;padding-top:42px}
+  .welcome{min-height:290px;padding:32px}
+  .trip-list{grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))}
+}
+@media(max-width:520px){
+  main{padding:16px 12px 42px}
+  .topbar{padding-left:12px;padding-right:12px}
+  .welcome{padding:23px 19px;min-height:0}
+  .compact{padding:18px}
+  .schedule-heading{align-items:flex-start}
+  .schedule-heading h2{font-size:23px}
+  .trip-card{padding:15px}
+  .bus-shell{padding:43px 9px 15px;border-radius:75px 75px 23px 23px}
+  .bus-row{gap:4px;min-height:42px}
+  .seat-side{gap:4px}
+  .seat{min-height:38px;font-size:10px}
+  .seat-aisle{min-width:9px}
+  .seat-legend{font-size:10px;gap:8px}
+  .passenger-form,.ticket-panel,.reservation-panel{padding:15px}
+  .detail-modal-card{width:calc(100% - 18px);max-height:90dvh}
+}
+@media(prefers-reduced-motion:reduce){
+  body::after,.welcome::after,.trip-card{animation:none!important}
+  *,*::before,*::after{scroll-behavior:auto!important;transition-duration:.01ms!important}
+}
