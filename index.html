@@ -4080,6 +4080,35 @@ $("logoutButton").addEventListener("click",async() => {
 });
 
 $("maintenanceToggleButton").addEventListener("click",toggleMaintenanceMode);
+function setupCompanyNoticeUI() {
+  const bind = (id, eventName, handler) => {
+    const element = $(id);
+    if (element) element.addEventListener(eventName, handler);
+  };
+
+  // Super Admin: choose a company and manage its notices.
+  bind("noticeAdminCompanySelect", "change", () => {
+    const companyId = $("noticeAdminCompanySelect")?.value || "";
+    loadCompanyNotices(companyId, "admin");
+  });
+  bind("saveNoticeAdminButton", "click", () => saveCompanyNotice("admin"));
+  bind("cancelNoticeAdminEdit", "click", () => resetNoticeForm("admin"));
+  bind("noticeAdminList", "click", event => handleCompanyNoticeAction(event, "admin"));
+
+  // Company Manager: manage notices belonging only to their own company.
+  bind("saveNoticeManagerButton", "click", () => saveCompanyNotice("manager"));
+  bind("cancelNoticeManagerEdit", "click", () => resetNoticeForm("manager"));
+  bind("noticeManagerList", "click", event => handleCompanyNoticeAction(event, "manager"));
+
+  // Initialise safe defaults without changing or deleting existing notices.
+  if ($("noticeAdminStart") && !$("noticeAdminStart").value) {
+    $("noticeAdminStart").value = toLocalDateTimeValue(new Date().toISOString());
+  }
+  if ($("noticeManagerStart") && !$("noticeManagerStart").value) {
+    $("noticeManagerStart").value = toLocalDateTimeValue(new Date().toISOString());
+  }
+}
+
 setupCompanyNoticeUI();
 $("loadBillReminderButton").addEventListener("click",loadBillReminderAdminSettings);
 $("saveBillReminderButton").addEventListener("click",saveBillReminderAdminSettings);
