@@ -535,194 +535,167 @@ footer{color:var(--app-muted);letter-spacing:1.2px}
 }
 
 
-/* Claude-inspired module refinement: schedule, seat inventory, selected-seat panel and trip sheet.
-   Presentation only. Existing IDs, data flow, controls and business logic are unchanged. */
-:root{
-  --app-module-glow:0 0 30px -13px var(--app-neon);
-  --app-module-glass:linear-gradient(145deg,color-mix(in srgb,var(--app-panel) 92%,var(--app-neon) 8%),var(--app-panel-2));
-}
-#counterSchedule{position:relative}
-.schedule-heading{padding:5px 2px 2px}
+
+/* Production Counter App module design — selectors verified against app.js markup.
+   Visual-only overrides; no booking, seat, ticket, permission or data logic changed. */
+#counterSchedule{margin-top:8px}
+.schedule-heading{padding:18px 18px 13px;margin:20px 0 8px;border:1px solid var(--app-edge);border-radius:22px;background:linear-gradient(145deg,color-mix(in srgb,var(--app-panel) 92%,var(--app-neon) 8%),var(--app-panel-2));box-shadow:var(--app-shadow);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
 .schedule-heading>div{min-width:0}
-.schedule-heading h2{font-size:clamp(25px,4vw,31px);letter-spacing:-.04em}
-.schedule-heading p{font-size:13px;line-height:1.55}
-#refreshTrips{border-radius:999px;padding-inline:17px;box-shadow:var(--app-module-glow)}
-.schedule-days{padding:12px 3px 16px;scroll-snap-type:x mandatory}
-.day-chip{position:relative;overflow:hidden;scroll-snap-align:start;min-height:96px;border-radius:19px;background:var(--app-module-glass);border-color:var(--app-edge);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.schedule-heading .eyebrow{display:block;margin-bottom:5px}
+.schedule-heading h2{font:700 clamp(23px,4vw,30px)/1.2 "Space Grotesk","Hind Siliguri",sans-serif;letter-spacing:-.04em}
+.schedule-heading p{font-size:12px;line-height:1.6}
+#refreshTrips{flex:0 0 auto;border-radius:999px;padding-inline:16px}
+.schedule-days{display:flex;gap:10px;padding:12px 2px 15px;scroll-snap-type:x proximity}
+.day-chip{flex:0 0 76px;min-height:94px;padding:10px 7px;border-radius:18px;background:linear-gradient(145deg,var(--app-panel),var(--app-cell));border:1px solid var(--app-edge);box-shadow:0 8px 22px rgba(0,0,0,.13);scroll-snap-align:start}
+.day-chip .day-week{font:600 10px "Hind Siliguri",sans-serif;letter-spacing:.02em}
 .day-chip .day-number{font:700 25px/1.15 "Space Grotesk","Hind Siliguri",sans-serif}
-.day-chip.active{background:linear-gradient(145deg,var(--app-neon),var(--app-cyan));box-shadow:0 10px 28px -10px var(--app-neon),inset 0 1px 0 rgba(255,255,255,.38)}
+.day-chip .day-month,.day-chip .day-count{font:500 10px "Hind Siliguri",sans-serif}
+.day-chip.active{background:linear-gradient(145deg,var(--app-neon),var(--app-cyan));border-color:transparent;box-shadow:0 10px 28px -9px var(--app-neon),inset 0 1px 0 rgba(255,255,255,.42);transform:translateY(-3px)}
 .schedule-summary{padding:8px 4px 13px;font:600 12px "Hind Siliguri",sans-serif}
-.trip-list{gap:15px}
-.trip-card{
-  isolation:isolate;min-height:0;padding:18px;border-radius:23px;
-  background:var(--app-module-glass);border:1px solid color-mix(in srgb,var(--app-edge) 85%,var(--app-neon) 15%);
-  box-shadow:var(--app-shadow),inset 0 1px 0 rgba(255,255,255,.045);
-  -webkit-backdrop-filter:blur(20px) saturate(1.35);backdrop-filter:blur(20px) saturate(1.35);
-}
-.trip-card::after{content:"";position:absolute;inset:auto 18px 0;height:1px;background:linear-gradient(90deg,transparent,var(--app-neon),var(--app-cyan),transparent);opacity:.55;pointer-events:none}
-.trip-card-top{margin-bottom:10px}
-.trip-coach{padding:6px 11px;border:1px solid color-mix(in srgb,var(--app-neon) 24%,var(--app-edge));background:color-mix(in srgb,var(--app-neon) 9%,var(--app-cell));color:var(--app-neon);border-radius:999px;letter-spacing:.035em}
-.trip-fare{font:700 24px "Space Grotesk",sans-serif;color:var(--app-neon)}
-.trip-route{font-size:19px;font-weight:700;letter-spacing:-.025em}
-.trip-time{font:700 25px "Space Grotesk","Hind Siliguri",sans-serif;color:var(--app-cyan)}
-.trip-meta{line-height:1.65}
-.trip-seat-summary{gap:8px;margin:12px 0}
-.trip-seat-stat{min-width:0;padding:11px 7px;border-radius:15px;background:color-mix(in srgb,var(--app-cell) 92%,transparent);border-color:var(--app-edge)}
-.trip-seat-stat small{font-size:10px;letter-spacing:.02em}
-.trip-seat-stat strong{font:700 20px "Space Grotesk",sans-serif}
-.trip-open{min-height:47px;border-radius:15px;font-weight:800;letter-spacing:.01em}
-#tripView{padding-bottom:calc(190px + env(safe-area-inset-bottom))}
-#tripDetails{
-  position:relative;overflow:hidden;padding:19px;border-radius:22px;
-  background:var(--app-module-glass);border:1px solid var(--app-edge);box-shadow:var(--app-shadow);
-}
-#tripDetails::after{content:"";position:absolute;right:-55px;top:-70px;width:170px;height:170px;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--app-cyan) 18%,transparent),transparent 68%);pointer-events:none}
-#tripDetails h2{font-size:21px;letter-spacing:-.025em}
-#tripDetails p{line-height:1.7}
-#tripStatusDock{border-radius:23px;background:color-mix(in srgb,var(--app-bg) 84%,transparent);border-color:var(--app-edge);box-shadow:0 18px 48px rgba(0,0,0,.32),0 0 28px -16px var(--app-neon);-webkit-backdrop-filter:blur(22px) saturate(1.5);backdrop-filter:blur(22px) saturate(1.5)}
-.trip-dock-top .eyebrow{font-size:9px;letter-spacing:1.8px}
-.trip-dock-top strong{font:700 15px "Space Grotesk","Hind Siliguri",sans-serif}
-.trip-dock-counts span{padding:9px 4px;border-radius:12px;background:var(--app-cell);border-color:var(--app-edge)}
-.trip-dock-counts b{font:700 17px "Space Grotesk",sans-serif}
-#tripView .toolbar{
-  padding:15px 17px;border-radius:19px;background:var(--app-module-glass);
-  border:1px solid var(--app-edge);box-shadow:var(--app-shadow),inset 0 1px 0 rgba(255,255,255,.04);
-}
+.trip-list{display:grid;gap:15px}
+.trip-card{position:relative;isolation:isolate;overflow:hidden;padding:18px;border-radius:23px;background:linear-gradient(145deg,color-mix(in srgb,var(--app-panel) 94%,var(--app-neon) 6%),var(--app-panel-2));border:1px solid color-mix(in srgb,var(--app-edge) 82%,var(--app-cyan) 18%);box-shadow:var(--app-shadow),inset 0 1px 0 rgba(255,255,255,.05);backdrop-filter:blur(18px) saturate(1.35);-webkit-backdrop-filter:blur(18px) saturate(1.35)}
+.trip-card::after{content:"";position:absolute;z-index:-1;inset:auto 18px 0;height:1px;background:linear-gradient(90deg,transparent,var(--app-neon),var(--app-cyan),transparent);opacity:.7;pointer-events:none}
+.trip-card-top{margin-bottom:12px}
+.trip-coach{padding:6px 11px;border:1px solid color-mix(in srgb,var(--app-neon) 30%,var(--app-edge));border-radius:999px;background:color-mix(in srgb,var(--app-neon) 9%,var(--app-cell));color:var(--app-neon);font:700 11px "Space Grotesk","Hind Siliguri",sans-serif}
+.trip-fare{font:700 23px "Space Grotesk",sans-serif;color:var(--app-neon)}
+.trip-route{font:700 19px/1.45 "Hind Siliguri",sans-serif;letter-spacing:-.02em}
+.trip-time{font:700 25px "Space Grotesk",sans-serif;color:var(--app-cyan);letter-spacing:-.04em}
+.trip-meta{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 10px}
+.trip-meta span{padding:5px 9px;border-radius:999px;background:var(--app-cell);border:1px solid var(--app-edge);font-size:10px}
+.trip-supervisor{display:flex;flex-wrap:wrap;gap:5px 10px;align-items:center;padding:10px 11px;margin:8px 0 13px;border:1px solid var(--app-edge);border-radius:13px;background:color-mix(in srgb,var(--app-cell) 86%,transparent)}
+.trip-supervisor strong{font-size:11px}
+.trip-supervisor a{font:600 11px "Space Grotesk",sans-serif}
+.trip-seat-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.trip-seat-stat{min-width:0;padding:11px 7px;border-radius:15px;background:var(--app-cell);border:1px solid var(--app-edge);text-align:center}
+.trip-seat-stat small{display:block;font:600 10px "Hind Siliguri",sans-serif}
+.trip-seat-stat strong{display:block;margin-top:3px;font:700 21px "Space Grotesk",sans-serif}
+.trip-seat-stat.sold strong{color:var(--app-red)}
+.trip-seat-stat.available strong{color:var(--app-neon)}
+.trip-seat-stat.reserved strong{color:var(--app-warn)}
+.trip-open{min-height:48px;border-radius:15px;font-weight:800}
+#tripView{padding-bottom:calc(195px + env(safe-area-inset-bottom))}
+#tripStatusDock{position:relative;overflow:hidden;padding:17px;border-radius:23px;background:color-mix(in srgb,var(--app-bg) 84%,transparent);border:1px solid var(--app-edge);box-shadow:0 18px 48px rgba(0,0,0,.32),0 0 30px -17px var(--app-neon);-webkit-backdrop-filter:blur(22px) saturate(1.5);backdrop-filter:blur(22px) saturate(1.5)}
+.trip-dock-top{align-items:center;gap:12px}
+.trip-dock-top>div{min-width:0;display:grid;gap:4px}
+.trip-dock-top .eyebrow{font:700 9px "Space Grotesk",sans-serif;letter-spacing:1.7px}
+.trip-dock-top strong{font:700 16px "Space Grotesk","Hind Siliguri",sans-serif}
+.trip-dock-top small{font-size:11px}
+#tripDockDetails{flex:0 0 auto;border-radius:999px;padding-inline:14px}
+.trip-dock-counts{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;margin:13px 0}
+.trip-dock-counts span{min-width:0;padding:10px 3px;border-radius:13px;background:var(--app-cell);border:1px solid var(--app-edge);text-align:center}
+.trip-dock-counts b{display:block;font:700 18px "Space Grotesk",sans-serif;color:var(--app-neon)}
+.trip-dock-counts small{display:block;font-size:9px}
+.trip-dock-super{display:flex;align-items:center;flex-wrap:wrap;gap:7px 12px;padding-top:11px}
+.trip-dock-super span{font-size:10px}
+.trip-dock-super strong{font-size:12px}
+.trip-dock-super a{font-size:11px;color:var(--app-cyan)}
+#tripDetails{position:relative;isolation:isolate;overflow:hidden;padding:19px;border-radius:22px;background:linear-gradient(145deg,color-mix(in srgb,var(--app-panel) 94%,var(--app-cyan) 6%),var(--app-panel-2));border:1px solid var(--app-edge);box-shadow:var(--app-shadow)}
+#tripDetails::after{content:"";position:absolute;z-index:-1;right:-55px;top:-75px;width:180px;height:180px;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--app-cyan) 17%,transparent),transparent 68%);pointer-events:none}
+#tripDetails h2{font:700 21px "Hind Siliguri",sans-serif}
+#tripDetails p{font-size:12px;line-height:1.7}
+.trip-status-button{margin-top:13px;border-radius:13px}
+#tripView .toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 17px;margin:18px 0 12px;border-radius:19px;background:linear-gradient(145deg,var(--app-panel),var(--app-panel-2));border:1px solid var(--app-edge);box-shadow:var(--app-shadow)}
+#tripView .toolbar>div{min-width:0;display:grid;gap:4px}
 #tripView .toolbar strong{font:700 16px "Space Grotesk","Hind Siliguri",sans-serif}
 #tripView .toolbar small{font-size:11px;line-height:1.6}
-#refreshSeats{border-radius:999px;white-space:nowrap}
-#seatMessage{padding:0 3px}
-.seat-legend{
-  justify-content:center;gap:9px 15px;margin:10px 0 13px;padding:13px 15px;
-  border-radius:17px;background:var(--app-module-glass);border-color:var(--app-edge);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.035);
-}
-.seat-legend span{font-size:11px;white-space:nowrap}
-.legend-dot{width:10px;height:10px;border-radius:4px;box-shadow:0 0 10px currentColor}
-.bus-shell{
-  max-width:510px;padding:53px 17px 17px;margin:14px auto 20px;
-  border-radius:112px 112px 29px 29px;border-color:color-mix(in srgb,var(--app-cyan) 30%,var(--app-edge));
-  background:linear-gradient(180deg,color-mix(in srgb,var(--app-panel) 94%,var(--app-cyan) 6%),color-mix(in srgb,var(--app-bg) 92%,transparent));
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 0 40px -22px var(--app-cyan),var(--app-shadow);
-}
-.bus-shell::before{top:15px;left:25%;right:25%;height:28px;border-top-width:2px;box-shadow:0 -7px 28px -8px var(--app-cyan)}
-.bus-front{height:39px;margin-bottom:15px;border-radius:22px 22px 9px 9px;background:linear-gradient(180deg,color-mix(in srgb,var(--app-cyan) 14%,var(--app-cell)),var(--app-cell));border-color:var(--app-edge)}
+#refreshSeats{flex:0 0 auto;border-radius:999px;white-space:nowrap}
+.seat-legend{display:flex;flex-wrap:wrap;justify-content:center;gap:9px 14px;margin:10px 0 14px;padding:13px 15px;border:1px solid var(--app-edge);border-radius:17px;background:var(--app-panel);box-shadow:inset 0 1px 0 rgba(255,255,255,.04)}
+.seat-legend span{display:inline-flex;align-items:center;gap:6px;font:600 10px "Space Grotesk","Hind Siliguri",sans-serif}
+.legend-dot{width:10px;height:10px;border-radius:4px}
+.bus-shell{position:relative;max-width:560px;margin:14px auto 19px;padding:52px 16px 18px;border-radius:112px 112px 29px 29px;background:linear-gradient(180deg,color-mix(in srgb,var(--app-panel) 90%,var(--app-cyan) 10%),color-mix(in srgb,var(--app-bg) 94%,transparent));border:1px solid color-mix(in srgb,var(--app-cyan) 34%,var(--app-edge));box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 0 42px -23px var(--app-cyan),var(--app-shadow)}
+.bus-shell::before{top:15px;left:24%;right:24%;height:28px;border-top:2px solid var(--app-cyan);box-shadow:0 -7px 28px -8px var(--app-cyan)}
+.bus-front{height:40px;margin:0 5px 16px;border-radius:22px 22px 9px 9px;background:linear-gradient(180deg,color-mix(in srgb,var(--app-cyan) 14%,var(--app-cell)),var(--app-cell));border:1px solid var(--app-edge)}
 .bus-front b{color:var(--app-cyan)}
 .seat-map{gap:10px;padding:5px 4px 9px}
 .bus-row{min-height:49px;gap:8px}
 .row-tag{font:700 10px "Space Grotesk",sans-serif;color:var(--app-muted)}
 .seat-side{gap:7px}
-.seat-aisle{border-left-color:color-mix(in srgb,var(--app-neon) 35%,transparent)}
-#seatGrid .seat{
-  position:relative;isolation:isolate;min-height:45px;height:45px;border-radius:11px 11px 8px 8px;
-  font:700 12px "Space Grotesk","Hind Siliguri",sans-serif;
-  box-shadow:inset 0 2px 0 rgba(255,255,255,.055),0 5px 13px rgba(0,0,0,.18);
-  transition:transform .35s cubic-bezier(.34,1.56,.64,1),box-shadow .3s,border-color .3s,filter .3s;
-}
-#seatGrid .seat.available:hover:not(:disabled){transform:translateY(-4px) scale(1.035);box-shadow:0 0 20px -5px var(--app-neon),inset 0 2px 0 rgba(255,255,255,.1)}
-#seatGrid .seat.selected{box-shadow:0 0 0 2px color-mix(in srgb,var(--app-neon) 30%,transparent),0 0 22px -4px var(--app-neon),inset 0 1px 0 rgba(255,255,255,.42);transform:translateY(-2px)}
-#seatGrid .seat.sold.male-sold,#seatGrid .seat.sold.sold-male{box-shadow:0 0 13px -8px #34d399,inset 0 1px 0 rgba(255,255,255,.35)}
-#seatGrid .seat.sold.female-sold,#seatGrid .seat.sold.sold-female{box-shadow:0 0 13px -8px #f472b6,inset 0 1px 0 rgba(255,255,255,.35)}
-#seatGrid .seat.held{box-shadow:0 0 15px -6px #a78bfa}
-#seatGrid .seat.reserved{box-shadow:0 0 15px -6px #f59e0b}
+.seat-aisle{border-left-color:color-mix(in srgb,var(--app-neon) 30%,transparent)}
+.seat{min-height:45px;height:45px;border-radius:11px 11px 8px 8px;font:700 12px "Space Grotesk","Hind Siliguri",sans-serif;box-shadow:inset 0 2px 0 rgba(255,255,255,.07),0 5px 13px rgba(0,0,0,.2);transition:transform .3s cubic-bezier(.34,1.56,.64,1),box-shadow .3s,border-color .3s}
+.seat.available{background:var(--app-cell);border-color:var(--app-edge);color:var(--app-ink)}
+.seat.available:hover:not(:disabled){transform:translateY(-4px) scale(1.035);border-color:var(--app-neon);box-shadow:0 0 20px -5px var(--app-neon),inset 0 2px 0 rgba(255,255,255,.1)}
+.seat.selected{box-shadow:0 0 0 2px color-mix(in srgb,var(--app-neon) 28%,transparent),0 0 22px -4px var(--app-neon),inset 0 1px 0 rgba(255,255,255,.42);transform:translateY(-2px)}
+/* Actual class names emitted by renderSeats() */
+.seat.sold.own-male-sold{box-shadow:0 0 15px -7px #34d399,inset 0 1px 0 rgba(255,255,255,.35)}
+.seat.sold.own-female-sold{box-shadow:0 0 15px -7px #f472b6,inset 0 1px 0 rgba(255,255,255,.35)}
+.seat.sold.sold-other-male{box-shadow:0 0 15px -7px #ef4444,inset 0 1px 0 rgba(255,255,255,.35)}
+.seat.sold.sold-other-female{box-shadow:0 0 15px -7px #ec4899,inset 0 1px 0 rgba(255,255,255,.35)}
+.seat.held{box-shadow:0 0 16px -6px #a78bfa}
+.seat.reserved{box-shadow:0 0 16px -6px #f59e0b}
+.seat.blocked,.seat.unknown{filter:saturate(.55)}
 .bus-rear{margin-top:15px;padding-top:13px;letter-spacing:.24em}
-.passenger-form{
-  position:relative;overflow:hidden;padding:19px;border-radius:23px;
-  background:var(--app-module-glass);border:1px solid var(--app-edge);
-  box-shadow:var(--app-shadow),inset 0 1px 0 rgba(255,255,255,.045);
-}
-.passenger-form::before{content:"";position:absolute;right:-65px;top:-90px;width:190px;height:190px;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--app-neon) 13%,transparent),transparent 68%);pointer-events:none}
-.passenger-form>*{position:relative}
-.passenger-form h2{font-size:21px;letter-spacing:-.025em}
-.passenger-form>.hint{padding:10px 12px;border:1px solid var(--app-edge);border-radius:13px;background:var(--app-cell)}
+.passenger-form{position:relative;isolation:isolate;overflow:hidden;padding:19px;border-radius:23px;background:linear-gradient(145deg,color-mix(in srgb,var(--app-panel) 94%,var(--app-neon) 6%),var(--app-panel-2));border:1px solid var(--app-edge);box-shadow:var(--app-shadow)}
+.passenger-form::before{content:"";position:absolute;z-index:-1;right:-70px;top:-95px;width:200px;height:200px;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--app-neon) 14%,transparent),transparent 68%);pointer-events:none}
+.passenger-form h2{font:700 21px "Space Grotesk","Hind Siliguri",sans-serif}
+.passenger-form>.hint{padding:11px 13px;border:1px solid var(--app-edge);border-radius:14px;background:var(--app-cell)}
 .passenger-form>.hint strong{color:var(--app-neon);font-family:"Space Grotesk",sans-serif}
-.selected-fare-summary{
-  padding:15px;border-radius:18px;border-color:color-mix(in srgb,var(--app-neon) 35%,var(--app-edge));
-  background:linear-gradient(145deg,color-mix(in srgb,var(--app-neon) 7%,var(--app-cell)),var(--app-cell));
-  box-shadow:0 0 24px -17px var(--app-neon),inset 0 1px 0 rgba(255,255,255,.05);
-}
-.fare-summary-head{align-items:center}
+.selected-fare-summary{padding:15px;border-radius:18px;border:1px solid color-mix(in srgb,var(--app-neon) 35%,var(--app-edge));background:linear-gradient(145deg,color-mix(in srgb,var(--app-neon) 7%,var(--app-cell)),var(--app-cell));box-shadow:0 0 25px -18px var(--app-neon),inset 0 1px 0 rgba(255,255,255,.05)}
+.fare-summary-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .fare-summary-head strong{font:700 14px "Space Grotesk","Hind Siliguri",sans-serif}
 .fare-summary-head span{padding:5px 10px;border-radius:999px;background:color-mix(in srgb,var(--app-neon) 13%,transparent);font:700 12px "Space Grotesk",sans-serif}
-.fare-seat-breakdown{padding:9px 0;line-height:1.8}
-.fare-summary-totals{gap:8px}
-.fare-summary-totals>div{padding:11px 8px;border-radius:13px}
-.fare-summary-totals small{font-size:10px}
-.fare-summary-totals strong{font:700 16px "Space Grotesk","Hind Siliguri",sans-serif}
-.fare-payable{background:color-mix(in srgb,var(--app-neon) 9%,var(--app-panel))!important;box-shadow:0 0 17px -13px var(--app-neon)}
-.booking-mode-switch{border-radius:16px;padding:5px}
-.booking-mode-switch button{min-height:42px;font-size:12px;font-weight:800;letter-spacing:.015em}
-.reservation-box{border-radius:16px;padding:15px}
-.action-buttons button{min-height:49px;border-radius:15px;font-weight:800}
-.detail-modal{
-  align-items:flex-end;padding:12px 12px calc(12px + env(safe-area-inset-bottom));
-  background:rgba(1,7,6,.76);-webkit-backdrop-filter:blur(12px) saturate(1.2);backdrop-filter:blur(12px) saturate(1.2);
-}
-.detail-modal-card{
-  width:min(760px,100%);max-height:min(91dvh,900px);padding:19px;
-  border-radius:28px 28px 21px 21px;background:color-mix(in srgb,var(--app-bg) 91%,transparent);
-  border:1px solid var(--app-edge);box-shadow:0 25px 90px rgba(0,0,0,.48),0 0 32px -18px var(--app-neon);
-  -webkit-backdrop-filter:blur(24px) saturate(1.45);backdrop-filter:blur(24px) saturate(1.45);
-}
-.detail-modal-head{position:sticky;top:-19px;z-index:3;padding:3px 0 14px;background:color-mix(in srgb,var(--app-bg) 96%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+.fare-seat-breakdown{display:grid;gap:7px;padding:10px 0;color:var(--app-muted)}
+.fare-seat-row{display:flex;align-items:center;justify-content:space-between;gap:9px;padding:8px 10px;border-radius:11px;background:color-mix(in srgb,var(--app-panel) 75%,transparent);font-size:11px}
+.fare-seat-row strong{font:700 11px "Space Grotesk",sans-serif;color:var(--app-ink);text-align:right}
+.fare-summary-totals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.fare-summary-totals>div{min-width:0;padding:11px 8px;border-radius:13px;background:var(--app-panel);border:1px solid var(--app-edge)}
+.fare-summary-totals small{display:block;font-size:10px}
+.fare-summary-totals strong{display:block;margin-top:4px;font:700 15px "Space Grotesk","Hind Siliguri",sans-serif}
+.fare-payable{background:color-mix(in srgb,var(--app-neon) 9%,var(--app-panel))!important;border-color:color-mix(in srgb,var(--app-neon) 50%,var(--app-edge))!important}
+.fare-payable strong{color:var(--app-neon)!important}
+.detail-modal{align-items:flex-end;padding:12px 12px calc(12px + env(safe-area-inset-bottom));background:rgba(1,7,6,.78);-webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2)}
+.detail-modal-card{width:min(780px,100%);max-height:min(93dvh,960px);padding:19px;border-radius:28px 28px 21px 21px;background:color-mix(in srgb,var(--app-bg) 92%,transparent);border:1px solid var(--app-edge);box-shadow:0 25px 90px rgba(0,0,0,.5),0 0 35px -18px var(--app-neon);-webkit-backdrop-filter:blur(24px) saturate(1.45);backdrop-filter:blur(24px) saturate(1.45)}
+.detail-modal-head{position:sticky;top:-19px;z-index:4;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 0 14px;background:color-mix(in srgb,var(--app-bg) 97%,transparent);border-bottom:1px solid var(--app-edge);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
 .detail-modal-head h2{font:700 20px "Space Grotesk","Hind Siliguri",sans-serif}
 .detail-modal-head .secondary{border-radius:999px;white-space:nowrap}
-#detailModalBody{padding-top:2px}
-#detailModalBody>.hint{padding:10px 12px;border-radius:13px;background:var(--app-cell);border:1px solid var(--app-edge)}
-.detail-grid{gap:10px}
-.detail-grid>div{
-  min-width:0;padding:13px;border-radius:16px;
-  background:linear-gradient(145deg,color-mix(in srgb,var(--app-panel) 94%,var(--app-cyan) 6%),var(--app-cell));
-  border:1px solid var(--app-edge);box-shadow:inset 0 1px 0 rgba(255,255,255,.035);
-}
-.detail-grid small{font:600 10px "Hind Siliguri",sans-serif;letter-spacing:.025em}
-.detail-grid strong{font:700 13px/1.55 "Hind Siliguri",sans-serif}
-.trip-sheet-seat-list{
-  margin-top:14px;padding:14px;border-radius:18px;
-  background:var(--app-module-glass);border-color:var(--app-edge);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.035);
-}
-.trip-sheet-seat-list>small{font:700 11px "Space Grotesk","Hind Siliguri",sans-serif;letter-spacing:.04em;color:var(--app-neon)}
-.sold-group-table{border:1px solid var(--app-edge);border-radius:14px;background:var(--app-cell)}
-.sold-group-table table{min-width:650px;font-size:12px}
-.sold-group-table th{padding:11px 10px;background:color-mix(in srgb,var(--app-panel) 92%,var(--app-neon) 8%);color:var(--app-cyan);border-color:var(--app-edge);font:700 10px "Space Grotesk","Hind Siliguri",sans-serif}
-.sold-group-table td{padding:11px 10px;border-color:var(--app-edge);color:var(--app-ink)}
+#detailModalBody{padding-top:14px}
+.detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.detail-grid>div{min-width:0;padding:13px;border-radius:16px;background:linear-gradient(145deg,color-mix(in srgb,var(--app-panel) 94%,var(--app-cyan) 6%),var(--app-cell));border:1px solid var(--app-edge);box-shadow:inset 0 1px 0 rgba(255,255,255,.04)}
+.detail-grid small{display:block;margin-bottom:5px;font:600 10px "Hind Siliguri",sans-serif;color:var(--app-muted)}
+.detail-grid strong{display:block;overflow-wrap:anywhere;font:700 13px/1.55 "Hind Siliguri",sans-serif;color:var(--app-ink)}
+.trip-sheet-seat-list{margin-top:14px;padding:14px;border-radius:18px;background:var(--app-panel);border:1px solid var(--app-edge);box-shadow:inset 0 1px 0 rgba(255,255,255,.04)}
+.trip-sheet-seat-list>small{display:block;margin-bottom:10px;font:700 11px "Space Grotesk","Hind Siliguri",sans-serif;letter-spacing:.04em;color:var(--app-neon)}
+.trip-sheet-seat-list>strong{display:block;line-height:1.8;font-size:12px;overflow-wrap:anywhere}
+.sold-group-table{overflow:auto;border:1px solid var(--app-edge);border-radius:14px;background:var(--app-cell);-webkit-overflow-scrolling:touch}
+.sold-group-table table{width:100%;min-width:650px;border-collapse:separate;border-spacing:0;color:var(--app-ink);font-size:12px}
+.sold-group-table th{position:sticky;top:0;padding:12px 10px;background:var(--app-panel-2);color:var(--app-cyan);border-bottom:1px solid var(--app-edge);font:700 10px "Space Grotesk","Hind Siliguri",sans-serif;text-align:left}
+.sold-group-table td{padding:11px 10px;border-bottom:1px solid var(--app-edge);vertical-align:top;line-height:1.55}
 .sold-group-table tr:last-child td{border-bottom:0}
-#detailModalBody>.primary,#detailModalBody>.danger{border-radius:14px}
-#detailModalBody>.danger{color:#fff;background:linear-gradient(120deg,#d8324c,#9f1239);border:0;min-height:47px}
 @media(min-width:760px){
-  #tripView{padding-bottom:150px}
-  .bus-shell{max-width:560px;padding-inline:22px}
-  #tripStatusDock{width:min(900px,calc(100% - 36px))}
-  .detail-modal{align-items:center}
-  .detail-modal-card{border-radius:27px}
+ #tripView{padding-bottom:155px}
+ .trip-list{grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))}
+ .detail-modal{align-items:center}
+ .detail-modal-card{border-radius:27px}
 }
 @media(max-width:520px){
-  .schedule-heading h2{font-size:24px}
-  .day-chip{flex-basis:68px;min-height:88px}
-  .trip-card{padding:15px;border-radius:20px}
-  .trip-route{font-size:17px}
-  .trip-time{font-size:22px}
-  .trip-seat-stat{padding:9px 4px}
-  .trip-seat-stat strong{font-size:17px}
-  #tripView{padding-bottom:calc(205px + env(safe-area-inset-bottom))}
-  #tripView .toolbar{align-items:flex-start;padding:12px}
-  #refreshSeats{min-height:38px;padding:8px 11px;font-size:11px}
-  .seat-legend{justify-content:flex-start;padding:11px 12px;gap:8px 11px}
-  .bus-shell{padding:48px 9px 14px;border-radius:82px 82px 24px 24px}
-  .bus-row{min-height:43px;gap:4px}
-  .seat-side{gap:4px}
-  #seatGrid .seat{height:39px;min-height:39px;font-size:10px}
-  .passenger-form{padding:15px;border-radius:20px}
-  .fare-summary-totals{gap:5px}
-  .fare-summary-totals>div{padding:9px 5px}
-  .fare-summary-totals strong{font-size:13px}
-  .detail-modal{padding:7px 7px calc(7px + env(safe-area-inset-bottom))}
-  .detail-modal-card{padding:15px;border-radius:24px 24px 17px 17px;max-height:93dvh}
-  .detail-grid{gap:7px}
-  .detail-grid>div{padding:10px}
-  .sold-group-table table{min-width:640px}
+ .schedule-heading{padding:15px 13px}
+ .schedule-heading h2{font-size:24px}
+ .day-chip{flex-basis:68px;min-height:88px}
+ .trip-card{padding:15px;border-radius:20px}
+ .trip-route{font-size:17px}
+ .trip-time{font-size:23px}
+ #tripView{padding-bottom:calc(210px + env(safe-area-inset-bottom))}
+ #tripView .toolbar{align-items:flex-start;padding:12px}
+ #refreshSeats{min-height:38px;padding:8px 11px;font-size:11px}
+ .trip-dock-counts{gap:5px}
+ .trip-dock-counts span{padding:8px 2px}
+ .trip-dock-counts b{font-size:16px}
+ .trip-dock-counts small{font-size:8px}
+ .seat-legend{justify-content:flex-start;padding:11px 12px;gap:8px 11px}
+ .bus-shell{padding:48px 9px 14px;border-radius:82px 82px 24px 24px}
+ .bus-row{min-height:43px;gap:4px}
+ .seat-side{gap:4px}
+ .seat{height:39px;min-height:39px;font-size:10px}
+ .passenger-form{padding:15px;border-radius:20px}
+ .fare-summary-totals{gap:5px}
+ .fare-summary-totals>div{padding:9px 5px}
+ .fare-summary-totals small{font-size:9px}
+ .fare-summary-totals strong{font-size:12px}
+ .detail-modal{padding:7px 7px calc(7px + env(safe-area-inset-bottom))}
+ .detail-modal-card{padding:15px;border-radius:24px 24px 17px 17px;max-height:94dvh}
+ .detail-grid{gap:7px}
+ .detail-grid>div{padding:10px}
+ .sold-group-table table{min-width:640px}
 }
 @media(prefers-reduced-motion:reduce){
-  .trip-card,.day-chip,#seatGrid .seat{animation:none!important;transition-duration:.01ms!important}
+ .trip-card,.day-chip,.seat{animation:none!important;transition-duration:.01ms!important}
 }
