@@ -8033,16 +8033,24 @@ async function appendBookingSeatPicker(trip,card,confirmPastDate,readOnly = fals
         counterId:item.counter_id||"তথ্য পাওয়া যায়নি",
         operatorName:reservationProfileById.get(item.reserved_by)?.full_name||"তথ্য পাওয়া যায়নি",
         operatorLoginId:reservationProfileById.get(item.reserved_by)?.login_id||"তথ্য পাওয়া যায়নি",
-        operatorMobile:reservationProfileById.get(item.reserved_by)?.mobile_number||"নম্বর পাওয়া যায়নি"
+        operatorMobile:reservationProfileById.get(item.reserved_by)?.mobile_number||"নম্বর পাওয়া যায়নি",
+        reservationType:String(item.reservation_type||"STANDARD").toUpperCase(),
+        expiresAt:item.expires_at||null,
+        seats:[]
       }));
       if(validIds.length){
         const {data:reservedSeatRows,error:reservedSeatError}=await supabase.from("ticket_reservation_seats")
-          .select("reservation_id,seat_number").eq("trip_id",trip.id).in("reservation_id",validIds);
+          .select("reservation_id,seat_number,passenger_name,passenger_phone,ticket_price").eq("trip_id",trip.id).in("reservation_id",validIds);
         if(reservedSeatError){
           console.error("RESERVATION SEAT LOOKUP FAILED:",reservedSeatError);
           summary.textContent = "Reservation Seat তথ্য লোড হয়নি: " + reservedSeatError.message;
         }else{
-          (reservedSeatRows||[]).forEach(item=>reservationIdBySeat.set(String(item.seat_number),item.reservation_id));
+          (reservedSeatRows||[]).forEach(item=>{
+            const key=normalizeSeatKey(item.seat_number);
+            reservationIdBySeat.set(key,item.reservation_id);
+            const info=reservationInfoById.get(item.reservation_id);
+            if(info) info.seats.push({seatNumber:item.seat_number,passengerName:item.passenger_name||"",passengerPhone:item.passenger_phone||"",ticketPrice:item.ticket_price});
+          });
         }
       }
     }
@@ -9303,7 +9311,7 @@ selectedInfo.textContent="Reservation ID: "+data;
     layout.forEach(seat => {
       const record = inventoryBySeat.get(seat.seat_number);
       const state = String(record?.status || "").toLowerCase();
-      const reservationId = record?.reservation_id || reservationIdBySeat.get(String(seat.seat_number)) || null;
+      const reservationId = record?.reservation_id || reservationIdBySeat.get(normalizeSeatKey(seat.seat_number)) || null;
       const isReservation = Boolean(reservationId);
       const reservationInfo = isReservation ? reservationInfoById.get(reservationId) : null;
       const holdUntilMs = record?.hold_until ? Date.parse(record.hold_until) : NaN;
@@ -9383,7 +9391,18 @@ selectedInfo.textContent="Reservation ID: "+data;
             const expiry = record.hold_until ? formatDhakaTime(record.hold_until,{second:"2-digit"}) : "সময় পাওয়া যায়নি";
             statusTip.textContent = "Seat " + seat.seat_number + " · " + statusText + " · Counter: " + counterName + " · Held By: " + holderName + " · Hold শেষ: " + expiry;
           } else if (isReservation && reservationInfo) {
-            statusTip.textContent = "Seat " + seat.seat_number + " · " + statusText + " · Counter: " + reservationInfo.counterName + " · Counter ID: " + reservationInfo.counterId + " · Operator: " + reservationInfo.operatorName + " · Operator/Agent ID: " + reservationInfo.operatorLoginId + " · Mobile: " + reservationInfo.operatorMobile;
+            const reservedPassenger=reservationInfo.seats.find(item=>normalizeSeatKey(item.seatNumber)===normalizeSeatKey(seat.seat_number));
+            const expiryLabel=reservationInfo.expiresAt?formatDhakaTime(reservationInfo.expiresAt):"নির্ধারিত নয়";
+            statusTip.textContent = "Seat " + seat.seat_number + " · " + statusText +
+              " · Type: " + reservationInfo.reservationType +
+              " · Passenger: " + (reservedPassenger?.passengerName||"তথ্য পাওয়া যায়নি") +
+              " · Mobile: " + (reservedPassenger?.passengerPhone||"নম্বর পাওয়া যায়নি") +
+              " · Counter: " + reservationInfo.counterName +
+              " · Counter ID: " + reservationInfo.counterId +
+              " · Operator: " + reservationInfo.operatorName +
+              " · Operator/Agent ID: " + reservationInfo.operatorLoginId +
+              " · Operator Mobile: " + reservationInfo.operatorMobile +
+              " · Expiry: " + expiryLabel;
           } else {
             statusTip.textContent = "Seat " + seat.seat_number + " · " + statusText;
           }
