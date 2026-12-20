@@ -1921,10 +1921,12 @@ body.busnex-menu-lock{overflow:hidden!important;overscroll-behavior:none!importa
 </style>
 <style id="trip-sheet-screen-readability">
 /* On-screen Trip Sheet only. Printed document keeps its independent A4 stylesheet. */
-/* Expand the Trip Sheet content toward both screen edges, leaving the sidebar intact. */
+/* Screen preview: extend the Trip Sheet by exactly 2 inches on each side.
+   This is screen-only; the independent A4 print layout remains unchanged. */
 #appScreen>.layout>.main:has(#page-sheet:not(.hidden)){padding-left:8px!important;padding-right:8px!important;max-width:none!important}
-#page-sheet{display:block;width:100%;max-width:none;margin-left:0;margin-right:0}
+#page-sheet{display:block;position:relative;left:-2in;width:calc(100% + 4in);max-width:none;margin-left:0;margin-right:0}
 #page-sheet>.card{display:block;width:100%;max-width:none;padding:24px}
+@media(max-width:700px){#page-sheet{left:0;width:100%}}
 #page-sheet #tripSheetDetails{font-size:16px;line-height:1.65;font-weight:700;padding:16px 18px}
 #page-sheet #tripSheetCount{font-size:28px;font-weight:900}
 #page-sheet #tripSheetMessage{font-size:15px;font-weight:700}
