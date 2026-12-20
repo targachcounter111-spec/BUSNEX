@@ -9855,6 +9855,8 @@ async function renderBookingResults(trips,from="",to="") {
   const wrap=document.createElement("div");wrap.className="table-wrap counter-reference-table-wrap";const table=document.createElement("table");table.className="counter-reference-table";
   table.innerHTML='<thead><tr><th>SL</th><th>TRIP DATE & TIME</th><th>BOARDING DATE & TIME</th><th>COACH NO.</th><th>ROUTE</th><th>SUPERVISOR</th><th>SOLD SEATS</th><th>SEAT PLAN & CLASS</th><th>FARE</th><th>ACTION</th></tr></thead><tbody></tbody>';
   const body=table.querySelector("tbody"),ids=matches.map(t=>t.id);
+  // Normalize seat labels locally so Schedule counts do not depend on an undefined global helper.
+  const normalizeSeatKey = value => String(value ?? "").trim().toUpperCase();
   let seatRows=[],soldTicketRows=[],reservationSeatRows=[],countLoadError=null;
   try{
     const [inventoryResult,ticketResult,reservationResult]=await Promise.all([
