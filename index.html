@@ -2396,6 +2396,7 @@ body.busnex-menu-lock{overflow:hidden!important;overscroll-behavior:none!importa
             <label for="seatFormatSelect">ছবির Format নির্বাচন করুন</label>
             <select id="seatFormatSelect">
               <option value="">Seat Format নির্বাচন করুন</option>
+              <option value="premium44">Premium 44 Seat — R-1, X-2, X-3 + A–J</option>
               <option value="economy">Economy Class — ৪০ Seat</option>
               <option value="nonac">Non AC — ৩৬ Seat</option>
               <option value="r1">R1 + A–K — ৪৬ Seat</option>
@@ -4558,6 +4559,20 @@ function parseCustomTripLayout() {
 }
 
 const BUSNEX_SEAT_FORMATS = {
+  premium44: (() => {
+    const rows = [
+      {seat_number:"R-1",row_label:"@",seat_position:1,seat_order:1},
+      {seat_number:"X-2",row_label:"@",seat_position:3,seat_order:2},
+      {seat_number:"X-3",row_label:"@",seat_position:4,seat_order:3}
+    ];
+    ["A","B","C","D","E","F","G","H","I"].forEach((row,r) =>
+      [1,2,3,4].forEach(n => rows.push({seat_number:row+"-"+n,row_label:row,seat_position:n,seat_order:4+r*4+n-1}))
+    );
+    ["J-1","J-2","J-5","J-3","J-4"].forEach((seat,index) =>
+      rows.push({seat_number:seat,row_label:"J",seat_position:index+1,seat_order:40+index+1})
+    );
+    return rows;
+  })(),
   economy41: (() => {
     const rows = [];
     ["A","B","C","D","E","F","G","H","I"].forEach((row,r) =>
@@ -4601,6 +4616,7 @@ function initSeatFormatLibrary() {
   const renderOptions=()=>{
     const keep=select.value;
     select.innerHTML='<option value="">Seat Format নির্বাচন করুন</option>'+
+      '<option value="premium44">Premium 44 Seat — R-1, X-2, X-3 + A–J</option>'+
       '<option value="economy41">Economy 41 Seat — শেষ Row J-1, J-2, J-5, J-3, J-4</option>'+
       '<option value="economy">Economy Class — ৪০ Seat</option>'+
       '<option value="nonac">Non AC — ৩৬ Seat</option>'+
