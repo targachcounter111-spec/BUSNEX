@@ -1919,6 +1919,28 @@ body.busnex-menu-lock{overflow:hidden!important;overscroll-behavior:none!importa
 }
 #appScreen.menu-open>.layout>.sidebar.bnx-glass-sidebar{overscroll-behavior:contain!important}
 </style>
+<style id="trip-sheet-screen-readability">
+/* On-screen Trip Sheet only. Printed document keeps its independent A4 stylesheet. */
+#page-sheet{width:100%;max-width:none}
+#page-sheet>.card{width:100%;max-width:none;padding:24px}
+#page-sheet #tripSheetDetails{font-size:16px;line-height:1.65;font-weight:700;padding:16px 18px}
+#page-sheet #tripSheetCount{font-size:28px;font-weight:900}
+#page-sheet #tripSheetMessage{font-size:15px;font-weight:700}
+#page-sheet #tripSheetTableWrap{width:100%;max-width:none;padding:20px;overflow-x:auto}
+#page-sheet #tripSheetTableWrap h3{font-size:19px;font-weight:900;color:#123b35;margin:18px 0 12px}
+#page-sheet #tripSheetTableWrap table{width:100%;min-width:980px;border-collapse:collapse;font-size:14px;line-height:1.5}
+#page-sheet #tripSheetTableWrap table th,
+#page-sheet #tripSheetTableWrap table td{padding:11px 10px;border:1px solid #879991;color:#102d29;font-size:14px;font-weight:700;vertical-align:middle}
+#page-sheet #tripSheetTableWrap table thead th{background:#dce9e1;font-size:14px;font-weight:900;color:#102d29;white-space:normal}
+#page-sheet #tripSheetTableWrap .section-title{font-size:19px;font-weight:900;color:#102d29;margin:24px 0 12px;padding:10px 0;border-bottom:3px solid #a97842}
+#page-sheet #tripSheetTableWrap table.counter-summary{min-width:1100px;border:2px solid #61786d}
+#page-sheet #tripSheetTableWrap table.counter-summary th,
+#page-sheet #tripSheetTableWrap table.counter-summary td{font-size:14px;font-weight:800;padding:12px 10px;border:1px solid #71877c;line-height:1.5}
+#page-sheet #tripSheetTableWrap table.counter-summary thead th{font-size:14px;font-weight:900;background:#d2e2d8}
+#page-sheet #tripSheetTableWrap table.counter-summary tbody tr:last-child th{font-size:15px;font-weight:900;background:#c2d8ca;border-top:3px solid #526b60}
+@media(min-width:1200px){#page-sheet>.card{padding:30px}#page-sheet #tripSheetTableWrap{padding:26px}#page-sheet #tripSheetTableWrap table th,#page-sheet #tripSheetTableWrap table td{font-size:15px}}
+@media(max-width:700px){#page-sheet>.card{padding:12px}#page-sheet #tripSheetTableWrap{padding:10px}#page-sheet #tripSheetTableWrap table{min-width:980px}}
+</style>
 </head>
 
 <body>
