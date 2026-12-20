@@ -1920,56 +1920,31 @@ body.busnex-menu-lock{overflow:hidden!important;overscroll-behavior:none!importa
 #appScreen.menu-open>.layout>.sidebar.bnx-glass-sidebar{overscroll-behavior:contain!important}
 </style>
 <style id="trip-sheet-screen-readability">
-/* On-screen Trip Sheet only. Printed document keeps its independent A4 stylesheet. */
-/* SCREEN ONLY: widen the OUTER grid as well as the Trip Sheet content.
-   The mobile-first global rule caps .layout at max-width:100%; remove that cap here.
-   This screen-only rule does not affect the separately generated A4 print document. */
-@media screen and (min-width:701px){
-  html,body{overflow-x:auto!important}
+/* Restore the normal application layout for Trip Sheet.
+   The previous +4in outer-grid expansion shifted the page off-screen.
+   Keep screen sizing at the application's standard width; A4 print HTML is separate. */
+@media screen {
+  html,body{overflow-x:hidden!important}
   #appScreen>.layout:has(#page-sheet:not(.hidden)){
-    display:grid!important;
-    box-sizing:border-box!important;
-    width:calc(100% + 4in)!important;min-width:calc(100% + 4in)!important;
-    max-width:none!important;
-    margin-left:-2in!important;margin-right:0!important;
-    overflow:visible!important;
-    grid-template-columns:252px minmax(0,1fr)!important
+    width:100%!important;min-width:0!important;max-width:100%!important;
+    margin-left:0!important;margin-right:0!important;
+    grid-template-columns:252px minmax(0,1fr)!important;
   }
   #appScreen>.layout>.main:has(#page-sheet:not(.hidden)){
-    position:relative!important;left:0!important;
-    box-sizing:border-box!important;width:100%!important;
-    min-width:0!important;max-width:none!important;
-    margin:0!important;padding-left:18px!important;padding-right:18px!important;
-    overflow:visible!important
+    position:static!important;left:auto!important;
+    width:100%!important;min-width:0!important;max-width:100%!important;
+    margin:0!important;overflow-x:hidden!important;
   }
   #appScreen #page-sheet{
-    display:block!important;position:static!important;left:auto!important;
-    box-sizing:border-box!important;width:100%!important;
-    min-width:0!important;max-width:none!important;margin:0!important
+    position:static!important;left:auto!important;
+    width:100%!important;min-width:0!important;max-width:100%!important;
+    margin:0!important;
   }
-  #appScreen #page-sheet>.card{display:block!important;box-sizing:border-box!important;width:100%!important;max-width:none!important;padding:24px!important}
+  #appScreen #page-sheet>.card{
+    width:100%!important;max-width:100%!important;
+    box-sizing:border-box!important;
+  }
 }
-@media screen and (max-width:700px){
-  #appScreen>.layout>.main:has(#page-sheet:not(.hidden)){width:100%!important;margin:0!important;padding:12px 10px 26px!important}
-  #appScreen #page-sheet{position:static!important;left:auto!important;width:100%!important;min-width:0!important;max-width:100%!important}
-}
-#page-sheet #tripSheetDetails{font-size:16px;line-height:1.65;font-weight:700;padding:16px 18px}
-#page-sheet #tripSheetCount{font-size:28px;font-weight:900}
-#page-sheet #tripSheetMessage{font-size:15px;font-weight:700}
-#page-sheet #tripSheetTableWrap{width:100%;max-width:none;padding:20px;overflow-x:auto}
-#page-sheet #tripSheetTableWrap h3{font-size:19px;font-weight:900;color:#123b35;margin:18px 0 12px}
-#page-sheet #tripSheetTableWrap table{width:100%;min-width:980px;border-collapse:collapse;font-size:14px;line-height:1.5}
-#page-sheet #tripSheetTableWrap table th,
-#page-sheet #tripSheetTableWrap table td{padding:11px 10px;border:1px solid #879991;color:#102d29;font-size:14px;font-weight:700;vertical-align:middle}
-#page-sheet #tripSheetTableWrap table thead th{background:#dce9e1;font-size:14px;font-weight:900;color:#102d29;white-space:normal}
-#page-sheet #tripSheetTableWrap .section-title{font-size:19px;font-weight:900;color:#102d29;margin:24px 0 12px;padding:10px 0;border-bottom:3px solid #a97842}
-#page-sheet #tripSheetTableWrap table.counter-summary{min-width:1100px;border:2px solid #61786d}
-#page-sheet #tripSheetTableWrap table.counter-summary th,
-#page-sheet #tripSheetTableWrap table.counter-summary td{font-size:14px;font-weight:800;padding:12px 10px;border:1px solid #71877c;line-height:1.5}
-#page-sheet #tripSheetTableWrap table.counter-summary thead th{font-size:14px;font-weight:900;background:#d2e2d8}
-#page-sheet #tripSheetTableWrap table.counter-summary tbody tr:last-child th{font-size:15px;font-weight:900;background:#c2d8ca;border-top:3px solid #526b60}
-@media(min-width:1200px){#page-sheet>.card{padding:30px}#page-sheet #tripSheetTableWrap{padding:26px}#page-sheet #tripSheetTableWrap table th,#page-sheet #tripSheetTableWrap table td{font-size:15px}}
-@media(max-width:700px){#page-sheet>.card{padding:12px}#page-sheet #tripSheetTableWrap{padding:10px}#page-sheet #tripSheetTableWrap table{min-width:980px}}
 </style>
 </head>
 
