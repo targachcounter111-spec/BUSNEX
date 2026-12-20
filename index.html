@@ -9855,31 +9855,52 @@ async function renderBookingResults(trips,from="",to="") {
   const wrap=document.createElement("div");wrap.className="table-wrap counter-reference-table-wrap";const table=document.createElement("table");table.className="counter-reference-table";
   table.innerHTML='<thead><tr><th>SL</th><th>TRIP DATE & TIME</th><th>BOARDING DATE & TIME</th><th>COACH NO.</th><th>ROUTE</th><th>SUPERVISOR</th><th>SOLD SEATS</th><th>SEAT PLAN & CLASS</th><th>FARE</th><th>ACTION</th></tr></thead><tbody></tbody>';
   const body=table.querySelector("tbody"),ids=matches.map(t=>t.id);
-  let seatRows=[],soldTicketRows=[],countLoadError=null;
+  let seatRows=[],soldTicketRows=[],reservationSeatRows=[],countLoadError=null;
   try{
-    const [inventoryResult,ticketResult]=await Promise.all([
+    const [inventoryResult,ticketResult,reservationResult]=await Promise.all([
       supabase.from("trip_seats").select("trip_id,seat_number,status,reservation_id").in("trip_id",ids),
-      supabase.from("tickets").select("trip_id,seat_number").in("trip_id",ids).eq("status","sold")
+      supabase.from("tickets").select("trip_id,seat_number").in("trip_id",ids).eq("status","sold"),
+      supabase.from("ticket_reservations").select("id,trip_id,expires_at,ticket_reservation_seats!inner(seat_number)").in("trip_id",ids).in("status",["active","confirmed"])
     ]);
     if(inventoryResult.error)throw inventoryResult.error;
     if(ticketResult.error)throw ticketResult.error;
+    if(reservationResult.error)throw reservationResult.error;
     seatRows=inventoryResult.data||[];
     soldTicketRows=ticketResult.data||[];
+    const now=Date.now();
+    reservationSeatRows=(reservationResult.data||[])
+      .filter(r=>!r.expires_at||Date.parse(r.expires_at)>now)
+      .flatMap(r=>(r.ticket_reservation_seats||[]).map(seat=>({trip_id:r.trip_id,seat_number:seat.seat_number})));
   }catch(e){countLoadError=e;console.warn("Trip seat counts unavailable:",e);}
-  const soldSeatsByTrip=new Map();
+  const soldSeatsByTrip=new Map(),reservedSeatsByTrip=new Map();
   soldTicketRows.forEach(ticket=>{
     if(!soldSeatsByTrip.has(ticket.trip_id))soldSeatsByTrip.set(ticket.trip_id,new Set());
-    soldSeatsByTrip.get(ticket.trip_id).add(String(ticket.seat_number));
+    soldSeatsByTrip.get(ticket.trip_id).add(normalizeSeatKey(ticket.seat_number));
+  });
+  reservationSeatRows.forEach(item=>{
+    if(!reservedSeatsByTrip.has(item.trip_id))reservedSeatsByTrip.set(item.trip_id,new Set());
+    reservedSeatsByTrip.get(item.trip_id).add(normalizeSeatKey(item.seat_number));
   });
   const counts=new Map();
   seatRows.forEach(x=>{
     const c=counts.get(x.trip_id)||{available:0,reserved:0,sold:0};
-    const st=String(x.status||"").toLowerCase();
-    const isSold=st==="sold"||(soldSeatsByTrip.get(x.trip_id)?.has(String(x.seat_number))||false);
+    const key=normalizeSeatKey(x.seat_number);
+    const isSold=String(x.status||"").toLowerCase()==="sold"||(soldSeatsByTrip.get(x.trip_id)?.has(key)||false);
+    const isReserved=!isSold&&((reservedSeatsByTrip.get(x.trip_id)?.has(key)||false)||String(x.status||"").toLowerCase()==="reserved"||String(x.status||"").toLowerCase()==="held"||Boolean(x.reservation_id));
     if(isSold)c.sold++;
-    else if(st==="available")c.available++;
-    else if(st==="reserved"||st==="held"||x.reservation_id)c.reserved++;
+    else if(isReserved)c.reserved++;
+    else if(String(x.status||"").toLowerCase()==="available")c.available++;
     counts.set(x.trip_id,c);
+  });
+  // Reservations may exist before/without a matching inventory row; count those seats too.
+  counts.forEach((c,tripId)=>{
+    const known=new Set(seatRows.filter(x=>x.trip_id===tripId).map(x=>normalizeSeatKey(x.seat_number)));
+    (reservedSeatsByTrip.get(tripId)||new Set()).forEach(key=>{
+      if(!known.has(key)&&!(soldSeatsByTrip.get(tripId)?.has(key)))c.reserved++;
+    });
+  });
+  reservedSeatsByTrip.forEach((seatSet,tripId)=>{
+    if(!counts.has(tripId))counts.set(tripId,{available:0,reserved:seatSet.size,sold:0});
   });
   matches.forEach((trip,i)=>{const bus=trip.buses||{},route=trip.routes||{},d=new Date(trip.departure_time),dt=d.toLocaleDateString("en-GB",{day:"2-digit",month:"short",year:"numeric"}),tm=formatDhakaTime(d),c=counts.get(trip.id)||{available:0,reserved:0,sold:0};
     // ROUTE cell: show every configured trip stop in its saved order; never truncate.
