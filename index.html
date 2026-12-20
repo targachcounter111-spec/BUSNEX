@@ -7128,7 +7128,8 @@ async function loadTripSheet(tripId) {
     }));
     const sellerInfoByTicket=new Map(sellerEntries);
     const sellerByTicket=new Map(sellerEntries.map(([id,info])=>[id,info.label]));
-    const total=tickets.reduce((n,x)=>n+(Number(x.ticket_price)||0),0);
+    const getTicketPaidAmount=x=>{const paid=Number(x.paid_price);return Number.isFinite(paid)&&x.paid_price!==null&&x.paid_price!==undefined?paid:Math.max(0,(Number(x.ticket_price)||0)-(Number(x.discount_amount)||0));};
+    const total=tickets.reduce((n,x)=>n+getTicketPaidAmount(x),0);
     const counterSummaryMap=new Map();
     tickets.forEach(ticket=>{
       const seller=sellerInfoByTicket.get(ticket.id)||{name:"তথ্য পাওয়া যায়নি",counter:"No Counter"};
@@ -7147,14 +7148,14 @@ async function loadTripSheet(tripId) {
     const summaryCash=counterSummary.reduce((n,x)=>n+x.net-x.count*100,0);
     const counterSummaryRows=counterSummary.map(x=>'<tr><td>'+esc(x.counter)+'</td><td>'+esc(x.userName)+'</td><td>'+esc(x.seats.join(", "))+'</td><td>'+x.count+'</td><td>৳'+x.discount.toFixed(2)+'</td><td>৳'+x.fare.toFixed(2)+'</td><td>৳'+(x.count*100).toFixed(2)+'</td><td>৳'+(x.net-x.count*100).toFixed(2)+'</td></tr>').join("");
     const counterSummaryHtml='<div class="section-title">COUNTER-WISE SALES SUMMARY / কাউন্টারভিত্তিক বিক্রির হিসাব</div><table class="counter-summary"><thead><tr><th>Counter</th><th>User Name</th><th>Seat Nos</th><th>Sold Seats</th><th>Discount</th><th>Fare</th><th>Commission (৳100/Seat)</th><th>Car Cash / Receive Amount</th></tr></thead><tbody>'+(counterSummaryRows||'<tr><td colspan="8">কোনো বিক্রির তথ্য নেই</td></tr>')+'<tr><th colspan="3">Grand Total</th><th>'+tickets.length+'</th><th>৳'+summaryDiscount.toFixed(2)+'</th><th>৳'+summaryFare.toFixed(2)+'</th><th>৳'+summaryCommission.toFixed(2)+'</th><th>৳'+summaryCash.toFixed(2)+'</th></tr></tbody></table>';
-    const rows=tickets.map((x,i)=>'<tr><td>'+(i+1)+'</td><td><b>'+esc(x.seat_number)+'</b></td><td>'+esc(x.passenger_name)+'</td><td>'+esc(x.passenger_phone)+'</td><td>'+esc(x.passenger_gender)+'</td><td>'+esc(stopNames.get(x.boarding_stop_id)||"—")+'</td><td>'+esc(stopNames.get(x.dropping_stop_id)||"—")+'</td><td>৳'+esc(x.ticket_price)+'</td><td>'+esc(sellerByTicket.get(x.id)||"বিক্রেতার তথ্য পাওয়া যায়নি")+'</td></tr>').join("");
+    const rows=tickets.map((x,i)=>'<tr><td>'+(i+1)+'</td><td><b>'+esc(x.seat_number)+'</b></td><td>'+esc(x.passenger_name)+'</td><td>'+esc(x.passenger_phone)+'</td><td>'+esc(x.passenger_gender)+'</td><td>'+esc(stopNames.get(x.boarding_stop_id)||"—")+'</td><td>'+esc(stopNames.get(x.dropping_stop_id)||"—")+'</td><td>৳'+getTicketPaidAmount(x).toFixed(2)+'</td><td>'+esc(sellerByTicket.get(x.id)||"বিক্রেতার তথ্য পাওয়া যায়নি")+'</td></tr>').join("");
     const pointRows=points.map((x,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(x.point_name)+'</td><td>'+esc(formatClock12(x.boarding_time))+'</td></tr>').join("");
     $("tripSheetCount").textContent=String(tickets.length);
     $("tripSheetDetails").textContent=companyName+" | "+(route.starting_point||"—")+" → "+(route.ending_point||"—")+" | "+(bus.bus_name||"Bus নেই")+" | Coach: "+(trip.coach_number||"—")+" | Supervisor: "+supervisorName+" | Departure: "+journey+" | Status: "+(trip.is_active===false?"BUS OFF / OMIT":(trip.status||"—"))+" | Fare: ৳"+(trip.ticket_price??"—");
     $("tripSheetDetails").classList.remove("hidden");
     $("tripSheetTableWrap").innerHTML=
       '<h3>Boarding Schedule / ওঠার সময়সূচি</h3><table><thead><tr><th>#</th><th>Boarding Point</th><th>Time</th></tr></thead><tbody>'+(pointRows||'<tr><td colspan="3">Boarding Schedule পাওয়া যায়নি</td></tr>')+'</tbody></table>'+
-      '<h3 style="margin-top:18px">Passenger Manifest / যাত্রী তালিকা</h3><table id="tripSheetTable"><thead><tr><th>#</th><th>Seat</th><th>Passenger</th><th>Phone</th><th>Gender</th><th>Boarding</th><th>Dropping</th><th>Fare</th><th>Sold By / বিক্রেতা</th></tr></thead><tbody>'+(rows||'<tr><td colspan="9">এই Trip-এ এখনো কোনো Sold Ticket নেই।</td></tr>')+'</tbody></table>'+counterSummaryHtml;
+      '<h3 style="margin-top:18px">Passenger Manifest / যাত্রী তালিকা</h3><table id="tripSheetTable"><thead><tr><th>#</th><th>Seat</th><th>Passenger</th><th>Phone</th><th>Gender</th><th>Boarding</th><th>Dropping</th><th>Paid Fare / Discount-এর পর</th><th>Sold By / বিক্রেতা</th></tr></thead><tbody>'+(rows||'<tr><td colspan="9">এই Trip-এ এখনো কোনো Sold Ticket নেই।</td></tr>')+'</tbody></table>'+counterSummaryHtml;
     const warnings=[];
     if(pointResult.error)warnings.push("Boarding Schedule: "+pointResult.error.message);
     if(stopResult.error)warnings.push("Boarding/Dropping নাম: "+stopResult.error.message);
