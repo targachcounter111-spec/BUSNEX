@@ -1921,12 +1921,28 @@ body.busnex-menu-lock{overflow:hidden!important;overscroll-behavior:none!importa
 </style>
 <style id="trip-sheet-screen-readability">
 /* On-screen Trip Sheet only. Printed document keeps its independent A4 stylesheet. */
-/* Screen preview: extend the Trip Sheet by exactly 2 inches on each side.
-   This is screen-only; the independent A4 print layout remains unchanged. */
-#appScreen>.layout>.main:has(#page-sheet:not(.hidden)){padding-left:8px!important;padding-right:8px!important;max-width:none!important}
-#page-sheet{display:block;position:relative;left:-2in;width:calc(100% + 4in);max-width:none;margin-left:0;margin-right:0}
-#page-sheet>.card{display:block;width:100%;max-width:none;padding:24px}
-@media(max-width:700px){#page-sheet{left:0;width:100%}}
+/* SCREEN ONLY: widen Trip Sheet preview by 2in on BOTH sides.
+   Explicit #appScreen #page-sheet selectors override the global .page max-width:100%.
+   Horizontal scrolling is enabled only while this preview is open. A4 print is untouched. */
+@media screen and (min-width:701px){
+  html:has(#appScreen #page-sheet:not(.hidden)),
+  body:has(#appScreen #page-sheet:not(.hidden)){overflow-x:auto!important}
+  #appScreen>.layout{overflow:visible!important}
+  #appScreen>.layout>.main:has(#page-sheet:not(.hidden)){
+    box-sizing:border-box!important;padding-left:8px!important;padding-right:8px!important;
+    max-width:none!important;overflow:visible!important
+  }
+  #appScreen #page-sheet{
+    display:block!important;position:relative!important;left:-2in!important;
+    box-sizing:border-box!important;width:calc(100% + 4in)!important;
+    min-width:calc(100% + 4in)!important;max-width:none!important;
+    margin-left:0!important;margin-right:0!important
+  }
+  #appScreen #page-sheet>.card{display:block!important;box-sizing:border-box!important;width:100%!important;max-width:none!important;padding:24px!important}
+}
+@media screen and (max-width:700px){
+  #appScreen #page-sheet{position:static!important;left:auto!important;width:100%!important;min-width:0!important;max-width:100%!important}
+}
 #page-sheet #tripSheetDetails{font-size:16px;line-height:1.65;font-weight:700;padding:16px 18px}
 #page-sheet #tripSheetCount{font-size:28px;font-weight:900}
 #page-sheet #tripSheetMessage{font-size:15px;font-weight:700}
