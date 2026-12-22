@@ -4117,6 +4117,19 @@ $("loginForm").addEventListener("submit",async event => {
       if(counterKindError)throw counterKindError;
       profile={...profile,...(counterKind||{})};
     }
+
+    // Check company status before individual account status or opening Account/Dashboard.
+    // A disabled company must always receive the Company Off notice, not the Account notice.
+    if (profile.role !== "super_admin") {
+      const {data:companyAccess,error:companyAccessError}=await supabase.rpc("busnex_get_my_company_access_status");
+      if (companyAccessError) throw companyAccessError;
+      if (!Array.isArray(companyAccess) || !companyAccess.length || companyAccess[0].is_active !== true) {
+        await supabase.auth.signOut();
+        showCompanyOffScreen();
+        return;
+      }
+    }
+
     if (profile.is_active === false) throw new Error("এই Login ID বর্তমানে বন্ধ রয়েছে।");
 
     // Explicitly offer the successfully authenticated login to supported browser
