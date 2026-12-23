@@ -1022,8 +1022,28 @@ async function showTripStatus(){
  const sellerById=new Map(sellerResults);
  const rows=soldSeats.map(ticket=>"<tr><td>"+escapeHtml(ticket.seat_number)+"</td><td>"+escapeHtml(ticket.passenger_name)+"</td><td>"+escapeHtml(ticket.passenger_phone)+"</td><td>"+escapeHtml(ticket.passenger_gender)+"</td><td>"+escapeHtml(sellerById.get(ticket.id))+"</td><td>৳"+escapeHtml(ticket.paid_price??ticket.ticket_price)+"</td></tr>");
  const soldTable='<div class="trip-sheet-seat-list"><small>Sold Ticket Details · '+soldSeats.length+'টি</small><div class="sold-group-table"><table><thead><tr><th>Seat</th><th>Passenger</th><th>Mobile</th><th>Gender</th><th>Seller / Counter / Mobile</th><th>Paid</th></tr></thead><tbody>'+(rows.join("")||'<tr><td colspan="6">কোনো Sold Ticket নেই</td></tr>')+'</tbody></table></div></div>';
+ // Same as Main Web: group by selling Counter + User; commission is ৳100 per sold seat.
+ const counterSummaryMap=new Map();
+ for(const ticket of soldSeats){
+  const seller=await loadTicketSeller(ticket.id);
+  const counter=seller.counter_name||"Counter পাওয়া যায়নি";
+  const userName=seller.seller_name||"তথ্য পাওয়া যায়নি";
+  const key=counter+"\\u0000"+userName;
+  if(!counterSummaryMap.has(key))counterSummaryMap.set(key,{counter,userName,seats:[],count:0,discount:0,fare:0,net:0});
+  const item=counterSummaryMap.get(key),fare=Number(ticket.ticket_price)||0,discount=Number(ticket.discount_amount)||0,paid=Number(ticket.paid_price);
+  item.seats.push(String(ticket.seat_number||"—"));item.count++;item.discount+=discount;item.fare+=fare;
+  item.net+=Number.isFinite(paid)&&ticket.paid_price!==null&&ticket.paid_price!==undefined?paid:Math.max(0,fare-discount);
+ }
+ const counterSummary=[...counterSummaryMap.values()];
+ const summaryCommission=counterSummary.reduce((n,x)=>n+x.count*100,0);
+ const summaryFare=counterSummary.reduce((n,x)=>n+x.fare,0);
+ const summaryDiscount=counterSummary.reduce((n,x)=>n+x.discount,0);
+ const summaryCash=counterSummary.reduce((n,x)=>n+x.net-x.count*100,0);
+ const money=value=>"৳"+Number(value||0).toLocaleString("en-BD",{minimumFractionDigits:2,maximumFractionDigits:2});
+ const counterSummaryRows=counterSummary.map(x=>"<tr><td>"+escapeHtml(x.counter)+"</td><td>"+escapeHtml(x.userName)+"</td><td>"+escapeHtml(x.seats.join(", "))+"</td><td>"+x.count+"</td><td>"+money(x.discount)+"</td><td>"+money(x.fare)+"</td><td>"+money(x.count*100)+"</td><td>"+money(x.net-x.count*100)+"</td></tr>").join("");
+ const counterSummaryHtml='<div class="trip-sheet-seat-list"><small>COUNTER-WISE SALES SUMMARY / কাউন্টারভিত্তিক বিক্রির হিসাব</small><div class="sold-group-table"><table class="counter-summary"><thead><tr><th>Counter</th><th>User Name</th><th>Seat Nos</th><th>Sold Seats</th><th>Discount</th><th>Fare</th><th>Commission (৳100/Seat)</th><th>Car Cash / Receive Amount</th></tr></thead><tbody>'+(counterSummaryRows||'<tr><td colspan="8">কোনো বিক্রির তথ্য নেই</td></tr>')+'<tr><th colspan="3">Grand Total</th><th>'+soldSeats.length+'</th><th>'+money(summaryDiscount)+'</th><th>'+money(summaryFare)+'</th><th>'+money(summaryCommission)+'</th><th>'+money(summaryCash)+'</th></tr></tbody></table></div></div>';
  const points=activeStops.map(x=>x.stop_name+" · "+clockLabel(x.scheduled_time)).join(" → ");
- showModal("Trip Sheet · Full Status",grid+soldTable+'<div class="trip-sheet-seat-list"><small>Boarding / Dropping Stops</small><strong>'+escapeHtml(points||"—")+'</strong></div><div class="detail-grid"><div><small>Supervisor</small><strong>'+escapeHtml(t.supervisor_name||t.supervisor)+'</strong></div><div><small>Supervisor Mobile</small><strong>'+escapeHtml(t.supervisor_phone)+'</strong></div></div>');
+ showModal("Trip Sheet · Full Status",grid+soldTable+counterSummaryHtml+'<div class="trip-sheet-seat-list"><small>Boarding / Dropping Stops</small><strong>'+escapeHtml(points||"—")+'</strong></div><div class="detail-grid"><div><small>Supervisor</small><strong>'+escapeHtml(t.supervisor_name||t.supervisor)+'</strong></div><div><small>Supervisor Mobile</small><strong>'+escapeHtml(t.supervisor_phone)+'</strong></div></div>');
 }
 function escapeHtml(value) {
   return String(value ?? "—").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
