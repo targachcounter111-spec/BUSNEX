@@ -11,6 +11,36 @@
 .app-update-banner.hidden{display:none!important}.app-update-copy{display:flex;flex-direction:column;gap:3px;min-width:0}.app-update-copy strong{font-size:13px}.app-update-copy span{font-size:11px;color:#52745d}.app-update-actions{display:flex;gap:7px;flex-wrap:wrap}.app-update-actions button{white-space:nowrap;min-height:36px;padding:8px 12px;font-size:12px}
 @media(max-width:520px){.app-update-banner{align-items:flex-start;flex-direction:column;margin:0 10px 10px}.app-update-actions{width:100%}.app-update-actions button{flex:1}}
 </style>
+<style id="busnex-app-contact-footer-style">
+#busnexAppContactFooter{display:none}
+body:has(#loginView:not(.hidden)) #busnexAppContactFooter{
+ display:flex;position:relative;align-items:center;justify-content:center;flex-wrap:wrap;gap:10px 15px;
+ margin:26px 0 0;padding:13px 18px;min-height:58px;
+ background:linear-gradient(105deg,#0d6034,#08783e 55%,#075b35);
+ border-top:1px solid rgba(255,255,255,.22);box-shadow:0 -5px 22px rgba(13,96,52,.12);
+ color:#fff;font-family:"Space Grotesk","Hind Siliguri",sans-serif;font-size:12px;line-height:1.4;text-align:center
+}
+#busnexAppContactFooter a{color:#fff;text-decoration:none}
+#busnexAppContactFooter a:hover{text-decoration:underline;text-underline-offset:3px}
+#busnexAppContactFooter .app-footer-credit{font-weight:500;color:#e8f5eb}
+#busnexAppContactFooter .app-footer-brand{font-size:18px;font-weight:700;letter-spacing:1.5px}
+#busnexAppContactFooter .app-footer-divider{height:23px;width:1px;background:rgba(255,255,255,.45)}
+#busnexAppContactFooter .app-footer-web,#busnexAppContactFooter .app-footer-help{font-weight:700}
+#busnexAppContactFooter .app-footer-number{display:inline-flex;align-items:center;gap:6px;font-weight:700;white-space:nowrap}
+#busnexAppContactFooter .app-footer-actions{display:inline-flex;gap:4px}
+#busnexAppContactFooter .app-footer-actions a{padding:4px 7px;border:1px solid rgba(255,255,255,.42);border-radius:6px;font-size:10px}
+#busnexAppContactFooter .app-footer-slash{color:rgba(255,255,255,.7)}
+@media(max-width:600px){
+ body:has(#loginView:not(.hidden)) #busnexAppContactFooter{gap:8px 10px;padding:12px 10px;font-size:10px}
+ #busnexAppContactFooter .app-footer-brand{font-size:16px}
+ #busnexAppContactFooter .app-footer-divider{height:18px}
+ #busnexAppContactFooter .app-footer-actions a{padding:3px 5px;font-size:9px}
+}
+@media(max-width:390px){
+ body:has(#loginView:not(.hidden)) #busnexAppContactFooter{column-gap:7px}
+ #busnexAppContactFooter .app-footer-credit{flex-basis:100%}
+}
+</style>
 </head>
 <body>
 <div id="appUpdateBanner" class="app-update-banner hidden" role="status" aria-live="polite"><div class="app-update-copy"><strong id="appUpdateTitle">BUSNEX Counter</strong><span id="appUpdateMessage">নতুন সংস্করণ প্রস্তুত।</span></div><div class="app-update-actions"><button id="installAppButton" class="secondary hidden" type="button">Install App</button><button id="upgradeAppButton" class="primary hidden" type="button">Upgrade Now</button></div></div>
@@ -57,7 +87,14 @@
 </main>
 
 <div id="detailModal" class="detail-modal hidden" role="dialog" aria-modal="true"><div class="detail-modal-card"><div class="detail-modal-head"><h2 id="detailModalTitle">Details</h2><button id="closeDetailModal" class="secondary" type="button">বন্ধ করুন</button></div><div id="detailModalBody"></div></div></div>
-<footer>BUSNEX BD CONCERN OF TAFSIR</footer>
+<footer id="busnexAppContactFooter" class="busnex-app-contact-footer" aria-label="BUSNEX contact information">
+ <span class="app-footer-credit">Operation and maintenance by</span><strong class="app-footer-brand">BUSNEX</strong>
+ <span class="app-footer-divider" aria-hidden="true"></span><a class="app-footer-web" href="https://busnex.vercel.app/" target="_blank" rel="noopener noreferrer">www.busnex.vercel.app</a>
+ <span class="app-footer-divider" aria-hidden="true"></span><strong class="app-footer-help">Helpline</strong>
+ <span class="app-footer-number"><a href="tel:+8801722343216">01722343216</a><span class="app-footer-actions"><a href="tel:+8801722343216">Call</a><a href="https://wa.me/8801722343216" target="_blank" rel="noopener noreferrer">WhatsApp</a></span></span>
+ <span class="app-footer-slash">/</span>
+ <span class="app-footer-number"><a href="tel:+8801303196779">01303196779</a><span class="app-footer-actions"><a href="tel:+8801303196779">Call</a><a href="https://wa.me/8801303196779" target="_blank" rel="noopener noreferrer">WhatsApp</a></span></span>
+</footer>
 
 <script>
 (()=> {
