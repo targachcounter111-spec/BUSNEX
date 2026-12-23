@@ -10036,8 +10036,7 @@ async function renderBookingResults(trips,from="",to="") {
     const routeNames=[];
     [route.starting_point,...routePoints,route.ending_point].forEach(name=>{const value=String(name||"").trim();if(value&&(!routeNames.length||routeNames[routeNames.length-1].toLocaleLowerCase()!==value.toLocaleLowerCase()))routeNames.push(value);});
     const routeStart=routeNames[0]||"—",routeEnd=routeNames.length>1?routeNames[routeNames.length-1]:"—",routeVia=routeNames.length>2?routeNames.slice(1,-1):[];
-    const viaMarkup=routeVia.length?routeVia.map(name=>'<span class="counter-route-stop">'+escapeHtml(name)+'</span>').join('<i class="counter-route-separator" aria-hidden="true">•</i>'):'<span class="counter-route-stop counter-route-direct">Direct Route</span>';
-    const routeMarkup='<div class="counter-route-modern"><div class="counter-route-endpoint"><small>STARTING POINT</small><strong>'+escapeHtml(routeStart)+'</strong></div><div class="counter-route-middle">'+viaMarkup+'</div><div class="counter-route-endpoint"><small>ENDING POINT</small><strong>'+escapeHtml(routeEnd)+'</strong></div></div>';
+    const routeMarkup='<div class="counter-route-line"><span class="counter-route-dot" aria-hidden="true"></span><span class="counter-route-names">'+escapeHtml(routeNames.length?routeNames.join(" - "):"—")+'</span><span class="counter-route-dot" aria-hidden="true"></span></div>';
     const supervisorName=String(trip.supervisor_name||trip.supervisor||"").trim(),supervisorPhone=String(trip.supervisor_phone||"").trim(),supervisorDial=supervisorPhone.replace(/[^0-9+]/g,"");
     const supervisorMarkup='<div class="counter-supervisor-card"><span class="counter-supervisor-label">SUPERVISOR</span><span class="counter-supervisor-name">'+escapeHtml(supervisorName||"Not Assigned")+'</span>'+(supervisorPhone?'<a class="counter-supervisor-phone" href="tel:'+escapeHtml(supervisorDial)+'" aria-label="Call supervisor">☎ '+escapeHtml(supervisorPhone)+'</a>':'<span class="counter-supervisor-phone">Phone not added</span>')+'</div>';
     const row=document.createElement("tr");if(trip.is_active===false){row.classList.add("bus-off-schedule-row");row.style.background="#b00000";row.style.borderLeft="6px solid #650000";row.title="BUS OMIT করা হয়েছে";}row.innerHTML='<td>'+(i+1)+'</td><td>'+escapeHtml(tm+" "+dt)+'</td><td>'+escapeHtml(tm+" "+dt)+'</td><td>'+escapeHtml(trip.coach_number||bus.registration_number||"—")+'</td><td class="counter-route-cell">'+routeMarkup+'</td><td>'+supervisorMarkup+'</td><td>'+(countLoadError?'তথ্য লোড হয়নি':('Available - '+c.available+'<br>Reserved - '+c.reserved+'<br>Sold - '+c.sold))+'</td><td>'+escapeHtml((bus.total_seats||"—")+" Seater "+(bus.bus_type||""))+'</td><td>'+Number(trip.ticket_price||0).toLocaleString("en-BD")+'</td><td><button type="button" class="counter-challan-button">Status</button> <button type="button" class="counter-open-button">View　⌄</button></td>';
@@ -11171,18 +11170,6 @@ body{background:#f2f6f3!important;color:#172b20!important;font-family:Inter,"Not
 #appScreen .booking-seat-panel .booking-seat-legend .sold-male{background:#6ee7b7!important;border-color:#34d399!important}
 #appScreen .booking-seat-panel .booking-seat-legend .sold-female{background:#fbcfe8!important;border-color:#ec4899!important}
 \n#companyNoticeBookingArea{display:grid;gap:10px}\n
-/* Compact route styling: highlighted via stops without increasing row height */
-.counter-route-modern{gap:3px!important;padding:6px 8px!important;min-width:165px!important;border-radius:6px!important}
-.counter-route-endpoint{gap:0!important}
-.counter-route-endpoint small{font-size:8px!important;line-height:1.15!important;letter-spacing:.07em!important}
-.counter-route-endpoint strong{font-size:12px!important;line-height:1.25!important;font-weight:800!important}
-.counter-route-middle{display:flex!important;align-items:center!important;flex-wrap:wrap!important;gap:3px!important;padding:1px 0!important;margin:1px 0!important;border:0!important;background:transparent!important}
-.counter-route-stop{display:inline-block!important;padding:2px 6px!important;border:1px solid #c4e6d1!important;border-bottom:2px solid #16834f!important;border-radius:4px!important;background:#eff9f2!important;color:#12643e!important;font-size:10px!important;line-height:1.2!important;font-weight:750!important;white-space:normal!important;overflow-wrap:anywhere!important}
-.counter-route-separator{font-size:10px!important;line-height:1!important;font-style:normal!important;font-weight:900!important;color:#16834f!important}
-.counter-route-middle .counter-route-direct{font-weight:700!important}
-.bus-off-schedule-row .counter-route-middle{background:transparent!important;border:0!important}
-.bus-off-schedule-row .counter-route-stop{background:rgba(255,255,255,.13)!important;border-color:#fff!important;border-bottom-color:#fff!important;color:#fff!important}
-.bus-off-schedule-row .counter-route-separator{color:#fff!important}
 </style>
 </body>
 </html>
