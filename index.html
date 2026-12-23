@@ -1946,6 +1946,41 @@ body.busnex-menu-lock{overflow:hidden!important;overscroll-behavior:none!importa
   }
 }
 </style>
+<style id="busnex-login-contact-footer">
+#loginScreen{position:relative!important;min-height:100vh!important;padding:28px 18px 86px!important}
+#loginScreen .busnex-login-contact-footer{
+ position:absolute;left:0;right:0;bottom:0;z-index:3;min-height:58px;
+ display:flex;align-items:center;justify-content:center;gap:15px;flex-wrap:wrap;
+ padding:10px 22px;background:linear-gradient(105deg,#0d6034,#08783e 55%,#075b35);
+ color:#fff;border-top:1px solid rgba(255,255,255,.22);
+ box-shadow:0 -5px 22px rgba(13,96,52,.12);
+ font-family:Inter,"Noto Sans Bengali","Segoe UI",Arial,sans-serif;
+ font-size:13px;line-height:1.35;letter-spacing:.01em;text-align:center
+}
+#loginScreen .busnex-login-footer-credit{font-weight:500;color:#e8f5eb}
+#loginScreen .busnex-login-footer-brand{font-size:19px;font-weight:900;letter-spacing:1.8px;color:#fff}
+#loginScreen .busnex-login-footer-divider{height:25px;width:1px;background:rgba(255,255,255,.48)}
+#loginScreen .busnex-login-contact-footer a{color:#fff;text-decoration:none}
+#loginScreen .busnex-login-contact-footer a:hover{text-decoration:underline;text-underline-offset:3px}
+#loginScreen .busnex-login-footer-web{font-weight:700}
+#loginScreen .busnex-login-footer-help{font-weight:700;color:#e8f5eb}
+#loginScreen .busnex-login-footer-number{display:inline-flex;align-items:center;gap:7px;font-weight:700;white-space:nowrap}
+#loginScreen .busnex-login-footer-actions{display:inline-flex;gap:4px}
+#loginScreen .busnex-login-footer-actions a{padding:4px 7px;border:1px solid rgba(255,255,255,.42);border-radius:6px;font-size:10px;font-weight:700}
+#loginScreen .busnex-login-footer-slash{color:rgba(255,255,255,.7)}
+@media(max-width:760px){
+ #loginScreen{padding:22px 14px 118px!important}
+ #loginScreen .busnex-login-contact-footer{gap:8px 11px;padding:10px 12px;font-size:11px}
+ #loginScreen .busnex-login-footer-brand{font-size:16px}
+ #loginScreen .busnex-login-footer-divider{height:18px}
+ #loginScreen .busnex-login-footer-actions a{padding:3px 5px;font-size:9px}
+}
+@media(max-width:420px){
+ #loginScreen{padding-bottom:142px!important}
+ #loginScreen .busnex-login-contact-footer{column-gap:8px}
+ #loginScreen .busnex-login-footer-credit{flex-basis:100%}
+}
+</style>
 </head>
 
 <body>
@@ -2001,7 +2036,17 @@ body.busnex-menu-lock{overflow:hidden!important;overscroll-behavior:none!importa
     <p id="loginFooter" class="small muted" style="text-align:center;margin:18px 0 0">
       BUSNEX • Secure Counter Access
     </p>
-    <div class="busnex-site-footer" data-busnex-footer>BUSNEX BD CONCERN OF TAFSIR</div>
+    </div>
+  <div class="busnex-login-contact-footer" aria-label="BUSNEX contact information">
+    <span class="busnex-login-footer-credit">Operation and maintenance by</span>
+    <strong class="busnex-login-footer-brand">BUSNEX</strong>
+    <span class="busnex-login-footer-divider" aria-hidden="true"></span>
+    <a class="busnex-login-footer-web" href="https://busnex.vercel.app/" target="_blank" rel="noopener noreferrer">www.busnex.vercel.app</a>
+    <span class="busnex-login-footer-divider" aria-hidden="true"></span>
+    <span class="busnex-login-footer-help">Helpline</span>
+    <span class="busnex-login-footer-number"><a href="tel:+8801722343216">01722343216</a><span class="busnex-login-footer-actions"><a href="tel:+8801722343216" aria-label="Call 01722343216">Call</a><a href="https://wa.me/8801722343216" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp 01722343216">WhatsApp</a></span></span>
+    <span class="busnex-login-footer-slash">/</span>
+    <span class="busnex-login-footer-number"><a href="tel:+8801303196779">01303196779</a><span class="busnex-login-footer-actions"><a href="tel:+8801303196779" aria-label="Call 01303196779">Call</a><a href="https://wa.me/8801303196779" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp 01303196779">WhatsApp</a></span></span>
   </div>
 </div>
 
