@@ -8782,6 +8782,31 @@ async function appendBookingSeatPicker(trip,card,confirmPastDate,readOnly = fals
 .bus-off-schedule-row .counter-seat-stat{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.45)}
 @media(max-width:650px){.counter-coach-card{min-width:74px;padding:8px 5px}.counter-coach-card strong{font-size:14px}.counter-sold-seat-card{min-width:86px;padding:5px}.counter-seat-stat{font-size:8px;padding:4px 5px}.counter-seat-stat strong{font-size:12px}}
 </style>
+
+<style id="busnex-schedule-reference-final">
+/* Final precision pass: remove accumulated heavy table rules and match reference spacing */
+.counter-reference-table-wrap{padding:8px 14px!important;background:#f2faf6!important;border:0!important;border-radius:20px!important;overflow-x:auto!important}
+.counter-reference-table{width:100%!important;min-width:1180px!important;table-layout:fixed!important;border-collapse:separate!important;border-spacing:0 11px!important;border:0!important;color:#182b32!important;font-size:13px!important}
+.counter-reference-table thead th{height:54px!important;padding:8px 6px!important;background:#155b48!important;color:#fff!important;border:0!important;font-size:12px!important;font-weight:600!important;line-height:1.2!important}
+.counter-reference-table thead th:first-child{border-radius:14px 0 0 14px!important}.counter-reference-table thead th:last-child{border-radius:0 14px 14px 0!important}
+.counter-reference-table tbody tr:not(.counter-expanded-row){filter:drop-shadow(0 3px 5px rgba(25,65,50,.08))!important}
+.counter-reference-table tbody tr:not(.counter-expanded-row)>td{height:220px!important;padding:9px 6px!important;background:#fff!important;color:#26343a!important;border-top:1px solid #e4ece8!important;border-bottom:1px solid #e4ece8!important;border-left:0!important;border-right:0!important;outline:0!important;box-shadow:none!important;line-height:1.32!important}
+.counter-reference-table tbody tr:not(.counter-expanded-row)>td:first-child{border-left:3px solid #2bb58b!important;border-radius:14px 0 0 14px!important}
+.counter-reference-table tbody tr:not(.counter-expanded-row)>td:last-child{border-right:1px solid #e4ece8!important;border-radius:0 14px 14px 0!important}
+.counter-reference-table tbody tr.bus-omit-reference-row>td{background:#fff1ec!important;color:#762f29!important;border-top:1px solid #f0d8d1!important;border-bottom:1px solid #f0d8d1!important;border-left:0!important;border-right:0!important}
+.counter-reference-table tbody tr.bus-omit-reference-row>td:first-child{border-left:3px solid #b83b32!important}
+.counter-reference-table tbody tr.bus-omit-reference-row>td:last-child{border-right:1px solid #f0d8d1!important}
+.counter-reference-table tbody tr.bus-omit-reference-row .counter-sl-number{background:#b83b32!important;box-shadow:none!important}
+.counter-reference-table tbody tr.bus-omit-reference-row .counter-bus-omit-badge{background:#b8322b!important;color:#fff!important}
+.counter-reference-table tbody tr.bus-omit-reference-row .counter-route-card{background:#fffaf8!important;border:1px solid #ebd7d2!important;box-shadow:0 2px 5px rgba(0,0,0,.04)!important}
+.counter-reference-table tbody tr.bus-omit-reference-row .counter-route-pin{background:#fff!important;border:1px solid #b83b32!important;box-shadow:0 0 0 2px #f8dfda!important}
+.counter-reference-table tbody tr.bus-omit-reference-row .counter-route-stops,.counter-reference-table tbody tr.bus-omit-reference-row .counter-coach-card strong,.counter-reference-table tbody tr.bus-omit-reference-row .counter-seat-line strong{color:#762f29!important}
+.counter-reference-table tbody tr.bus-omit-reference-row .counter-time-cell>span,.counter-reference-table tbody tr.bus-omit-reference-row .counter-seat-plan-cell>span{color:#b83b32!important}
+.counter-reference-table .counter-route-card{border:1px solid #d5e1dc!important;box-shadow:0 2px 5px rgba(0,0,0,.04)!important}
+.counter-reference-table .counter-sold-seat-card{border:1px solid #e0e9e5!important;box-shadow:0 2px 5px rgba(0,0,0,.05)!important}
+.counter-reference-table .counter-action-cell button{border-width:1px!important;box-shadow:0 1px 3px rgba(0,0,0,.06)!important}
+@media(max-width:650px){.counter-reference-table-wrap{padding:5px!important}.counter-reference-table{border-spacing:0 8px!important}.counter-reference-table tbody tr:not(.counter-expanded-row)>td{height:195px!important;padding:7px 4px!important}}
+</style>
 </head>
 <body>${printMarkup}</body>
 </html>`);
