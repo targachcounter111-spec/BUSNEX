@@ -11276,6 +11276,153 @@ body{background:#f2f6f3!important;color:#172b20!important;font-family:Inter,"Not
 #appScreen .booking-seat-panel .booking-seat-legend .sold-male{background:#6ee7b7!important;border-color:#34d399!important}
 #appScreen .booking-seat-panel .booking-seat-legend .sold-female{background:#fbcfe8!important;border-color:#ec4899!important}
 \n#companyNoticeBookingArea{display:grid;gap:10px}\n
+/* BUSNEX Schedule — faithful implementation of the supplied Gemini reference */
+.counter-reference-table-wrap{
+  max-width:1440px!important;margin:0 auto!important;padding:20px!important;
+  background:#f8faf9!important;border:0!important;border-radius:0!important;overflow-x:auto!important;
+}
+.counter-reference-table{
+  width:100%!important;min-width:1250px!important;table-layout:fixed!important;
+  border-collapse:separate!important;border-spacing:0 18px!important;
+  background:transparent!important;color:#1e293b!important;font-size:13px!important;
+}
+.counter-reference-table thead th{
+  height:auto!important;padding:14px 8px!important;background:#14533c!important;
+  color:#fff!important;border:0!important;font-size:12px!important;font-weight:600!important;
+  letter-spacing:.4px!important;line-height:1.25!important;text-align:center!important;
+}
+.counter-reference-table thead th:first-child{border-radius:12px 0 0 12px!important}
+.counter-reference-table thead th:last-child{border-radius:0 12px 12px 0!important}
+.counter-reference-table thead th:nth-child(1){width:5.2%!important}
+.counter-reference-table thead th:nth-child(2),
+.counter-reference-table thead th:nth-child(3){width:9.6%!important}
+.counter-reference-table thead th:nth-child(4){width:10%!important}
+.counter-reference-table thead th:nth-child(5){width:12.8%!important}
+.counter-reference-table thead th:nth-child(6){width:12%!important}
+.counter-reference-table thead th:nth-child(7){width:9.2%!important}
+.counter-reference-table thead th:nth-child(8){width:8%!important}
+.counter-reference-table thead th:nth-child(9){width:6.4%!important}
+.counter-reference-table thead th:nth-child(10){width:17.2%!important}
+.counter-reference-table tbody tr:not(.counter-expanded-row){filter:drop-shadow(0 2px 5px rgba(0,0,0,.035))!important}
+.counter-reference-table tbody tr:not(.counter-expanded-row)>td{
+  height:auto!important;min-height:0!important;padding:16px 8px!important;
+  background:#fff!important;color:#1e293b!important;
+  border-top:1px solid #e5e7eb!important;border-bottom:1px solid #e5e7eb!important;
+  border-left:0!important;border-right:0!important;outline:0!important;box-shadow:none!important;
+  line-height:1.35!important;vertical-align:middle!important;
+}
+.counter-reference-table tbody tr:not(.counter-expanded-row)>td:first-child{
+  border-left:5px solid #10b981!important;border-radius:14px 0 0 14px!important;
+}
+.counter-reference-table tbody tr:not(.counter-expanded-row)>td:last-child{
+  border-right:1px solid #e5e7eb!important;border-radius:0 14px 14px 0!important;
+}
+.counter-reference-table .counter-sl-number{
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  width:32px!important;height:32px!important;border-radius:50%!important;
+  background:#10b981!important;color:#fff!important;font-size:14px!important;font-weight:700!important;
+  box-shadow:none!important;
+}
+.counter-reference-table .counter-time-cell{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:5px!important;white-space:normal!important}
+.counter-reference-table .counter-time-cell>span{font-size:18px!important;color:#0d5c46!important;line-height:1.1!important}
+.counter-reference-table .counter-time-cell strong{font-size:14px!important;font-weight:600!important;color:#0f172a!important}
+.counter-reference-table .counter-time-cell small{font-size:12px!important;color:#64748b!important}
+.counter-reference-table td.counter-coach-cell{min-width:0!important;padding:12px 5px!important}
+.counter-reference-table .counter-coach-card{
+  display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;
+  gap:5px!important;min-width:0!important;padding:8px 5px!important;
+  border:1px solid #d1fae5!important;border-radius:10px!important;
+  background:#fafffc!important;box-shadow:none!important;
+}
+.counter-reference-table .counter-coach-icon{font-size:20px!important;line-height:1.1!important;color:#0d6e4e!important}
+.counter-reference-table .counter-coach-card strong{font-size:14px!important;font-weight:700!important;letter-spacing:0!important;color:#0f172a!important;overflow-wrap:anywhere!important}
+.counter-reference-table .counter-route-card{
+  position:relative!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;
+  gap:7px!important;min-height:0!important;height:auto!important;padding:14px 12px!important;
+  border:1px solid #d1fae5!important;border-radius:12px!important;background:#fafffc!important;
+  box-shadow:none!important;box-sizing:border-box!important;
+}
+.counter-reference-table .counter-route-pin{
+  width:10px!important;height:10px!important;flex:0 0 10px!important;border-radius:50%!important;
+  background:#10b981!important;border:2px solid #fff!important;box-shadow:none!important;
+}
+.counter-reference-table .counter-route-stops{
+  display:flex!important;flex-direction:column!important;align-items:center!important;gap:3px!important;
+  font-size:12.5px!important;font-weight:600!important;line-height:1.5!important;color:#1e293b!important;
+  text-align:center!important;overflow-wrap:anywhere!important;
+}
+.counter-reference-table .counter-route-stops b{font-size:10px!important;color:#0d6e4e!important}
+.counter-reference-table .counter-supervisor-reference{
+  display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;
+  gap:4px!important;min-width:0!important;min-height:0!important;padding:5px!important;
+  border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;text-align:center!important;
+}
+.counter-reference-table .counter-supervisor-symbol{font-size:20px!important;color:#0d9488!important;line-height:1.2!important}
+.counter-reference-table .counter-supervisor-reference .counter-supervisor-name{font-size:13px!important;font-weight:600!important;color:#1e293b!important;line-height:1.35!important}
+.counter-reference-table .counter-supervisor-reference .counter-supervisor-phone{
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:5px!important;
+  font-size:12px!important;font-weight:500!important;color:#334155!important;white-space:normal!important;
+}
+.counter-reference-table td.counter-sold-seat-cell{min-width:0!important;padding:10px 5px!important}
+.counter-reference-table .counter-sold-seat-card{
+  display:flex!important;flex-direction:column!important;gap:5px!important;min-width:0!important;
+  padding:8px!important;border:1px solid #e2e8f0!important;border-radius:12px!important;
+  background:#fff!important;box-shadow:none!important;
+}
+.counter-reference-table .counter-seat-line{
+  display:flex!important;align-items:center!important;justify-content:space-between!important;gap:5px!important;
+  padding:3px 7px!important;border-radius:99px!important;font-size:11.5px!important;
+  font-weight:600!important;line-height:1.3!important;white-space:nowrap!important;
+}
+.counter-reference-table .counter-seat-line strong{font-size:12px!important;font-weight:700!important;color:inherit!important}
+.counter-reference-table .counter-seat-available{background:#10b981!important;color:#fff!important}
+.counter-reference-table .counter-seat-reserved{background:#fff7ed!important;color:#b45309!important}
+.counter-reference-table .counter-seat-sold{background:#334155!important;color:#fff!important}
+.counter-reference-table .counter-seat-progress{height:5px!important;margin:2px 1px 0!important;border-radius:99px!important;background:#e2e8f0!important;overflow:hidden!important}
+.counter-reference-table .counter-seat-progress i{display:block!important;height:100%!important;border-radius:99px!important;background:#10b981!important}
+.counter-reference-table .counter-seat-plan-cell{display:flex!important;flex-direction:column!important;align-items:center!important;gap:4px!important;white-space:normal!important}
+.counter-reference-table .counter-seat-plan-cell>span{font-size:20px!important;color:#0d5c46!important}
+.counter-reference-table .counter-seat-plan-cell strong{font-size:13px!important;font-weight:600!important;color:#0f172a!important}
+.counter-reference-table .counter-seat-plan-cell small{font-size:12px!important;color:#64748b!important}
+.counter-reference-table .counter-fare-pill{
+  display:inline-block!important;padding:6px 10px!important;border:1px solid #e2e8f0!important;
+  border-radius:8px!important;background:#f8fafc!important;color:#0f172a!important;
+  font-size:14px!important;font-weight:700!important;white-space:nowrap!important;box-shadow:none!important;
+}
+.counter-reference-table .counter-action-cell{min-width:0!important}
+.counter-reference-table .counter-action-cell button{
+  margin:3px!important;min-height:34px!important;padding:7px 10px!important;
+  border:1px solid #e2e8f0!important;border-radius:8px!important;font-size:12px!important;font-weight:600!important;
+  box-shadow:none!important;
+}
+.counter-reference-table .counter-action-cell .counter-open-button{background:#0d6e4e!important;color:#fff!important;border:0!important}
+.counter-reference-table .counter-action-cell .counter-challan-button{background:#f1f5f9!important;color:#475569!important}
+.counter-reference-table tbody tr.bus-omit-reference-row>td{
+  background:#fff5f3!important;color:#762f29!important;
+  border-top:1px solid #fecaca!important;border-bottom:1px solid #fecaca!important;
+}
+.counter-reference-table tbody tr.bus-omit-reference-row>td:first-child{border-left:5px solid #dc2626!important}
+.counter-reference-table tbody tr.bus-omit-reference-row>td:last-child{border-right:1px solid #fecaca!important}
+.counter-reference-table tbody tr.bus-omit-reference-row .counter-sl-number{background:#dc2626!important;box-shadow:none!important}
+.counter-reference-table tbody tr.bus-omit-reference-row .counter-bus-omit-badge{background:#dc2626!important;color:#fff!important}
+.counter-reference-table tbody tr.bus-omit-reference-row .counter-time-cell>span,
+.counter-reference-table tbody tr.bus-omit-reference-row .counter-seat-plan-cell>span,
+.counter-reference-table tbody tr.bus-omit-reference-row .counter-supervisor-symbol{color:#b91c1c!important}
+.counter-reference-table tbody tr.bus-omit-reference-row .counter-route-card{background:#fff1f0!important;border:1px solid #fca5a5!important;box-shadow:none!important}
+.counter-reference-table tbody tr.bus-omit-reference-row .counter-route-pin{background:#fff!important;border:2px solid #dc2626!important;box-shadow:none!important}
+.counter-reference-table tbody tr.bus-omit-reference-row .counter-route-stops,
+.counter-reference-table tbody tr.bus-omit-reference-row .counter-coach-card strong,
+.counter-reference-table tbody tr.bus-omit-reference-row .counter-seat-line strong,
+.counter-reference-table tbody tr.bus-omit-reference-row .counter-supervisor-name{color:#762f29!important}
+.counter-reference-table tbody tr.bus-omit-reference-row .counter-coach-card,
+.counter-reference-table tbody tr.bus-omit-reference-row .counter-sold-seat-card,
+.counter-reference-table tbody tr.bus-omit-reference-row .counter-fare-pill{background:#fff1f0!important;border-color:#fecaca!important}
+@media(max-width:650px){
+ .counter-reference-table-wrap{padding:8px!important}
+ .counter-reference-table{min-width:1250px!important;border-spacing:0 12px!important}
+ .counter-reference-table tbody tr:not(.counter-expanded-row)>td{height:auto!important;padding:12px 6px!important}
+}
+
 </style>
 </body>
 </html>
