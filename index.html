@@ -9901,6 +9901,11 @@ div.title = "";
       if (document.hidden || holdExpiryPollRunning) return;
       holdExpiryPollRunning = true;
       try {
+        // Never query private seat inventory as the anon role.
+        // A missing session can happen briefly during auth restore or logout.
+        const {data:pollSessionData,error:pollSessionError}=await supabase.auth.getSession();
+        if (pollSessionError || !pollSessionData?.session?.access_token) return;
+
         if (Date.now() - lastHoldExpirySweepAt >= 60000) {
           try {
             const {error:expireError} = await supabase.rpc("busnex_expire_trip_seat_holds",{
