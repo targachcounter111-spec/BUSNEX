@@ -6757,6 +6757,26 @@ async function loadCounterDirectory() {
   }
 }
 
+function openBillingPrintDocument(title,content){
+ const w=window.open("","_blank","width=900,height=750");
+ if(!w){alert("Print খুলতে Browser Popup Allow করুন।");return;}
+ w.document.open();
+ w.document.write('<!doctype html><html lang="bn"><head><meta charset="utf-8"><title>'+escapeHtml(title)+'</title><style>@page{size:A4;margin:14mm}*{box-sizing:border-box}body{font-family:Arial,"Noto Sans Bengali",sans-serif;color:#18352a;font-size:12px;line-height:1.55;margin:0}.sheet{max-width:780px;margin:auto}.top{display:flex;justify-content:space-between;border-bottom:3px solid #17834f;padding-bottom:15px}.brand{font-size:30px;font-weight:800;letter-spacing:2px;color:#147447}.brand small{display:block;font-size:10px;letter-spacing:1px;color:#638274}.doc{text-align:right}.doc h1{font-size:21px;margin:0}.doc div{color:#668073}.parties{display:flex;gap:16px;margin:22px 0}.party{flex:1;background:#f4faf6;border:1px solid #dcebe1;border-radius:8px;padding:12px}.party b{display:block;color:#668073;font-size:10px}.party strong{font-size:16px}.meta{min-width:230px}.meta div,.totals div{display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-bottom:1px solid #e5ede7}.meta span{color:#718278}table{width:100%;border-collapse:collapse;margin:18px 0}th{background:#edf6f0;text-align:left;color:#315c44}td,th{padding:10px;border:1px solid #dce8df}.num{text-align:right}.totals{width:310px;margin:18px 0 0 auto}.grand{font-size:16px;font-weight:800;color:#126b41;border-top:2px solid #17834f}.status{display:inline-block;background:#e8f6ed;color:#137244;padding:4px 10px;border-radius:20px;font-weight:bold}.due{background:#fff1e9;color:#b45309}.partial{background:#fff8df;color:#956900}.note{margin-top:18px;padding:11px;background:#f7faf8;border-left:3px solid #17834f;color:#61766a}.sign{display:flex;justify-content:space-between;margin-top:65px}.sign div{width:190px;border-top:1px solid #809287;text-align:center;padding-top:7px;color:#64776c}.footer{text-align:center;border-top:1px solid #dce8df;margin-top:35px;padding-top:10px;color:#6c8074;font-size:10px}.actions{text-align:center;margin-bottom:18px}.actions button{background:#17834f;color:white;border:0;padding:9px 18px;border-radius:6px;font-weight:bold}@media print{.actions{display:none}}</style></head><body><div class="sheet"><div class="actions"><button onclick="window.print()">Print / Save PDF</button></div>'+content+'</div></body></html>');
+ w.document.close();
+}
+function billingPrintMoney(v){return "৳"+Number(v||0).toFixed(2);}
+function billingInvoicePrintHtml(r){
+ const name=escapeHtml(r.companies?.name||"Company"),id=String(r.id||"").replace(/-/g,"").slice(0,10).toUpperCase(),due=Math.max(0,Number(r.amount||0)-Number(r.paid_amount||0)),paid=Number(r.paid_amount||0);
+ const d=v=>v?new Date(String(v)+"T00:00:00Z").toLocaleDateString("en-GB",{day:"2-digit",month:"short",year:"numeric",timeZone:"UTC"}):"—";
+ const end=v=>{const x=new Date(String(v)+"T00:00:00Z");x.setUTCDate(x.getUTCDate()-1);return d(x.toISOString().slice(0,10));};
+ const status=due<=0?'<span class="status">PAID · পরিশোধিত</span>':paid>0?'<span class="status partial">PARTIAL · আংশিক</span>':'<span class="status due">DUE · বকেয়া</span>';
+ return '<div class="top"><div class="brand">BUSNEX<small>BUS COUNTER MANAGEMENT &amp; BILLING</small></div><div class="doc"><h1>MONTHLY BILL INVOICE</h1><div>মাসিক সার্ভিস চার্জ ইনভয়েস</div><p>'+status+'</p></div></div><div class="parties"><div class="party"><b>BILL TO / গ্রাহক</b><strong>'+name+'</strong><div>BUSNEX Service Customer</div></div><div class="meta"><div><span>Invoice No.</span><b>INV-'+id+'</b></div><div><span>Billing Period</span><b>'+d(r.period_start)+' – '+end(r.period_end)+'</b></div><div><span>Issue Date</span><b>'+d(r.created_at)+'</b></div><div><span>Due Date</span><b>'+d(r.due_date)+'</b></div></div></div><table><thead><tr><th>Description</th><th class="num">Quantity</th><th class="num">Rate</th><th class="num">Amount</th></tr></thead><tbody><tr><td>Ticket Sold Service Charge<br><small>প্রতি SOLD Ticket-এর সার্ভিস চার্জ</small></td><td class="num">'+Number(r.sold_seat_count||0).toLocaleString("en-BD")+'</td><td class="num">'+billingPrintMoney(r.rate_per_seat)+'</td><td class="num">'+billingPrintMoney(r.amount)+'</td></tr></tbody></table><div class="totals"><div><span>মোট বিল</span><b>'+billingPrintMoney(r.amount)+'</b></div><div><span>মোট পরিশোধ</span><b>'+billingPrintMoney(paid)+'</b></div><div class="grand"><span>বর্তমান বকেয়া</span><b>'+billingPrintMoney(due)+'</b></div></div><div class="note">প্রতিটি Ticket SOLD হওয়ার সময় নির্ধারিত Service Charge হিসাব করা হয়। Cancel করার পর একই Seat পুনরায় SOLD হলে নতুন SOLD Event হিসেবে চার্জ যুক্ত হয়।</div><div class="sign"><div>Prepared By · BUSNEX</div><div>Company Representative</div></div><div class="footer">BUSNEX BD CONCERN OF TAFSIR · Operation and Maintenance by BUSNEX</div>';
+}
+function billingPaymentReceiptPrintHtml(p){
+ const r=p.company_billing_invoices||{},name=escapeHtml(r.companies?.name||"Company"),id=String(p.id||"").replace(/-/g,"").slice(0,10).toUpperCase(),inv=String(r.id||"").replace(/-/g,"").slice(0,10).toUpperCase(),amount=Number(p.amount||0),total=Number(r.amount||0),paid=Number(r.paid_amount||0),due=Math.max(0,total-paid);
+ const dt=v=>v?formatDhakaDateTime(v):"—";
+ return '<div class="top"><div class="brand">BUSNEX<small>BUS COUNTER MANAGEMENT &amp; BILLING</small></div><div class="doc"><h1>PAYMENT RECEIPT</h1><div>বিল পরিশোধের রসিদ</div><p><span class="status">PAYMENT RECEIVED</span></p></div></div><div class="parties"><div class="party"><b>RECEIVED FROM / প্রদানকারী</b><strong>'+name+'</strong><div>BUSNEX Service Customer</div></div><div class="meta"><div><span>Receipt No.</span><b>RCPT-'+id+'</b></div><div><span>Received Date</span><b>'+dt(p.received_at)+'</b></div><div><span>Invoice No.</span><b>INV-'+inv+'</b></div><div><span>Billing Period</span><b>'+(r.period_start||"—")+' – '+(r.period_end||"—")+'</b></div></div></div><table><thead><tr><th>Description</th><th>Reference</th><th class="num">Amount Received</th></tr></thead><tbody><tr><td>Monthly Service Charge Payment<br><small>মাসিক বিল বাবদ জমা</small></td><td>'+escapeHtml(p.payment_reference||"—")+'</td><td class="num">'+billingPrintMoney(amount)+'</td></tr></tbody></table><div class="totals"><div><span>মোট Invoice</span><b>'+billingPrintMoney(total)+'</b></div><div><span>এই রসিদে জমা</span><b>'+billingPrintMoney(amount)+'</b></div><div><span>এ পর্যন্ত মোট Paid</span><b>'+billingPrintMoney(paid)+'</b></div><div class="grand"><span>অবশিষ্ট বকেয়া</span><b>'+billingPrintMoney(due)+'</b></div></div>'+(p.note?'<div class="note">Note: '+escapeHtml(p.note)+'</div>':'')+'<div class="note">এই রসিদটি BUSNEX Billing System-এ সংরক্ষিত Payment Record-এর ভিত্তিতে তৈরি।</div><div class="sign"><div>Received By · BUSNEX</div><div>Company Representative</div></div><div class="footer">BUSNEX BD CONCERN OF TAFSIR · Operation and Maintenance by BUSNEX</div>';
+}
 async function loadBillingPage() {
   const adminControls = $("billingAdminControls");
   const isSuperAdmin = currentProfile?.role === "super_admin";
@@ -6893,7 +6913,7 @@ async function loadBillingPage() {
     if (!invoices.length) {
       $("billingCompanyList").innerHTML = '<div class="empty">এখনো কোনো Invoice তৈরি হয়নি। নতুন Ticket Sold হলে এই মাসের Invoice স্বয়ংক্রিয়ভাবে তৈরি হবে।</div>';
     } else {
-      $("billingCompanyList").innerHTML = '<table><thead><tr><th>Company</th><th>Billing Period</th><th>Sold Seats</th><th>Amount</th><th>Paid</th><th>Due</th><th>Status</th><th>Due Date</th>' +
+      $("billingCompanyList").innerHTML = '<table><thead><tr><th>Company</th><th>Billing Period</th><th>Sold Seats</th><th>Amount</th><th>Paid</th><th>Due</th><th>Status</th><th>Due Date</th><th>Print</th>' +
         (isSuperAdmin ? '<th>Action</th>' : '') +
         '</tr></thead><tbody>' + invoices.map(row => {
           const due = Math.max(0,Number(row.amount||0)-Number(row.paid_amount||0));
@@ -6901,6 +6921,7 @@ async function loadBillingPage() {
             (isSuperAdmin ? '<td>'+(due>0 ? '<button type="button" class="secondary billing-payment" data-id="'+esc(row.id)+'" data-due="'+due.toFixed(2)+'">Payment নিন</button>' : '—')+'</td>' : '') +
             '</tr>';
         }).join('') + '</tbody></table>';
+      $("billingCompanyList").querySelectorAll(".billing-invoice-print").forEach(button=>button.addEventListener("click",()=>{const row=invoices.find(item=>String(item.id)===button.dataset.id);if(row)openBillingPrintDocument("BUSNEX Invoice",billingInvoicePrintHtml(row));}));
       if (isSuperAdmin) {
         $("billingCompanyList").querySelectorAll(".billing-payment").forEach(button => {
           button.addEventListener("click",async()=>{
@@ -6934,7 +6955,7 @@ async function loadBillingPage() {
     }
     let paymentQuery = supabase
       .from("company_billing_payments")
-      .select("id,invoice_id,amount,payment_reference,note,received_at,company_billing_invoices(company_id,companies(name))")
+      .select("id,invoice_id,amount,payment_reference,note,received_at,company_billing_invoices(id,company_id,period_start,period_end,due_date,sold_seat_count,rate_per_seat,amount,paid_amount,status,companies(name))")
       .order("received_at",{ascending:false}).limit(300);
     if (isSuperAdmin && activeCompanyId) {
       paymentQuery = paymentQuery.eq("company_billing_invoices.company_id",activeCompanyId);
@@ -6943,10 +6964,11 @@ async function loadBillingPage() {
     if(paymentHistoryError) throw paymentHistoryError;
     const history=payments||[];
     $("billingPaymentHistory").innerHTML=history.length
-      ? '<table><thead><tr><th>Company</th><th>Payment Date</th><th>Amount</th><th>Reference</th><th>Note</th></tr></thead><tbody>'+
+      ? '<table><thead><tr><th>Company</th><th>Payment Date</th><th>Amount</th><th>Reference</th><th>Note</th><th>Receipt</th></tr></thead><tbody>'+
         history.map(p=>'<tr><td>'+esc(p.company_billing_invoices?.companies?.name)+'</td><td>'+esc(p.received_at?formatDhakaDateTime(p.received_at):"—")+'</td><td>৳'+Number(p.amount||0).toFixed(2)+'</td><td>'+esc(p.payment_reference)+'</td><td>'+esc(p.note)+'</td></tr>').join("")+
         '</tbody></table>'
       : '<div class="empty">এখনো কোনো Payment Record নেই।</div>';
+    $("billingPaymentHistory").querySelectorAll(".billing-receipt-print").forEach(button=>button.addEventListener("click",()=>{const payment=history.find(item=>String(item.id)===button.dataset.id);if(payment)openBillingPrintDocument("BUSNEX Payment Receipt",billingPaymentReceiptPrintHtml(payment));}));
     $("billingMessage").textContent = invoices.length+"টি Invoice পাওয়া গেছে। মোট বকেয়া ৳"+totalDue.toFixed(2)+"।";
     $("billingMessage").className = "message section ok";
   } catch(error) {
