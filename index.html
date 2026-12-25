@@ -6806,34 +6806,6 @@ async function loadBillingPage() {
           }).join("") + '</tbody></table>'
         : '<div class="empty">কোনো Company Billing Summary পাওয়া যায়নি।</div>';
 
-      const {data:cycleRows,error:cycleError} = await supabase.rpc(
-        "busnex_get_company_billing_cycle_summary",
-        {p_company_id:activeCompanyId || null}
-      );
-      if (cycleError) throw cycleError;
-      const cycleList = cycleRows || [];
-      const cycleDate = value => {
-        if (!value) return "—";
-        const d = new Date(String(value) + "T00:00:00Z");
-        return Number.isNaN(d.getTime()) ? String(value) : d.toLocaleDateString("en-GB",{day:"2-digit",month:"short",year:"numeric",timeZone:"UTC"});
-      };
-      const cycleEndDisplay = value => {
-        if (!value) return "—";
-        const d = new Date(String(value) + "T00:00:00Z");
-        if (Number.isNaN(d.getTime())) return String(value);
-        d.setUTCDate(d.getUTCDate()-1);
-        return d.toLocaleDateString("en-GB",{day:"2-digit",month:"short",year:"numeric",timeZone:"UTC"});
-      };
-      $("companyBillingCycleList").innerHTML = cycleList.length
-        ? '<table><thead><tr><th>Company</th><th>Trial / Billing Start</th><th>Current 1-Month Cycle</th><th>Sold Events</th><th>এই মাসের Bill</th><th>Paid</th><th>Due</th><th>Status</th></tr></thead><tbody>' +
-          cycleList.map(row => {
-            const trialStatus = row.trial_active ? "Free Trial চলছে" : (row.trial_ends_at && new Date(row.trial_ends_at).getTime() <= Date.now() ? "Trial শেষ" : "Billing চলছে");
-            const period = cycleDate(row.period_start) + " – " + cycleEndDisplay(row.period_end);
-            const start = row.billing_started_at ? cycleDate(String(row.billing_started_at).slice(0,10)) : "Calendar month";
-            return '<tr><td>'+escapeHtml(row.company_name)+'</td><td>'+start+'<div class="small muted">'+trialStatus+'</div></td><td>'+period+'</td><td>'+Number(row.sold_seat_count||0).toLocaleString("en-BD")+'</td><td>৳'+Number(row.amount||0).toFixed(2)+'</td><td>৳'+Number(row.paid_amount||0).toFixed(2)+'</td><td>৳'+Number(row.due_amount||0).toFixed(2)+'</td><td>'+ (Number(row.due_amount||0)>0 ? "বকেয়া" : "পরিশোধিত") +'</td></tr>';
-          }).join("") + '</tbody></table>'
-        : '<div class="empty">কোনো Company Billing Summary পাওয়া যায়নি।</div>';
-
       const resetButton = $("billingResetCompany");
       const resetCompany = (companyRows || []).find(company => company.id === companySelect.value);
       resetButton.disabled = !resetCompany;
