@@ -6801,7 +6801,7 @@ async function loadBillingPage() {
           cycleList.map(row => {
             const trialStatus = row.trial_active ? "Free Trial চলছে" : (row.trial_ends_at && new Date(row.trial_ends_at).getTime() <= Date.now() ? "Trial শেষ" : "Billing চলছে");
             const period = cycleDate(row.period_start) + " – " + cycleEndDisplay(row.period_end);
-            const start = row.billing_started_at ? cycleDate(String(row.billing_started_at).slice(0,10)) : "Calendar month";
+            const start = row.billing_started_at ? new Date(row.billing_started_at).toLocaleDateString("en-GB",{day:"2-digit",month:"short",year:"numeric",timeZone:"Asia/Dhaka"}) : "Calendar month";
             return '<tr><td>'+escapeHtml(row.company_name)+'</td><td>'+start+'<div class="small muted">'+trialStatus+'</div></td><td>'+period+'</td><td>'+Number(row.sold_seat_count||0).toLocaleString("en-BD")+'</td><td>৳'+Number(row.amount||0).toFixed(2)+'</td><td>৳'+Number(row.paid_amount||0).toFixed(2)+'</td><td>৳'+Number(row.due_amount||0).toFixed(2)+'</td><td>'+ (Number(row.due_amount||0)>0 ? "বকেয়া" : "পরিশোধিত") +'</td></tr>';
           }).join("") + '</tbody></table>'
         : '<div class="empty">কোনো Company Billing Summary পাওয়া যায়নি।</div>';
