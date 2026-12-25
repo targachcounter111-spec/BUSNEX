@@ -6918,7 +6918,7 @@ async function loadBillingPage() {
         (isSuperAdmin ? '<th>Action</th>' : '') +
         '</tr></thead><tbody>' + invoices.map(row => {
           const due = Math.max(0,Number(row.amount||0)-Number(row.paid_amount||0));
-          return '<tr><td>'+esc(row.companies?.name)+'</td><td>'+esc(row.period_start)+' – '+esc(showPeriodEnd(row.period_end))+'</td><td>'+esc(row.sold_seat_count)+'</td><td>৳'+Number(row.amount||0).toFixed(2)+'</td><td>৳'+Number(row.paid_amount||0).toFixed(2)+'</td><td>৳'+due.toFixed(2)+'</td><td>'+esc(statusText(row.status))+'</td><td>'+esc(row.due_date)+'</td>' +
+          return '<tr><td>'+esc(row.companies?.name)+'</td><td>'+esc(row.period_start)+' – '+esc(showPeriodEnd(row.period_end))+'</td><td>'+esc(row.sold_seat_count)+'</td><td>৳'+Number(row.amount||0).toFixed(2)+'</td><td>৳'+Number(row.paid_amount||0).toFixed(2)+'</td><td>৳'+due.toFixed(2)+'</td><td>'+esc(statusText(row.status))+'</td><td>'+esc(row.due_date)+'</td><td><button type="button" class="secondary billing-invoice-print" data-id="'+esc(row.id)+'">Invoice Print</button></td>' +
             (isSuperAdmin ? '<td>'+(due>0 ? '<button type="button" class="secondary billing-payment" data-id="'+esc(row.id)+'" data-due="'+due.toFixed(2)+'">Payment নিন</button>' : '—')+'</td>' : '') +
             '</tr>';
         }).join('') + '</tbody></table>';
