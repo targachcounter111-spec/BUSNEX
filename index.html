@@ -6966,7 +6966,7 @@ async function loadBillingPage() {
     const history=payments||[];
     $("billingPaymentHistory").innerHTML=history.length
       ? '<table><thead><tr><th>Company</th><th>Payment Date</th><th>Amount</th><th>Reference</th><th>Note</th><th>Receipt</th></tr></thead><tbody>'+
-        history.map(p=>'<tr><td>'+esc(p.company_billing_invoices?.companies?.name)+'</td><td>'+esc(p.received_at?formatDhakaDateTime(p.received_at):"—")+'</td><td>৳'+Number(p.amount||0).toFixed(2)+'</td><td>'+esc(p.payment_reference)+'</td><td>'+esc(p.note)+'</td></tr>').join("")+
+        history.map(p=>'<tr><td>'+esc(p.company_billing_invoices?.companies?.name)+'</td><td>'+esc(p.received_at?formatDhakaDateTime(p.received_at):"—")+'</td><td>৳'+Number(p.amount||0).toFixed(2)+'</td><td>'+esc(p.payment_reference)+'</td><td>'+esc(p.note)+'</td><td><button type="button" class="secondary billing-receipt-print" data-id="'+esc(p.id)+'">Receipt Print</button></td></tr>').join("")+
         '</tbody></table>'
       : '<div class="empty">এখনো কোনো Payment Record নেই।</div>';
     $("billingPaymentHistory").querySelectorAll(".billing-receipt-print").forEach(button=>button.addEventListener("click",()=>{const payment=history.find(item=>String(item.id)===button.dataset.id);if(payment)openBillingPrintDocument("BUSNEX Payment Receipt",billingPaymentReceiptPrintHtml(payment));}));
