@@ -1,26 +1,42 @@
-# BUSNEX Android Live Tracker (isolated prototype)
+# BUSNEX Android Live GPS
 
-This is an isolated Android-native prototype area for BUSNEX background GPS work. It is not connected to production and is not yet a usable BUSNEX release.
+Android-first native companion app for BUSNEX live bus location sharing and viewing.
 
-## Why native Android
-The current Counter App is a PWA. Its service worker cannot guarantee continuous GPS while the app is backgrounded or closed. This prototype uses an Android location foreground service with a persistent notification.
+## Current implementation
+- Uses the existing BUSNEX `clever-service` login endpoint; no separate driver/supervisor role is invented.
+- Reads the authenticated profile and uses the dedicated server-side GPS permission/trip RPCs.
+- Share and View permissions are independent. A share-only ID does not receive coordinates; a view-only ID cannot start a session.
+- Start Trip calls the atomic server RPC before the foreground service begins.
+- Location runs through an Android `location` foreground service with an ongoing notification and Stop action.
+- Location upload is authenticated with the user's Supabase session token; no service-role key is embedded.
+- Token refresh is attempted after an expired JWT response.
+- A small bounded offline queue keeps up to 20 recent GPS points; points older than the server's accepted window are discarded rather than shown as live.
+- The app refreshes trip/location state periodically. View Location opens the latest authorized coordinate in Google Maps.
+- Server permission is rechecked for every location upload and map-data read. Revoked Share permission stops the local tracker when the server rejects the next update.
 
-## Prototype scope
-- User-visible Start/Stop foreground location service.
-- Google Play services Fused Location Provider.
-- Persistent notification while tracking.
-- Location updates emitted locally for a future authenticated backend adapter.
+## Important limitations
+- Android Force Stop, reboot, disabled GPS, revoked OS permission, restrictive vendor battery settings, and prolonged loss of connectivity can interrupt tracking. No app can promise uninterrupted GPS in those conditions.
+- The current Android screen is a functional alpha UI, not a polished store release.
+- The app has not yet been built in this environment or tested on a physical Android device. GitHub Actions is configured to compile it and attach a debug APK artifact when the workflow succeeds.
+- iPhone support is intentionally deferred.
+- This project directory is isolated on `feature/busnex-live-gps`. It is not part of the production Counter App or current Main Web release.
 
-## Not yet implemented
-- BUSNEX login/session handoff.
-- Server-side trip authorization and one-active-session enforcement.
-- Supabase location upload, offline queue, and private realtime map.
-- Signed APK/AAB, Play Store release, and device QA.
+## Backend migration
+`supabase/migrations/202612260001_busnex_live_gps.sql` is a migration draft only. It has NOT been applied to the live Supabase project. The Web permission panel and Android GPS RPCs require this schema to exist on a staging database before end-to-end use.
 
-Do not install this prototype for operational bus tracking. It is not production-ready.
+## Build locally
+Open this directory in Android Studio, or run:
 
-## Build
-Open this directory in Android Studio with Android SDK installed. Resolve Gradle dependencies, then build the debug app. Package ID is a temporary development ID and must be reviewed before distribution.
+```bash
+gradle -p android-live-tracker :app:assembleDebug
+```
 
-## Permissions
-The app requests precise location and notification permissions. Tracking must be started while the app is visible. Android displays an ongoing notification with a Stop action. Android may interrupt tracking if the user force-stops the app, disables location, revokes permission, or the device applies restrictive battery policies.
+The CI workflow `.github/workflows/android-live-gps.yml` performs this build on pushes to the feature branch and uploads the debug APK as an Actions artifact.
+
+## Release gates
+1. Review and apply the migration to a disposable/staging Supabase project.
+2. Test the four permission combinations (Share/View ON/OFF).
+3. Test cross-company and out-of-region denial, permission revocation, session collision, and audit history.
+4. Build and install the debug APK on at least one real Android phone.
+5. Test screen lock, backgrounding, notification Stop, network loss/reconnect, battery restrictions, and force-stop behavior.
+6. Only after explicit user approval, prepare production migration, merge request, and release plan. Never merge/deploy automatically.
