@@ -2209,6 +2209,14 @@ body.busnex-menu-lock{overflow:hidden!important;overscroll-behavior:none!importa
       <div id="liveGpsPermissionDirectory" class="table-wrap"><div class="empty">Company নির্বাচন করে ID তালিকা দেখুন।</div></div>
       <div class="section"><h3>সর্বশেষ Permission পরিবর্তন</h3><div id="liveGpsPermissionAudit" class="table-wrap"><div class="empty">Audit লোড হয়নি।</div></div></div>
     </div>
+    <div id="liveGpsMonitorPanel" class="company-add-panel section">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+        <div><h2>🛰️ Live GPS Monitor</h2><p class="muted">সব Company-এর অনুমোদিত Active Tracking Session এবং সর্বশেষ Location দেখুন।</p></div>
+        <button id="liveGpsMonitorRefresh" class="secondary" type="button">↻ Live Location Refresh</button>
+      </div>
+      <div id="liveGpsMonitorMessage" class="message" aria-live="polite">Refresh চাপলে Active GPS Session দেখাবে।</div>
+      <div id="liveGpsMonitorList" class="table-wrap"><div class="empty">এখনো Live GPS তথ্য লোড হয়নি।</div></div>
+    </div>
     <div class="company-hub-section">
       <h2>আপনার প্রধান Website</h2>
       <div id="shamolCompanyCard" class="company-hub-grid"></div>
@@ -3564,6 +3572,34 @@ async function showDashboard(profile) {
     bookingMessage("Trip লোড হয়নি: "+(loadError?.message||"অজানা সমস্যা"),"error");
   });
 }
+
+async function loadAdminLiveGpsMonitor(){
+  const message=$("liveGpsMonitorMessage"),wrap=$("liveGpsMonitorList");
+  if(currentProfile?.role!=="super_admin"){message.textContent="শুধু Super Admin দেখতে পারবেন।";message.className="message error";return;}
+  message.textContent="Live GPS Session লোড হচ্ছে...";message.className="message";
+  try{
+    const {data,error}=await supabase.rpc("busnex_gps_list_authorized_trips");
+    if(error)throw error;
+    const active=(data||[]).filter(row=>row.active_session_id);
+    if(!active.length){wrap.innerHTML='<div class="empty">এই মুহূর্তে কোনো Active GPS Session নেই।</div>';message.textContent="GPS Session তালিকা আপডেট হয়েছে।";message.className="message ok";return;}
+    const rows=active.map(row=>{
+      const captured=row.captured_at?new Date(row.captured_at):null;
+      const age=captured?Math.max(0,Math.floor((Date.now()-captured.getTime())/1000)):Infinity;
+      const state=!captured?"WAITING GPS":age<=60?"LIVE":age<=180?"DELAYED":"STALE";
+      const color=state==="LIVE"?"#15803d":state==="DELAYED"?"#b45309":"#b91c1c";
+      const route=(row.route_name||((row.starting_point||"")+" → "+(row.ending_point||""))).trim();
+      const map=captured&&Number.isFinite(Number(row.latitude))&&Number.isFinite(Number(row.longitude))
+        ?'<a href="https://www.google.com/maps?q='+encodeURIComponent(row.latitude+","+row.longitude)+'" target="_blank" rel="noopener">Map খুলুন</a>':"—";
+      return '<tr><td><strong>'+escapeHtml(row.company_name||"Company")+'</strong></td><td>'+escapeHtml(row.coach_number||"Coach")+'<br><small>'+escapeHtml(route)+'</small></td><td><span class="status-badge" style="background:'+color+'18;color:'+color+'">'+state+'</span></td><td>'+escapeHtml(captured?captured.toLocaleString("en-GB"):"Location অপেক্ষায়")+'</td><td>'+map+'</td></tr>';
+    }).join("");
+    wrap.innerHTML='<table><thead><tr><th>Company</th><th>Coach / Route</th><th>Status</th><th>Last GPS Update</th><th>Map</th></tr></thead><tbody>'+rows+'</tbody></table>';
+    message.textContent="Active Session: "+active.length+" · LIVE/DELAYED/STALE status সর্বশেষ GPS timestamp অনুযায়ী।";message.className="message ok";
+  }catch(error){
+    wrap.innerHTML='<div class="empty">Live GPS তথ্য লোড হয়নি। Feature migration প্রয়োগ করা হয়েছে কি না যাচাই করুন।</div>';
+    message.textContent="Live GPS Monitor Error: "+(error?.message||"Unknown error");message.className="message error";
+  }
+}
+$("liveGpsMonitorRefresh")?.addEventListener("click",loadAdminLiveGpsMonitor);
 
 function fillLiveGpsPermissionCompanyOptions(){
   const select=$("liveGpsPermissionCompanySelect");
