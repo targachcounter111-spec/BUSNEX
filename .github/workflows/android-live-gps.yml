@@ -1,6 +1,7 @@
 name: Android Live GPS Build
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - feature/busnex-live-gps
