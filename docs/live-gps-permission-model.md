@@ -28,7 +28,7 @@ Super Admin's administrative access is inherent; no company-level ID can grant i
 - The system must prevent two active trackers for one trip unless a Super Admin-authorized takeover flow explicitly ends/replaces the previous session.
 - A viewer must pass both the GPS View permission and the existing BUSNEX trip authorization. GPS permission does not widen normal trip, seat, ticket, or company access.
 - No public map link, anonymous viewer, or cross-company data access.
-- Revoking either permission takes effect on the next server request/realtime authorization check; an active share session is stopped when Share permission is revoked. Viewer revocation must immediately stop further location delivery.
+- Revoking Share closes that user's active sessions in the database; the Android foreground service also rechecks authorization periodically and stops when the server rejects access. Revoking View blocks the next authenticated location read (the current viewer refresh interval is 20 seconds).
 - Permission changes must be audited: target profile, old/new values, administrator, timestamp, and optional reason.
 
 ## Identity and current schema constraints
@@ -41,7 +41,7 @@ For the first release, a driver, supervisor, or manager who is physically on the
 - Only a verified Super Admin may read or change the complete GPS permission roster.
 - A user may read only their own effective GPS permissions, not edit them.
 - Enforce Share permission on the server when creating/updating a session and accepting location uploads. Hiding the Start button is not security.
-- Enforce View permission on every location read and private Realtime channel subscription. Hiding the map is not security.
+- Enforce View permission on every location read/RPC. Hiding the map is not security. Current release uses authenticated RPC polling; no public or private Realtime channel is enabled.
 - Reuse existing company and trip/region authorization, including `busnex_can_access_trip_region(trip_id)`; do not weaken or replace it.
 - Use authenticated sessions; never put a Supabase service-role secret in the APK.
 - RLS must be enabled for all exposed GPS tables. Avoid public SELECT policies. Carefully review any SECURITY DEFINER RPC, search_path, execute grants, and caller checks.
