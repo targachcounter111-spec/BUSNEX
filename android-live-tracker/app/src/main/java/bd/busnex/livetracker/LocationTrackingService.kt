@@ -65,7 +65,7 @@ class LocationTrackingService : Service() {
 
     override fun onCreate() {
         super.onCreate()
-        prefs = getSharedPreferences(MainActivity.PREFS, MODE_PRIVATE)
+        prefs = BusnexSecurePrefs.get(this)
         fused = LocationServices.getFusedLocationProviderClient(this)
         createNotificationChannel()
     }
