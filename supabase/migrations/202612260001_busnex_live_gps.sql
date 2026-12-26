@@ -278,7 +278,7 @@ begin
   select t.id,t.company_id,c.name,t.bus_id,t.coach_number,
          coalesce(r.route_name,concat(r.starting_point,' - ',r.ending_point)),
          r.starting_point,r.ending_point,t.departure_time,
-         s.id,s.started_at,s.last_location_at,l.latitude,l.longitude,l.accuracy_m,l.captured_at,
+         s.id,s.started_at,s.last_location_at,\n         case when v_user.role='super_admin' or coalesce(gp.can_view_live_location,false) then l.latitude else null end,\n         case when v_user.role='super_admin' or coalesce(gp.can_view_live_location,false) then l.longitude else null end,\n         case when v_user.role='super_admin' or coalesce(gp.can_view_live_location,false) then l.accuracy_m else null end,\n         case when v_user.role='super_admin' or coalesce(gp.can_view_live_location,false) then l.captured_at else null end,
          (v_user.role='super_admin' or coalesce(gp.can_share_location,false)),
          (v_user.role='super_admin' or coalesce(gp.can_view_live_location,false))
   from public.trips t
