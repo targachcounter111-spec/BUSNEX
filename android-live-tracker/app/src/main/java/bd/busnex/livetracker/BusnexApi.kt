@@ -73,7 +73,7 @@ object BusnexApi {
     }
 
     fun listGpsTrips(token: String): JSONArray {
-        val req = Request.Builder().url("$BASE_URL/rest/v1/rpc/busnex_gps_list_authorized_trips")
+        val req = Request.Builder().url("$BASE_URL/rest/v1/rpc/busnex_gps_list_my_trips")
             .header("apikey", API_KEY)
             .header("Authorization", "Bearer $token")
             .header("Content-Type", "application/json")
@@ -86,16 +86,15 @@ object BusnexApi {
     }
 
     fun startTrip(token: String, tripId: String): String {
-        val args = JSONObject().put("p_trip_id", tripId)
-            .put("p_platform", "android").put("p_device_label", android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL)
-        val result = rpc(token, "busnex_gps_start_trip", args)
+        val args = JSONObject().put("p_trip_id", tripId).put("p_platform", "android")
+        val result = rpc(token, "busnex_gps_start_session", args)
         val id = result.optString("id").ifBlank { result.optString("value") }
         if (id.isBlank() || id == "null") throw IOException("Tracking Session ID পাওয়া যায়নি।")
         return id
     }
 
     fun stopTrip(token: String, sessionId: String) {
-        rpc(token, "busnex_gps_stop_trip", JSONObject().put("p_session_id", sessionId))
+        rpc(token, "busnex_gps_stop_session", JSONObject().put("p_session_id", sessionId))
     }
 
     fun uploadLocation(token: String, sessionId: String, lat: Double, lon: Double,
@@ -105,7 +104,7 @@ object BusnexApi {
         if (accuracy != null && accuracy.isFinite()) args.put("p_accuracy_m", accuracy)
         if (speed != null && speed.isFinite() && speed >= 0) args.put("p_speed_mps", speed)
         if (heading != null && heading.isFinite() && heading >= 0) args.put("p_heading_deg", heading)
-        rpc(token, "busnex_gps_update_location", args)
+        rpc(token, "busnex_gps_record_location", args)
     }
 
     private fun rpc(token: String, name: String, args: JSONObject): JSONObject {
