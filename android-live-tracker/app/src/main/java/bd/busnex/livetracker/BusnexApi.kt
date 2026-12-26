@@ -72,6 +72,20 @@ object BusnexApi {
         return rows.getJSONObject(0)
     }
 
+    fun getMyPermissions(token: String): JSONObject {
+        val req = Request.Builder().url("$BASE_URL/rest/v1/rpc/busnex_gps_get_my_permissions")
+            .header("apikey", API_KEY)
+            .header("Authorization", "Bearer $token")
+            .header("Content-Type", "application/json")
+            .post("{}".toRequestBody(jsonType)).build()
+        client.newCall(req).execute().use { response ->
+            val text = response.body?.string().orEmpty()
+            if (!response.isSuccessful) throw IOException("GPS Permission check ${response.code}: ${text.take(400)}")
+            val rows = JSONArray(text)
+            return rows.optJSONObject(0) ?: JSONObject()
+        }
+    }
+
     fun listGpsTrips(token: String): JSONArray {
         val req = Request.Builder().url("$BASE_URL/rest/v1/rpc/busnex_gps_list_my_trips")
             .header("apikey", API_KEY)
