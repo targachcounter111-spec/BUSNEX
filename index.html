@@ -2197,6 +2197,18 @@ body.busnex-menu-lock{overflow:hidden!important;overscroll-behavior:none!importa
       </div>
       <div id="agentShareMessage" class="message" aria-live="polite">নতুন ও পুরোনো সব Company-এর জন্য Default OFF।</div>
     </div>
+    <div id="liveGpsPermissionPanel" class="company-add-panel section">
+      <h2>📍 Live GPS Permission Control</h2>
+      <p class="muted">প্রতিটি Login ID-এর জন্য Location Share এবং Live Location View আলাদাভাবে অনুমতি দিন। নতুন ID-এর দুইটি Permission-ই ডিফল্ট OFF থাকবে। এই সেটিং শুধু GPS-এর জন্য; Ticket/Seat/Company Access পরিবর্তন করবে না।</p>
+      <div class="form-row" style="align-items:end">
+        <div class="field"><label for="liveGpsPermissionCompanySelect">Company নির্বাচন করুন</label><select id="liveGpsPermissionCompanySelect"><option value="">Company নির্বাচন করুন</option></select></div>
+        <div class="field"><label for="liveGpsPermissionSearch">Login ID / নাম খুঁজুন</label><input id="liveGpsPermissionSearch" type="search" placeholder="Login ID বা নাম লিখুন"></div>
+        <div class="field"><label>Permission Status</label><div id="liveGpsPermissionSummary" class="notice">প্রথমে Company নির্বাচন করুন।</div></div>
+      </div>
+      <div id="liveGpsPermissionMessage" class="message" aria-live="polite">GPS Permission এখনো লোড হয়নি।</div>
+      <div id="liveGpsPermissionDirectory" class="table-wrap"><div class="empty">Company নির্বাচন করে ID তালিকা দেখুন।</div></div>
+      <div class="section"><h3>সর্বশেষ Permission পরিবর্তন</h3><div id="liveGpsPermissionAudit" class="table-wrap"><div class="empty">Audit লোড হয়নি।</div></div></div>
+    </div>
     <div class="company-hub-section">
       <h2>আপনার প্রধান Website</h2>
       <div id="shamolCompanyCard" class="company-hub-grid"></div>
@@ -3553,6 +3565,107 @@ async function showDashboard(profile) {
   });
 }
 
+function fillLiveGpsPermissionCompanyOptions(){
+  const select=$("liveGpsPermissionCompanySelect");
+  if(!select)return;
+  const previous=select.value;
+  select.innerHTML='<option value="">Company নির্বাচন করুন</option>';
+  (companies||[]).forEach(company=>{
+    const option=document.createElement("option");
+    option.value=company.id;option.textContent=company.name;
+    select.appendChild(option);
+  });
+  if(companies.some(company=>company.id===previous))select.value=previous;
+  if(select.value)loadLiveGpsPermissionDirectory();
+}
+
+function liveGpsRoleLabel(role){
+  return ({super_admin:"Super Admin",company_manager:"Company Manager",counter_operator:"Counter Operator",nb_sub_manager:"NB Sub Manager",dhaka_sub_manager:"Dhaka Sub Manager"})[role]||role||"User";
+}
+
+async function loadLiveGpsPermissionDirectory(){
+  const companyId=$("liveGpsPermissionCompanySelect")?.value||"";
+  const wrap=$("liveGpsPermissionDirectory"),message=$("liveGpsPermissionMessage");
+  const audit=$("liveGpsPermissionAudit");
+  if(currentProfile?.role!=="super_admin"){message.textContent="শুধু Super Admin GPS Permission পরিচালনা করতে পারবেন।";message.className="message error";return;}
+  if(!companyId){wrap.innerHTML='<div class="empty">Company নির্বাচন করে ID তালিকা দেখুন।</div>';audit.innerHTML='<div class="empty">Company নির্বাচন করুন।</div>';$("liveGpsPermissionSummary").textContent="প্রথমে Company নির্বাচন করুন।";return;}
+  message.textContent="Login ID ও Permission লোড হচ্ছে...";message.className="message";
+  wrap.innerHTML='<div class="empty">লোড হচ্ছে...</div>';
+  try{
+    const {data:profiles,error:profileError}=await supabase.from("profiles")
+      .select("id,login_id,full_name,role,id_type,region,schedule_regions,is_active")
+      .eq("company_id",companyId).neq("role","super_admin").order("full_name");
+    if(profileError)throw profileError;
+    const ids=(profiles||[]).map(p=>p.id);
+    const [permissionResult,auditResult]=await Promise.all([
+      ids.length?supabase.from("busnex_live_gps_permissions").select("profile_id,can_share_location,can_view_live_location,updated_at").in("profile_id",ids):Promise.resolve({data:[],error:null}),
+      ids.length?supabase.from("busnex_live_gps_permission_audit").select("profile_id,old_can_share,new_can_share,old_can_view,new_can_view,changed_at,changed_by").in("profile_id",ids).order("changed_at",{ascending:false}).limit(12):Promise.resolve({data:[],error:null})
+    ]);
+    if(permissionResult.error)throw permissionResult.error;
+    if(auditResult.error)throw auditResult.error;
+    const permissionById=new Map((permissionResult.data||[]).map(row=>[row.profile_id,row]));
+    const profileById=new Map((profiles||[]).map(row=>[row.id,row]));
+    const rows=(profiles||[]).map(profile=>{
+      const permission=permissionById.get(profile.id)||{};
+      const region=(profile.schedule_regions||[]).join(", ")||profile.region||"—";
+      return '<tr data-gps-profile="'+escapeHtml(profile.id)+'" data-gps-search="'+escapeHtml(((profile.login_id||"")+" "+(profile.full_name||"")+" "+liveGpsRoleLabel(profile.role)).toLowerCase())+'">'+
+        '<td><strong>'+escapeHtml(profile.full_name||"—")+'</strong><br><small>'+escapeHtml(profile.login_id||"—")+'</small></td>'+
+        '<td>'+escapeHtml(liveGpsRoleLabel(profile.role))+'<br><small>'+escapeHtml(region)+'</small></td>'+
+        '<td><label style="display:flex;align-items:center;gap:7px"><input type="checkbox" data-gps-permission="share" '+(permission.can_share_location===true?"checked":"")+' '+(profile.is_active===false?"disabled":"")+' style="width:18px;height:18px"> Share Location</label></td>'+
+        '<td><label style="display:flex;align-items:center;gap:7px"><input type="checkbox" data-gps-permission="view" '+(permission.can_view_live_location===true?"checked":"")+' '+(profile.is_active===false?"disabled":"")+' style="width:18px;height:18px"> View Live Location</label></td>'+
+        '<td><span class="status-badge" style="background:'+(profile.is_active===false?"#fee2e2":"#dcfce7")+';color:'+(profile.is_active===false?"#991b1b":"#166534")+'">'+(profile.is_active===false?"ACCOUNT OFF":"ACTIVE")+'</span></td></tr>';
+    }).join("");
+    wrap.innerHTML=rows?'<table><thead><tr><th>ব্যবহারকারী / Login ID</th><th>Role / Region</th><th>Share Permission</th><th>View Permission</th><th>Account</th></tr></thead><tbody>'+rows+'</tbody></table>':'<div class="empty">এই Company-তে কোনো Login ID পাওয়া যায়নি।</div>';
+    const shareCount=(permissionResult.data||[]).filter(p=>p.can_share_location).length;
+    const viewCount=(permissionResult.data||[]).filter(p=>p.can_view_live_location).length;
+    $("liveGpsPermissionSummary").textContent="মোট ID: "+(profiles||[]).length+" · Share ON: "+shareCount+" · View ON: "+viewCount;
+    audit.innerHTML=(auditResult.data||[]).length?'<table><thead><tr><th>Login ID</th><th>পরিবর্তন</th><th>সময়</th></tr></thead><tbody>'+
+      auditResult.data.map(item=>{
+        const p=profileById.get(item.profile_id);
+        const changes=[];
+        if(item.old_can_share!==item.new_can_share)changes.push("Share "+(item.new_can_share?"ON":"OFF"));
+        if(item.old_can_view!==item.new_can_view)changes.push("View "+(item.new_can_view?"ON":"OFF"));
+        return '<tr><td>'+escapeHtml(p?.login_id||p?.full_name||"ID")+'</td><td>'+escapeHtml(changes.join(" · ")||"Permission set")+'</td><td>'+escapeHtml(new Date(item.changed_at).toLocaleString("en-GB"))+'</td></tr>';
+      }).join("")+'</tbody></table>':'<div class="empty">এখনো কোনো Permission পরিবর্তনের ইতিহাস নেই।</div>';
+    message.textContent="Permission তালিকা লোড হয়েছে। প্রতিটি সুইচ পরিবর্তন করলে আলাদাভাবে Save হবে।";message.className="message ok";
+  }catch(error){
+    wrap.innerHTML='<div class="empty">GPS Permission লোড হয়নি। Migration প্রয়োগ করা হয়েছে কি না যাচাই করুন।</div>';
+    message.textContent="GPS Permission লোড হয়নি: "+(error?.message||"Unknown error");message.className="message error";
+  }
+}
+
+$("liveGpsPermissionCompanySelect")?.addEventListener("change",loadLiveGpsPermissionDirectory);
+$("liveGpsPermissionSearch")?.addEventListener("input",()=>{
+  const query=$("liveGpsPermissionSearch").value.trim().toLowerCase();
+  document.querySelectorAll("#liveGpsPermissionDirectory tbody tr").forEach(row=>{
+    row.classList.toggle("hidden",!!query&&!String(row.dataset.gpsSearch||"").includes(query));
+  });
+});
+$("liveGpsPermissionDirectory")?.addEventListener("change",async event=>{
+  const checkbox=event.target.closest("input[data-gps-permission]");
+  if(!checkbox)return;
+  if(currentProfile?.role!=="super_admin"){checkbox.checked=!checkbox.checked;return;}
+  const row=checkbox.closest("tr"),profileId=row?.dataset.gpsProfile;
+  if(!profileId)return;
+  const share=row.querySelector('[data-gps-permission="share"]');
+  const view=row.querySelector('[data-gps-permission="view"]');
+  const oldValue=!checkbox.checked;
+  share.disabled=true;view.disabled=true;
+  $("liveGpsPermissionMessage").textContent="Permission সংরক্ষণ হচ্ছে...";$("liveGpsPermissionMessage").className="message";
+  try{
+    const {error}=await supabase.from("busnex_live_gps_permissions").upsert({
+      profile_id:profileId,can_share_location:share.checked,can_view_live_location:view.checked,
+      updated_by:currentProfile.id,updated_at:new Date().toISOString()
+    },{onConflict:"profile_id"});
+    if(error)throw error;
+    $("liveGpsPermissionMessage").textContent="Permission সফলভাবে সংরক্ষণ হয়েছে। পরিবর্তন Audit-এ রেকর্ড হয়েছে।";$("liveGpsPermissionMessage").className="message ok";
+    await loadLiveGpsPermissionDirectory();
+  }catch(error){
+    checkbox.checked=oldValue;
+    $("liveGpsPermissionMessage").textContent="Permission সংরক্ষণ হয়নি: "+(error?.message||"Unknown error");$("liveGpsPermissionMessage").className="message error";
+  }finally{share.disabled=false;view.disabled=false;}
+});
+
 async function loadGlobalCompanyTicketFooter(){
   const companyId=$("globalTicketFooterCompanySelect")?.value||"";
   const input=$("globalTicketFooterTextInput"),message=$("globalTicketFooterMessage"),save=$("globalTicketFooterSaveButton");
@@ -3640,6 +3753,7 @@ async function loadGlobalCompanyHub() {
       if(companies.some(company=>company.id===previousAgentCompany))agentShareSelect.value=previousAgentCompany;
       await loadAgentFullInfoShareSetting();
     }
+    fillLiveGpsPermissionCompanyOptions();
     fillBillReminderCompanyOptions();
     fillNoticeAdminCompanyOptions();
     const footerCompanySelect=$("globalTicketFooterCompanySelect");
