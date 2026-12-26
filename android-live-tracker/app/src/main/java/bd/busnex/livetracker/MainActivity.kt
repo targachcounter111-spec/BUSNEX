@@ -111,7 +111,10 @@ class MainActivity : Activity() {
             setOnClickListener {
                 if (getSharedPreferences(PREFS, MODE_PRIVATE).getString(KEY_SESSION, null) != null) {
                     startService(Intent(this@MainActivity, LocationTrackingService::class.java)
-                        .setAction(LocationTrackingService.ACTION_STOP))
+                        .setAction(LocationTrackingService.ACTION_STOP)
+                        .putExtra(LocationTrackingService.EXTRA_SESSION_ID, getSharedPreferences(PREFS, MODE_PRIVATE).getString(KEY_SESSION, ""))
+                        .putExtra(LocationTrackingService.EXTRA_ACCESS_TOKEN, accessToken.ifBlank { getSharedPreferences(PREFS, MODE_PRIVATE).getString(KEY_ACCESS, "") })
+                        .putExtra(LocationTrackingService.EXTRA_REFRESH_TOKEN, refreshToken.ifBlank { getSharedPreferences(PREFS, MODE_PRIVATE).getString(KEY_REFRESH, "") }))
                 }
                 accessToken = ""; refreshToken = ""; profile = null; trips = JSONArray()
                 getSharedPreferences(PREFS, MODE_PRIVATE).edit().clear().apply()
