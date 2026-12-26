@@ -227,7 +227,11 @@ begin
   select * into v_trip from public.trips
     where id=p_trip_id and is_active is true and archived_at is null
     for update;
-  if not found then raise exception 'Trip is not active or was not found'; end if;
+  if not found or v_trip.status = 'cancelled' then raise exception 'Trip is not active or was not found'; end if;
+  update public.busnex_live_gps_sessions
+    set status='stopped',ended_at=now(),stop_reason='stale_auto_closed'
+    where trip_id=p_trip_id and status='active'
+      and coalesce(last_location_at,started_at) < now()-interval '5 minutes';
   if exists(select 1 from public.busnex_live_gps_sessions s where s.trip_id=p_trip_id and s.status='active') then
     raise exception 'This trip already has an active GPS tracker';
   end if;
@@ -259,13 +263,19 @@ begin
   if p_accuracy_m is not null and (p_accuracy_m < 0 or p_accuracy_m > 1000) then
     raise exception 'Invalid GPS accuracy';
   end if;
-  if p_captured_at is null or p_captured_at < now()-interval '5 minutes' or p_captured_at > now()+interval '1 minute' then
+  if p_captured_at is null or p_captured_at < now()-interval '10 minutes' or p_captured_at > now()+interval '1 minute' then
     raise exception 'GPS timestamp is outside the accepted time window';
   end if;
   select * into v_session from public.busnex_live_gps_sessions
     where id=p_session_id and started_by=auth.uid() and status='active'
     for update;
   if not found then raise exception 'Active GPS session not found for this user'; end if;
+  if not coalesce(public.busnex_can_access_trip_region(v_session.trip_id),false) then
+    update public.busnex_live_gps_sessions
+      set status='revoked',ended_at=now(),stop_reason='trip_access_revoked'
+      where id=v_session.id and status='active';
+    raise exception 'Trip access was revoked for this tracker' using errcode='42501';
+  end if;
   insert into public.busnex_live_gps_locations(
     session_id,company_id,trip_id,latitude,longitude,accuracy_m,speed_mps,heading_deg,captured_at
   ) values(
