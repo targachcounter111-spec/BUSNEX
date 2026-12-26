@@ -226,6 +226,9 @@ begin
    where id=p_trip_id and is_active is true and archived_at is null and status <> 'cancelled'
    for update;
   if not found then raise exception 'Trip not found or inactive'; end if;
+  if not exists(select 1 from public.buses b where b.id=v_trip.bus_id and b.company_id=v_trip.company_id) then
+    raise exception 'Trip bus does not belong to the selected company';
+  end if;
 
   -- Close abandoned sessions after 5 minutes without a fresh location.
   update public.busnex_live_tracking_sessions
@@ -266,6 +269,7 @@ as $$
 declare
   v_session public.busnex_live_tracking_sessions%rowtype;
   v_received_at timestamptz := now();
+  v_location_rows integer := 0;
 begin
   if auth.uid() is null then raise exception 'Authentication required' using errcode='42501'; end if;
   if p_latitude is null or p_latitude not between -90 and 90
@@ -307,8 +311,11 @@ begin
     speed_mps=excluded.speed_mps,heading_deg=excluded.heading_deg,
     captured_at=excluded.captured_at,received_at=excluded.received_at
   where excluded.captured_at >= public.busnex_live_locations.captured_at;
-  update public.busnex_live_tracking_sessions
-     set last_location_at=v_received_at where id=p_session_id;
+  get diagnostics v_location_rows = row_count;
+  if v_location_rows > 0 then
+    update public.busnex_live_tracking_sessions
+       set last_location_at=v_received_at where id=p_session_id;
+  end if;
   return v_received_at;
 end;
 $$;
@@ -401,7 +408,11 @@ begin
   left join public.busnex_live_tracking_sessions s on s.trip_id=t.id and s.status='active'
   left join public.busnex_live_locations l on l.session_id=s.id
   where t.is_active is true and t.archived_at is null
-    and t.departure_time >= now()-interval '1 day'
+    and (
+      t.departure_time >= now()-interval '1 day'
+      or exists(select 1 from public.busnex_live_tracking_sessions active
+                 where active.trip_id=t.id and active.status='active')
+    )
     and public.busnex_can_access_trip_region(t.id)
   order by t.departure_time asc
   limit 150;
