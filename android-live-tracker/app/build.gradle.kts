@@ -16,8 +16,6 @@ android {
         versionName = "0.2.0-alpha"
         buildConfigField("String", "SUPABASE_URL", "\"https://ikjjmiddgpruufxtyqmd.supabase.co\"")
         buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", "\"sb_publishable_8F63OX2XxhCXgGFUCEzWQA_0o\"")
-        versionCode = 1
-        versionName = "0.1.0-prototype"
     }
 }
 
