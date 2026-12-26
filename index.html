@@ -3590,9 +3590,9 @@ async function loadAdminLiveGpsMonitor(){
       const route=(row.route_name||((row.starting_point||"")+" → "+(row.ending_point||""))).trim();
       const map=captured&&Number.isFinite(Number(row.latitude))&&Number.isFinite(Number(row.longitude))
         ?'<a href="https://www.google.com/maps?q='+encodeURIComponent(row.latitude+","+row.longitude)+'" target="_blank" rel="noopener">Map খুলুন</a>':"—";
-      return '<tr><td><strong>'+escapeHtml(row.company_name||"Company")+'</strong></td><td>'+escapeHtml(row.coach_number||"Coach")+'<br><small>'+escapeHtml(route)+'</small></td><td><span class="status-badge" style="background:'+color+'18;color:'+color+'">'+state+'</span></td><td>'+escapeHtml(captured?captured.toLocaleString("en-GB"):"Location অপেক্ষায়")+'</td><td>'+map+'</td></tr>';
+      return '<tr><td><strong>'+escapeHtml(row.company_name||"Company")+'</strong></td><td>'+escapeHtml(row.coach_number||"Coach")+'<br><small>'+escapeHtml(route)+'</small></td><td><span class="status-badge" style="background:'+color+'18;color:'+color+'">'+state+'</span></td><td>'+escapeHtml(captured?captured.toLocaleString("en-GB"):"Location অপেক্ষায়")+'</td><td>'+map+'</td><td><button type="button" class="danger" data-gps-stop-session="'+escapeHtml(row.active_session_id)+'">Stop Session</button></td></tr>';
     }).join("");
-    wrap.innerHTML='<table><thead><tr><th>Company</th><th>Coach / Route</th><th>Status</th><th>Last GPS Update</th><th>Map</th></tr></thead><tbody>'+rows+'</tbody></table>';
+    wrap.innerHTML='<table><thead><tr><th>Company</th><th>Coach / Route</th><th>Status</th><th>Last GPS Update</th><th>Map</th><th>Admin Action</th></tr></thead><tbody>'+rows+'</tbody></table>';
     message.textContent="Active Session: "+active.length+" · LIVE/DELAYED/STALE status সর্বশেষ GPS timestamp অনুযায়ী।";message.className="message ok";
   }catch(error){
     wrap.innerHTML='<div class="empty">Live GPS তথ্য লোড হয়নি। Feature migration প্রয়োগ করা হয়েছে কি না যাচাই করুন।</div>';
@@ -3600,6 +3600,26 @@ async function loadAdminLiveGpsMonitor(){
   }
 }
 $("liveGpsMonitorRefresh")?.addEventListener("click",loadAdminLiveGpsMonitor);
+$("liveGpsMonitorList")?.addEventListener("click",async event=>{
+  const button=event.target.closest("[data-gps-stop-session]");
+  if(!button)return;
+  if(currentProfile?.role!=="super_admin")return;
+  const sessionId=button.dataset.gpsStopSession;
+  if(!sessionId||!confirm("এই Tracking Session বন্ধ করবেন?"))return;
+  button.disabled=true;
+  try{
+    const {error}=await supabase.rpc("busnex_gps_admin_stop_session",{p_session_id:sessionId});
+    if(error)throw error;
+    $("liveGpsMonitorMessage").textContent="Tracking Session Super Admin থেকে বন্ধ করা হয়েছে।";
+    $("liveGpsMonitorMessage").className="message ok";
+    await loadAdminLiveGpsMonitor();
+  }catch(error){
+    $("liveGpsMonitorMessage").textContent="Session বন্ধ হয়নি: "+(error?.message||"Unknown error");
+    $("liveGpsMonitorMessage").className="message error";
+    button.disabled=false;
+  }
+});
+
 
 function fillLiveGpsPermissionCompanyOptions(){
   const select=$("liveGpsPermissionCompanySelect");
