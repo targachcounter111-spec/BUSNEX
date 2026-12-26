@@ -10,8 +10,8 @@ import java.io.IOException
 import java.util.concurrent.TimeUnit
 
 object BusnexApi {
-    const val BASE_URL = "https://ikjjmiddgpruufxtyqmd.supabase.co"
-    const val API_KEY = "sb_publishable_8F63OX2XxhCXgGFUCEzWQA_0o"
+    const val BASE_URL = BuildConfig.SUPABASE_URL
+    const val API_KEY = BuildConfig.SUPABASE_PUBLISHABLE_KEY
     private val jsonType = "application/json; charset=utf-8".toMediaType()
     private val client = OkHttpClient.Builder()
         .connectTimeout(15, TimeUnit.SECONDS)
