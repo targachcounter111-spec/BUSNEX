@@ -67,7 +67,7 @@ class MainActivity : Activity() {
             setPadding(0, 0, 0, 18)
         }
         identity = TextView(this).apply { text = "Login করে আপনার GPS Permission যাচাই করুন"; textSize = 14f }
-        loginId = EditText(this).apply { hint = "BUSNEX Login ID"; singleLine = true }
+        loginId = EditText(this).apply { hint = "BUSNEX Login ID"; isSingleLine = true }
         password = EditText(this).apply {
             hint = "Password"
             singleLine = true
@@ -111,16 +111,16 @@ class MainActivity : Activity() {
         val logoutButton = Button(this).apply {
             text = "Logout"
             setOnClickListener {
-                if (BusnexSecurePrefs.get(this).getString(KEY_SESSION, null) != null) {
+                if (BusnexSecurePrefs.get(this@MainActivity).getString(KEY_SESSION, null) != null) {
                     startService(Intent(this@MainActivity, LocationTrackingService::class.java)
                         .setAction(LocationTrackingService.ACTION_STOP)
-                        .putExtra(LocationTrackingService.EXTRA_SESSION_ID, BusnexSecurePrefs.get(this).getString(KEY_SESSION, ""))
-                        .putExtra(LocationTrackingService.EXTRA_ACCESS_TOKEN, accessToken.ifBlank { BusnexSecurePrefs.get(this).getString(KEY_ACCESS, "") })
-                        .putExtra(LocationTrackingService.EXTRA_REFRESH_TOKEN, refreshToken.ifBlank { BusnexSecurePrefs.get(this).getString(KEY_REFRESH, "") }))
+                        .putExtra(LocationTrackingService.EXTRA_SESSION_ID, BusnexSecurePrefs.get(this@MainActivity).getString(KEY_SESSION, ""))
+                        .putExtra(LocationTrackingService.EXTRA_ACCESS_TOKEN, accessToken.ifBlank { BusnexSecurePrefs.get(this@MainActivity).getString(KEY_ACCESS, "") })
+                        .putExtra(LocationTrackingService.EXTRA_REFRESH_TOKEN, refreshToken.ifBlank { BusnexSecurePrefs.get(this@MainActivity).getString(KEY_REFRESH, "") }))
                 }
                 accessToken = ""; refreshToken = ""; profile = null; trips = JSONArray()
                 canShareGps = false; canViewGps = false
-                BusnexSecurePrefs.get(this).edit().clear().apply()
+                BusnexSecurePrefs.get(this@MainActivity).edit().clear().apply()
                 identity.text = "Logout হয়েছে।"
                 status.text = "আবার Login করতে হবে।"
                 startButton.isEnabled = false; stopButton.isEnabled = false; viewButton.isEnabled = false
@@ -151,7 +151,7 @@ class MainActivity : Activity() {
                 accessToken = tokens.accessToken
                 refreshToken = tokens.refreshToken
                 profile = userProfile
-                val prefs = BusnexSecurePrefs.get(this)
+                val prefs = BusnexSecurePrefs.get(this@MainActivity)
                 prefs.edit().putString(KEY_ACCESS, accessToken).putString(KEY_REFRESH, refreshToken)
                     .putString(KEY_PROFILE_ID, userProfile.optString("id")).apply()
                 val gpsPermissions = BusnexApi.getMyPermissions(accessToken)
@@ -230,7 +230,7 @@ class MainActivity : Activity() {
         startButton.visibility = if (canShare) View.VISIBLE else View.GONE
         startButton.isEnabled = canShare && activeSession.isBlank()
         val ownSession = activeSession.isNotBlank() &&
-            activeSession == BusnexSecurePrefs.get(this).getString(KEY_SESSION, null)
+            activeSession == BusnexSecurePrefs.get(this@MainActivity).getString(KEY_SESSION, null)
         stopButton.visibility = if (ownSession) View.VISIBLE else View.GONE
         stopButton.isEnabled = ownSession
         viewButton.visibility = if (canView) View.VISIBLE else View.GONE
@@ -269,7 +269,7 @@ class MainActivity : Activity() {
         executor.execute {
             try {
                 val sessionId = BusnexApi.startTrip(accessToken, tripId)
-                BusnexSecurePrefs.get(this).edit().putString(KEY_SESSION, sessionId).apply()
+                BusnexSecurePrefs.get(this@MainActivity).edit().putString(KEY_SESSION, sessionId).apply()
                 val intent = Intent(this, LocationTrackingService::class.java)
                     .setAction(LocationTrackingService.ACTION_START)
                     .putExtra(LocationTrackingService.EXTRA_SESSION_ID, sessionId)
