@@ -9280,7 +9280,7 @@ async function appendBookingSeatPicker(trip,card,confirmPastDate,readOnly = fals
       note.textContent = bookingMode === "reservation" ? "একই নাম, মোবাইল, Gender, Boarding ও Dropping Stop সব নির্বাচিত Seat-এর Reservation-এ ব্যবহার হবে। সব তথ্য একবারই পূরণ করুন।" : "একই নাম, মোবাইল, Gender, Boarding ও Dropping Stop সব নির্বাচিত Seat-এর Ticket-এ ব্যবহার হবে। সব তথ্য একবারই পূরণ করুন।";
       passengerPanel.appendChild(note);
 
-      if (bookingMode !== "reservation" && currentProfile?.role === "counter_operator") {
+      if (bookingMode !== "reservation" && ["counter_operator","super_admin","company_manager"].includes(currentProfile?.role)) {
         const discountCard = document.createElement("div");
         discountCard.className = "card";
         discountCard.style.marginTop = "12px";
@@ -9352,7 +9352,7 @@ async function appendBookingSeatPicker(trip,card,confirmPastDate,readOnly = fals
         const sold = [];
         try {
           const totalFareCents = Math.round(Number(trip.ticket_price || 0) * 100) * seatsToSell.length;
-          const totalDiscount = currentProfile?.role === "counter_operator" ? Number(groupDiscountAmount || 0) : 0;
+          const totalDiscount = ["counter_operator","super_admin","company_manager"].includes(currentProfile?.role) ? Number(groupDiscountAmount || 0) : 0;
           const totalDiscountCents = Math.round(totalDiscount * 100);
           if (!Number.isFinite(totalDiscount) || totalDiscount < 0 || Math.round(totalDiscount * 100) !== totalDiscount * 100 || totalDiscountCents > totalFareCents) {
             throw new Error("সব নির্বাচিত Seat-এর মোট Discount সঠিক দিন। Discount মোট Fare-এর বেশি হতে পারবে না এবং সর্বোচ্চ ২ দশমিক ঘর ব্যবহার করুন।");
