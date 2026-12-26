@@ -51,7 +51,9 @@ class LocationTrackingService : Service() {
                     uploadPoint(point)
                 } catch (error: Exception) {
                     val detail = error.message.orEmpty().lowercase()
-                    if (detail.contains("permission") || detail.contains("trip access") || detail.contains("session is not active")) {
+                    if (detail.contains("permission") || detail.contains("trip access") ||
+                        detail.contains("session is not active") || detail.contains("not found for this user") ||
+                        detail.contains("share location") || detail.contains("42501")) {
                         updateNotification("Permission/Trip Access বন্ধ · GPS Sharing থামছে")
                         stopTrackingAndCloseSession()
                     } else {
