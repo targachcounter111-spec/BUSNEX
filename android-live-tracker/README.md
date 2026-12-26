@@ -12,10 +12,11 @@ Android-first native companion app for BUSNEX live bus location sharing and view
 - Location upload is authenticated with the user's Supabase session token; no service-role key is embedded.
 - Token refresh is attempted after an expired JWT response.
 - A small bounded offline queue keeps up to 20 recent GPS points; points older than the server's accepted window are discarded rather than shown as live.
-- The app refreshes trip/location state periodically. View Location opens the latest authorized coordinate in Google Maps.
-- Server permission is rechecked for every location upload and map-data read. Revoked Share permission stops the local tracker when the server rejects the next update.
+- The app refreshes trip/location state periodically. View Location opens an in-app Leaflet/OpenStreetMap view that refreshes the authenticated, permission-filtered GPS point every 20 seconds.
+- Server permission is rechecked for every location upload and every map-data refresh. Revoked Share permission stops the local tracker when the server rejects the next update; revoked View permission closes the map on the next refresh.
 
 ## Important limitations
+- The native tracker is currently a separate Android companion alpha, not yet merged into the existing BUSNEX Counter App/PWA. The web Super Admin GPS controls and monitor are isolated on the feature branch too.
 - Android Force Stop, reboot, disabled GPS, revoked OS permission, restrictive vendor battery settings, and prolonged loss of connectivity can interrupt tracking. No app can promise uninterrupted GPS in those conditions.
 - The current Android screen is a functional alpha UI, not a polished store release.
 - The first GitHub Actions build exposed a Java/Kotlin JVM target mismatch; the Gradle target has been corrected to JVM 17. A fresh post-fix CI result and APK artifact have not yet been verified, and no physical Android device test has been performed.
