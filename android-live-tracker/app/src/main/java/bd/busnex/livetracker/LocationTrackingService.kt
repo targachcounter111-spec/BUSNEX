@@ -33,6 +33,43 @@ class LocationTrackingService : Service() {
     private var sessionId = ""
     private var accessToken = ""
     private var refreshToken = ""
+    private val permissionWatch = android.os.Handler(android.os.Looper.getMainLooper())
+    private val permissionWatchTask = object : Runnable {
+        override fun run() {
+            if (sessionId.isBlank() || accessToken.isBlank()) return
+            io.execute {
+                try {
+                    var rows = try { BusnexApi.listGpsTrips(accessToken) }
+                    catch (first: Exception) {
+                        if (first.message?.contains("401") == true || first.message?.contains("JWT") == true) {
+                            val fresh = BusnexApi.refresh(refreshToken)
+                            accessToken = fresh.accessToken
+                            refreshToken = fresh.refreshToken
+                            prefs.edit().putString(MainActivity.KEY_ACCESS, accessToken)
+                                .putString(MainActivity.KEY_REFRESH, refreshToken).apply()
+                            BusnexApi.listGpsTrips(accessToken)
+                        } else throw first
+                    }
+                    var sessionStillAuthorized = false
+                    for (i in 0 until rows.length()) {
+                        val trip = rows.optJSONObject(i) ?: continue
+                        if (trip.optString("active_session_id") == sessionId &&
+                            trip.optBoolean("can_share", false)) {
+                            sessionStillAuthorized = true
+                            break
+                        }
+                    }
+                    if (!sessionStillAuthorized) {
+                        updateNotification("Super Admin Permission / Trip access বন্ধ · GPS থামছে")
+                        stopTrackingAndCloseSession()
+                    }
+                } catch (_: Exception) {
+                    // Temporary network loss does not stop the local foreground service.
+                }
+            }
+            permissionWatch.postDelayed(this, 60_000L)
+        }
+    }
 
     private val callback = object : LocationCallback() {
         override fun onLocationResult(result: LocationResult) {
@@ -116,6 +153,8 @@ class LocationTrackingService : Service() {
                 ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION)
         } else startForeground(NOTIFICATION_ID, notification)
 
+        permissionWatch.removeCallbacks(permissionWatchTask)
+        permissionWatch.postDelayed(permissionWatchTask, 60_000L)
         if (requesting) return
         val request = LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, 20_000L)
             .setMinUpdateIntervalMillis(10_000L)
@@ -188,6 +227,7 @@ class LocationTrackingService : Service() {
     }
 
     private fun stopTrackingAndCloseSession() {
+        permissionWatch.removeCallbacks(permissionWatchTask)
         stopLocationUpdates()
         val oldSession = sessionId.ifBlank { prefs.getString(MainActivity.KEY_SESSION, "").orEmpty() }
         val oldToken = accessToken.ifBlank { prefs.getString(MainActivity.KEY_ACCESS, "").orEmpty() }
@@ -257,6 +297,7 @@ class LocationTrackingService : Service() {
     }
 
     override fun onDestroy() {
+        permissionWatch.removeCallbacks(permissionWatchTask)
         stopLocationUpdates()
         io.shutdown()
         super.onDestroy()
