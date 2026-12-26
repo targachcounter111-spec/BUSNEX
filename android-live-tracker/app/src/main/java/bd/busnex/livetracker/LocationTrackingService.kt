@@ -158,7 +158,7 @@ class LocationTrackingService : Service() {
         if (requesting) return
         val request = LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, 20_000L)
             .setMinUpdateIntervalMillis(10_000L)
-            .setMinUpdateDistanceMeters(30f)
+            .setMinUpdateDistanceMeters(15f)
             .build()
         try {
             fused.requestLocationUpdates(request, callback, mainLooper)
