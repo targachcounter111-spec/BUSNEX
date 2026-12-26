@@ -50,8 +50,14 @@ class LocationTrackingService : Service() {
                     flushQueuedLocations()
                     uploadPoint(point)
                 } catch (error: Exception) {
-                    enqueuePoint(point)
-                    updateNotification("ইন্টারনেট নেই · Location সাময়িক Queue-তে")
+                    val detail = error.message.orEmpty().lowercase()
+                    if (detail.contains("permission") || detail.contains("trip access") || detail.contains("session is not active")) {
+                        updateNotification("Permission/Trip Access বন্ধ · GPS Sharing থামছে")
+                        stopTrackingAndCloseSession()
+                    } else {
+                        enqueuePoint(point)
+                        updateNotification("ইন্টারনেট নেই · Location সাময়িক Queue-তে")
+                    }
                 }
             }
         }
@@ -180,13 +186,27 @@ class LocationTrackingService : Service() {
         stopLocationUpdates()
         val oldSession = sessionId.ifBlank { prefs.getString(MainActivity.KEY_SESSION, "").orEmpty() }
         val oldToken = accessToken.ifBlank { prefs.getString(MainActivity.KEY_ACCESS, "").orEmpty() }
+        val oldRefresh = refreshToken.ifBlank { prefs.getString(MainActivity.KEY_REFRESH, "").orEmpty() }
         sessionId = ""; accessToken = ""; refreshToken = ""
         prefs.edit().remove(MainActivity.KEY_SESSION).remove(KEY_QUEUE).apply()
         io.execute {
-            try { if (oldSession.isNotBlank() && oldToken.isNotBlank()) BusnexApi.stopTrip(oldToken, oldSession) }
-            catch (_: Exception) { /* Server session remains visible as stale until an admin closes it. */ }
-            stopForeground(STOP_FOREGROUND_REMOVE)
-            stopSelf()
+            try {
+                if (oldSession.isNotBlank() && oldToken.isNotBlank()) {
+                    try { BusnexApi.stopTrip(oldToken, oldSession) }
+                    catch (first: Exception) {
+                        if (oldRefresh.isNotBlank()) {
+                            val fresh = BusnexApi.refresh(oldRefresh)
+                            prefs.edit().putString(MainActivity.KEY_ACCESS, fresh.accessToken)
+                                .putString(MainActivity.KEY_REFRESH, fresh.refreshToken).apply()
+                            BusnexApi.stopTrip(fresh.accessToken, oldSession)
+                        } else throw first
+                    }
+                }
+            } catch (_: Exception) { /* The server will show a stale session for review if offline. */ }
+            android.os.Handler(mainLooper).post {
+                stopForeground(STOP_FOREGROUND_REMOVE)
+                stopSelf()
+            }
         }
     }
 
