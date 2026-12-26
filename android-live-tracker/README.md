@@ -18,7 +18,7 @@ Android-first native companion app for BUSNEX live bus location sharing and view
 ## Important limitations
 - Android Force Stop, reboot, disabled GPS, revoked OS permission, restrictive vendor battery settings, and prolonged loss of connectivity can interrupt tracking. No app can promise uninterrupted GPS in those conditions.
 - The current Android screen is a functional alpha UI, not a polished store release.
-- The app has not yet been built in this environment or tested on a physical Android device. GitHub Actions is configured to compile it and attach a debug APK artifact when the workflow succeeds.
+- The first GitHub Actions build exposed a Java/Kotlin JVM target mismatch; the Gradle target has been corrected to JVM 17. A fresh post-fix CI result and APK artifact have not yet been verified, and no physical Android device test has been performed.
 - iPhone support is intentionally deferred.
 - This project directory is isolated on `feature/busnex-live-gps`. It is not part of the production Counter App or current Main Web release.
 
