@@ -61,4 +61,5 @@
 4. Test data authorization using test accounts from separate companies and regions.
 5. Only after staging and physical-device tests, prepare a reviewed PR for production migration and app release.
 6. The Android and Web map code is implemented on the feature branch, but neither the migration nor the web app has been deployed; no real-device GPS test has been performed.
-6. No automatic production deployment.
+7. No automatic production deployment.
+
