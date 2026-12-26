@@ -39,24 +39,23 @@
 - Initial update target: every 15–30 seconds while moving, adjusted for battery and movement. No claim of guaranteed exact cadence.
 - Do not request unrestricted background permission unless a reviewed Android version/policy path requires it; foreground location service is the primary user-started tracking model.
 
-## Backend integration — pending reviewed implementation
-Proposed dedicated tables:
-- `busnex_live_tracking_sessions`: id, company_id, trip_id, bus_id, started_by, started_at, ended_at, status, last_location_at, platform, device label.
-- `busnex_live_locations`: id, session_id, company_id, trip_id, latitude, longitude, accuracy_m, speed_mps, heading_deg, captured_at, received_at.
-Rules:
-- Validate company, active profile, trip, bus, and role/region access server-side.
-- Existing roles do not include driver/supervisor as profile roles; initially allow currently authenticated manager/operator/sub-manager accounts, with a separate authorized driver/supervisor account mapping decision before launch.
-- Company Manager may see own company's trips. Operator/sub-manager visibility must reuse existing region authorization logic. Super Admin can view all.
-- No cross-company writes or reads.
-- Atomic start/stop RPC; unique active session per trip.
-- Use private Realtime Broadcast channels with authorization, or an RLS-protected location feed. Do not make public tracking URLs.
-- No service-role secret in Android APK. Use the signed-in user's short-lived Supabase access token and server-side authorization.
-- Set retention, rate limits, accuracy filters, and update cadence after measuring Free Plan usage.
+## Backend implementation in feature branch
+- Canonical schema/RLS draft: `supabase/migrations/202612260001_busnex_live_gps.sql`.
+- Dedicated tables: `busnex_live_gps_permissions`, `busnex_live_gps_permission_audit`, `busnex_live_tracking_sessions`, and `busnex_live_locations`.
+- Every non-Super Admin profile defaults to Share OFF and View OFF (absence of a permission row is treated as OFF).
+- Super Admin permission changes go through `busnex_gps_set_permissions`; audit history is written by a database trigger.
+- Android uses `clever-service` for the same BUSNEX Login ID/password flow, then authenticated GPS RPCs: `busnex_gps_get_my_permissions`, `busnex_gps_list_my_trips`, `busnex_gps_start_trip`, `busnex_gps_update_location`, and `busnex_gps_stop_trip`.
+- Web Super Admin monitor uses `busnex_gps_list_authorized_trips` and `busnex_gps_admin_stop_session`.
+- All session/location writes are server RPC-only. RLS allows location reads only where View permission and existing company/region access both pass.
+- No public map URLs, anonymous location reads, or service-role secrets in the APK. Current clients poll authenticated RPCs; private Realtime is not enabled in this phase.
+- Abandoned sessions are auto-closed when a new Start Trip is requested after 5 minutes without a fresh location.
+- The migration is still a draft and has NOT been applied to production or staging. Review and staging tests are required before it can be used end-to-end.
+- No driver/supervisor profile roles are added. Driver, supervisor, or manager on the bus uses an existing authorized BUSNEX ID.
 
 ## Test gates
-1. Build Android service in isolation.
+1. Confirm GitHub Actions Android debug build succeeds and inspect its APK artifact.
 2. Test on at least one real Android 10+ phone with screen locked and app backgrounded.
 3. Test permissions, notification Stop action, no network/reconnect, duplicate session prevention, and manual Stop.
 4. Test data authorization using test accounts from separate companies and regions.
-5. Only after tests and explicit approval, add a read-only map to the feature branch and open a reviewed PR.
+5. Only after staging and physical-device tests, prepare a reviewed PR for production migration and app release.
 6. No automatic production deployment.
