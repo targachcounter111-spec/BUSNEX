@@ -2185,7 +2185,11 @@ body.busnex-menu-lock{overflow:hidden!important;overscroll-behavior:none!importa
   <section id="globalCompanyHub" class="company-hub hidden">
     <div class="company-hub-head">
       <div><h1>Super Admin Global Dashboard</h1><p>এক জায়গা থেকে সব Company Website নির্বাচন ও পরিচালনা করুন।</p></div>
-      <span class="user-chip" style="background:#f0eaff;color:#6500d6">SUPER ADMIN</span>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+        <button id="openLiveGpsPermissions" class="secondary" type="button">📍 GPS Permission</button>
+        <button id="openLiveGpsMonitor" class="secondary" type="button">🛰️ Live GPS Monitor</button>
+        <span class="user-chip" style="background:#f0eaff;color:#6500d6">SUPER ADMIN</span>
+      </div>
     </div>
     <div id="agentFullInfoSharePanel" class="company-add-panel section hidden">
       <h2>🔐 Agent ID Full Information Access</h2>
@@ -3690,6 +3694,14 @@ async function loadLiveGpsPermissionDirectory(){
   }
 }
 
+$("openLiveGpsPermissions")?.addEventListener("click",()=>{
+  $("liveGpsPermissionPanel")?.scrollIntoView({behavior:"smooth",block:"start"});
+  fillLiveGpsPermissionCompanyOptions();
+});
+$("openLiveGpsMonitor")?.addEventListener("click",()=>{
+  $("liveGpsMonitorPanel")?.scrollIntoView({behavior:"smooth",block:"start"});
+  loadAdminLiveGpsMonitor();
+});
 $("liveGpsPermissionCompanySelect")?.addEventListener("change",loadLiveGpsPermissionDirectory);
 $("liveGpsPermissionSearch")?.addEventListener("input",()=>{
   const query=$("liveGpsPermissionSearch").value.trim().toLowerCase();
@@ -3709,10 +3721,12 @@ $("liveGpsPermissionDirectory")?.addEventListener("change",async event=>{
   share.disabled=true;view.disabled=true;
   $("liveGpsPermissionMessage").textContent="Permission সংরক্ষণ হচ্ছে...";$("liveGpsPermissionMessage").className="message";
   try{
-    const {error}=await supabase.from("busnex_live_gps_permissions").upsert({
-      profile_id:profileId,can_share_location:share.checked,can_view_live_location:view.checked,
-      updated_by:currentProfile.id,updated_at:new Date().toISOString()
-    },{onConflict:"profile_id"});
+    const {error}=await supabase.rpc("busnex_gps_set_permissions",{
+      p_profile_id:profileId,
+      p_can_share_location:share.checked,
+      p_can_view_live_location:view.checked,
+      p_reason:"Updated from Super Admin Live GPS Permission panel"
+    });
     if(error)throw error;
     $("liveGpsPermissionMessage").textContent="Permission সফলভাবে সংরক্ষণ হয়েছে। পরিবর্তন Audit-এ রেকর্ড হয়েছে।";$("liveGpsPermissionMessage").className="message ok";
     await loadLiveGpsPermissionDirectory();
