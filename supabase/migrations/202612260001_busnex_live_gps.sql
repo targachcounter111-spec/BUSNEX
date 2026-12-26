@@ -378,12 +378,14 @@ declare
   v_view boolean;
 begin
   if auth.uid() is null then raise exception 'Authentication required' using errcode='42501'; end if;
-  v_share := public.busnex_gps_get_my_permissions_can_share_placeholder();
+  v_share := false;
   v_view := false;
   select p.can_share_location,p.can_view_live_location
     into v_share,v_view
     from public.busnex_live_gps_permissions p
    where p.profile_id=auth.uid();
+  v_share := coalesce(v_share,false);
+  v_view := coalesce(v_view,false);
   if public.busnex_gps_is_super_admin() then v_share:=true;v_view:=true; end if;
   return query
   select t.id,t.departure_time,t.coach_number,t.company_id,t.bus_id,r.route_name,
