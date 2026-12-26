@@ -11,6 +11,14 @@
 - Existing data model includes companies, profiles, buses, routes, and trips. Profiles currently have roles: super_admin, company_manager, counter_operator, nb_sub_manager, dhaka_sub_manager. Driver/supervisor identities are not yet represented as separate profile roles in the inspected schema.
 - Existing trip fields include company_id, bus_id, route_id, departure_time, status, supervisor_name, supervisor_phone, and coach_number.
 
+## Super Admin-controlled permissions
+- The detailed permission contract is in `docs/live-gps-permission-model.md`.
+- Every non-Super Admin profile starts with Share Location OFF and View Live Location OFF.
+- Super Admin grants Share and View independently per login ID. Existing roles never imply GPS access.
+- A person physically on the bus (driver, supervisor, or manager) must use an existing authorized BUSNEX login ID for phase one; trip supervisor text fields are not authentication.
+- The server enforces both permissions on session start/location upload and on map reads/private Realtime subscriptions. UI-only checks are insufficient.
+- GPS permissions never bypass company, region, or `busnex_can_access_trip_region(trip_id)` rules. Revocation must stop further sharing/viewing promptly and be audited.
+
 ## Phase 1: Android only
 - Deliver an Android-native location foreground service first; defer iOS entirely.
 - Driver, supervisor, or manager physically on the bus can start an authorized trip from the Android app.
