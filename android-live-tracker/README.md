@@ -3,6 +3,7 @@
 Android-first native companion app for BUSNEX live bus location sharing and viewing.
 
 ## Current implementation
+- The Android app now includes the BUSNEX Login ID flow, permission-aware trip picker, Start/Stop controls, authenticated GPS upload, and authorized latest-location viewing.
 - Uses the existing BUSNEX `clever-service` login endpoint; no separate driver/supervisor role is invented.
 - Reads the authenticated profile and uses the dedicated server-side GPS permission/trip RPCs.
 - Share and View permissions are independent. A share-only ID does not receive coordinates; a view-only ID cannot start a session.
