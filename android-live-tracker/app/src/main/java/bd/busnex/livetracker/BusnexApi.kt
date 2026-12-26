@@ -89,7 +89,7 @@ object BusnexApi {
         val args = JSONObject().put("p_trip_id", tripId)
             .put("p_platform", "android").put("p_device_label", android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL)
         val result = rpc(token, "busnex_gps_start_trip", args)
-        val id = result.optString("id").ifBlank { result.toString().trim('"') }
+        val id = result.optString("id").ifBlank { result.optString("value") }
         if (id.isBlank() || id == "null") throw IOException("Tracking Session ID পাওয়া যায়নি।")
         return id
     }
