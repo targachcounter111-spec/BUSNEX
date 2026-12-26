@@ -2886,6 +2886,7 @@ const supabase = supabaseLib.createClient(
 );
 
 let currentProfile = null;
+let liveGpsMonitorRefreshTimer = null;
 let agentFullInfoShared = false;
 async function refreshAgentFullInfoAccess(){
   if(currentProfile?.role!=="counter_operator"||String(currentProfile?.id_type||"").toUpperCase()!=="AGENT"){agentFullInfoShared=false;return false;}
@@ -3536,6 +3537,13 @@ async function showDashboard(profile) {
     $("counterCompanyBrand").classList.add("hidden");
     document.title = "BUSNEX | Super Admin Global";
     loadGlobalCompanyHub();
+    loadAdminLiveGpsMonitor();
+    if(liveGpsMonitorRefreshTimer)clearInterval(liveGpsMonitorRefreshTimer);
+    liveGpsMonitorRefreshTimer=setInterval(()=>{
+      if(currentProfile?.role==="super_admin" && !$("globalCompanyHub").classList.contains("hidden")){
+        loadAdminLiveGpsMonitor();
+      }
+    },20000);
     loadFooterSettingsAdmin();
     loadMaintenanceAdminPanel();
     return;
@@ -4234,6 +4242,7 @@ function startBusnexIdleLogoutTimer() { stopBusnexIdleLogoutTimer(); }
 async function performBusnexIdleLogout() { stopBusnexIdleLogoutTimer(); }
 
 function showLogin() {
+  if(liveGpsMonitorRefreshTimer){clearInterval(liveGpsMonitorRefreshTimer);liveGpsMonitorRefreshTimer=null;}
   $("maintenanceScreen").classList.add("hidden");
   unlockBusnexTabAfterAccountCheck();
   stopBusnexIdleLogoutTimer();
