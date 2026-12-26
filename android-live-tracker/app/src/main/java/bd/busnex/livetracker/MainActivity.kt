@@ -180,6 +180,9 @@ class MainActivity : Activity() {
         if (!silent) status.text = "অনুমোদিত Trip ও Live Location Refresh হচ্ছে..."
         executor.execute {
             try {
+                val gpsPermissions = BusnexApi.getMyPermissions(accessToken)
+                canShareGps = gpsPermissions.optBoolean("can_share_location", false)
+                canViewGps = gpsPermissions.optBoolean("can_view_live_location", false)
                 val rows = BusnexApi.listGpsTrips(accessToken)
                 trips = rows
                 runOnUiThread {
