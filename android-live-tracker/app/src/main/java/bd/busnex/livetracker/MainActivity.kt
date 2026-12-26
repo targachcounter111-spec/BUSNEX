@@ -31,6 +31,8 @@ class MainActivity : Activity() {
     private var refreshToken = ""
     private var profile: JSONObject? = null
     private var trips = JSONArray()
+    private var canShareGps = false
+    private var canViewGps = false
     private val tripLabels = mutableListOf<String>()
     private val refreshHandler = android.os.Handler(android.os.Looper.getMainLooper())
     private val refreshRunnable = object : Runnable {
@@ -117,6 +119,7 @@ class MainActivity : Activity() {
                         .putExtra(LocationTrackingService.EXTRA_REFRESH_TOKEN, refreshToken.ifBlank { BusnexSecurePrefs.get(this).getString(KEY_REFRESH, "") }))
                 }
                 accessToken = ""; refreshToken = ""; profile = null; trips = JSONArray()
+                canShareGps = false; canViewGps = false
                 BusnexSecurePrefs.get(this).edit().clear().apply()
                 identity.text = "Logout হয়েছে।"
                 status.text = "আবার Login করতে হবে।"
@@ -151,6 +154,9 @@ class MainActivity : Activity() {
                 val prefs = BusnexSecurePrefs.get(this)
                 prefs.edit().putString(KEY_ACCESS, accessToken).putString(KEY_REFRESH, refreshToken)
                     .putString(KEY_PROFILE_ID, userProfile.optString("id")).apply()
+                val gpsPermissions = BusnexApi.getMyPermissions(accessToken)
+                canShareGps = gpsPermissions.optBoolean("can_share_location", false)
+                canViewGps = gpsPermissions.optBoolean("can_view_live_location", false)
                 val rows = BusnexApi.listGpsTrips(accessToken)
                 trips = rows
                 runOnUiThread {
@@ -158,8 +164,9 @@ class MainActivity : Activity() {
                         " · " + role.replace('_', ' ').uppercase()
                     password.text.clear()
                     renderTrips()
-                    status.text = if (rows.length() == 0) "এই ID-এর জন্য কোনো GPS অনুমোদিত Trip নেই। Super Admin Permission ও Company/Region Access যাচাই করুন।"
-                        else "Login সফল। GPS Permission সার্ভার থেকে যাচাই হয়েছে।"
+                    status.text = "Share Location: ${if (canShareGps) "ON" else "OFF"} · View Live Location: ${if (canViewGps) "ON" else "OFF"}" +
+                        if (rows.length() == 0) "\nএই ID-এর জন্য কোনো অনুমোদিত Trip পাওয়া যায়নি। Company/Region Access যাচাই করুন।"
+                        else "\nঅনুমোদিত Trip: ${rows.length()} · GPS Permission সার্ভার থেকে যাচাই হয়েছে।"
                     setBusy(false)
                 }
             } catch (error: Exception) {
@@ -214,12 +221,16 @@ class MainActivity : Activity() {
 
     private fun updateActionButtons() {
         val trip = selectedTrip()
-        val canShare = trip?.optBoolean("can_share", false) == true
-        val canView = trip?.optBoolean("can_view", false) == true
+        val canShare = canShareGps && trip?.optBoolean("can_share", false) == true
+        val canView = canViewGps && trip?.optBoolean("can_view", false) == true
         val activeSession = trip?.optString("active_session_id").orEmpty()
+        startButton.visibility = if (canShare) View.VISIBLE else View.GONE
         startButton.isEnabled = canShare && activeSession.isBlank()
-        stopButton.isEnabled = activeSession.isNotBlank() &&
+        val ownSession = activeSession.isNotBlank() &&
             activeSession == BusnexSecurePrefs.get(this).getString(KEY_SESSION, null)
+        stopButton.visibility = if (ownSession) View.VISIBLE else View.GONE
+        stopButton.isEnabled = ownSession
+        viewButton.visibility = if (canView) View.VISIBLE else View.GONE
         viewButton.isEnabled = canView
     }
 
