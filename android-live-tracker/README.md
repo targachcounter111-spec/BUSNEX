@@ -25,6 +25,8 @@ Android-first native companion app for BUSNEX live bus location sharing and view
 ## Backend migration
 `supabase/migrations/202612260001_busnex_live_gps.sql` is a migration draft only. It has NOT been applied to the live Supabase project. The Web permission panel and Android GPS RPCs require this schema to exist on a staging database before end-to-end use.
 
+The Android build is configured for Java/Kotlin JVM 17 to keep the native toolchain targets consistent.
+
 ## Build locally
 Open this directory in Android Studio, or run:
 
