@@ -109,15 +109,15 @@ class MainActivity : Activity() {
         val logoutButton = Button(this).apply {
             text = "Logout"
             setOnClickListener {
-                if (getSharedPreferences(PREFS, MODE_PRIVATE).getString(KEY_SESSION, null) != null) {
+                if (BusnexSecurePrefs.get(this).getString(KEY_SESSION, null) != null) {
                     startService(Intent(this@MainActivity, LocationTrackingService::class.java)
                         .setAction(LocationTrackingService.ACTION_STOP)
-                        .putExtra(LocationTrackingService.EXTRA_SESSION_ID, getSharedPreferences(PREFS, MODE_PRIVATE).getString(KEY_SESSION, ""))
-                        .putExtra(LocationTrackingService.EXTRA_ACCESS_TOKEN, accessToken.ifBlank { getSharedPreferences(PREFS, MODE_PRIVATE).getString(KEY_ACCESS, "") })
-                        .putExtra(LocationTrackingService.EXTRA_REFRESH_TOKEN, refreshToken.ifBlank { getSharedPreferences(PREFS, MODE_PRIVATE).getString(KEY_REFRESH, "") }))
+                        .putExtra(LocationTrackingService.EXTRA_SESSION_ID, BusnexSecurePrefs.get(this).getString(KEY_SESSION, ""))
+                        .putExtra(LocationTrackingService.EXTRA_ACCESS_TOKEN, accessToken.ifBlank { BusnexSecurePrefs.get(this).getString(KEY_ACCESS, "") })
+                        .putExtra(LocationTrackingService.EXTRA_REFRESH_TOKEN, refreshToken.ifBlank { BusnexSecurePrefs.get(this).getString(KEY_REFRESH, "") }))
                 }
                 accessToken = ""; refreshToken = ""; profile = null; trips = JSONArray()
-                getSharedPreferences(PREFS, MODE_PRIVATE).edit().clear().apply()
+                BusnexSecurePrefs.get(this).edit().clear().apply()
                 identity.text = "Logout হয়েছে।"
                 status.text = "আবার Login করতে হবে।"
                 startButton.isEnabled = false; stopButton.isEnabled = false; viewButton.isEnabled = false
@@ -148,7 +148,7 @@ class MainActivity : Activity() {
                 accessToken = tokens.accessToken
                 refreshToken = tokens.refreshToken
                 profile = userProfile
-                val prefs = getSharedPreferences(PREFS, MODE_PRIVATE)
+                val prefs = BusnexSecurePrefs.get(this)
                 prefs.edit().putString(KEY_ACCESS, accessToken).putString(KEY_REFRESH, refreshToken)
                     .putString(KEY_PROFILE_ID, userProfile.optString("id")).apply()
                 val rows = BusnexApi.listGpsTrips(accessToken)
@@ -219,7 +219,7 @@ class MainActivity : Activity() {
         val activeSession = trip?.optString("active_session_id").orEmpty()
         startButton.isEnabled = canShare && activeSession.isBlank()
         stopButton.isEnabled = activeSession.isNotBlank() &&
-            activeSession == getSharedPreferences(PREFS, MODE_PRIVATE).getString(KEY_SESSION, null)
+            activeSession == BusnexSecurePrefs.get(this).getString(KEY_SESSION, null)
         viewButton.isEnabled = canView
     }
 
@@ -254,7 +254,7 @@ class MainActivity : Activity() {
         executor.execute {
             try {
                 val sessionId = BusnexApi.startTrip(accessToken, tripId)
-                getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString(KEY_SESSION, sessionId).apply()
+                BusnexSecurePrefs.get(this).edit().putString(KEY_SESSION, sessionId).apply()
                 val intent = Intent(this, LocationTrackingService::class.java)
                     .setAction(LocationTrackingService.ACTION_START)
                     .putExtra(LocationTrackingService.EXTRA_SESSION_ID, sessionId)
