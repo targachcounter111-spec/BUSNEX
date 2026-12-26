@@ -289,23 +289,17 @@ class MainActivity : Activity() {
 
     private fun openSelectedLocation() {
         val trip = selectedTrip() ?: return
-        if (!trip.optBoolean("can_view", false)) { status.text = "এই ID-এর View Permission নেই।"; return }
-        val lat = trip.optDouble("latitude", Double.NaN)
-        val lon = trip.optDouble("longitude", Double.NaN)
-        if (!lat.isFinite() || !lon.isFinite()) {
-            status.text = "এখনো কোনো নতুন GPS Location পাওয়া যায়নি। কিছুক্ষণ পর Refresh করুন।"
+        if (!trip.optBoolean("can_view", false)) {
+            status.text = "এই ID-এর View Permission নেই।"
             return
         }
-        val captured = trip.optString("captured_at")
-        val ageSeconds = try { (System.currentTimeMillis() - java.time.Instant.parse(captured).toEpochMilli()) / 1000 } catch (_: Exception) { Long.MAX_VALUE }
-        val freshness = when {
-            ageSeconds <= 60 -> "LIVE"
-            ageSeconds <= 180 -> "DELAYED"
-            else -> "STALE"
-        }
-        status.text = "$freshness · Last update: $captured · Accuracy: ${trip.optDouble("accuracy_m", 0.0)} m"
-        val uri = Uri.parse("https://www.google.com/maps/search/?api=1&query=$lat,$lon")
-        startActivity(Intent(Intent.ACTION_VIEW, uri))
+        val intent = Intent(this, MapActivity::class.java)
+            .putExtra(MapActivity.EXTRA_TRIP_ID, trip.optString("trip_id"))
+            .putExtra(MapActivity.EXTRA_ACCESS_TOKEN, accessToken)
+            .putExtra(MapActivity.EXTRA_REFRESH_TOKEN, refreshToken)
+            .putExtra(MapActivity.EXTRA_COACH, trip.optString("coach_number"))
+            .putExtra(MapActivity.EXTRA_ROUTE, trip.optString("route_name"))
+        startActivity(intent)
     }
 
     private fun setBusy(busy: Boolean, message: String? = null) {
