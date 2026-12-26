@@ -216,7 +216,6 @@ begin
   if not found then raise exception 'Tracking session is not active'; end if;
   if v_session.started_by <> auth.uid() then raise exception 'Only the session owner may upload location'; end if;
   if not public.busnex_gps_can_share_trip(v_session.trip_id) then
-    update public.busnex_live_tracking_sessions set status='stopped',ended_at=now() where id=p_session_id;
     raise exception 'Location sharing permission was revoked or trip access changed';
   end if;
   if p_captured_at > v_received_at + interval '2 minutes'
