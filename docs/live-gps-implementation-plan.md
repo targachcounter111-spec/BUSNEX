@@ -33,6 +33,8 @@
 
 ## Android implementation
 - Native Android module with Kotlin and Google Play services Fused Location Provider.
+- Android viewer opens a map screen that polls the authenticated, permission-filtered trip RPC every 20 seconds and updates the bus marker without requiring a Google Maps API key.
+- Super Admin Web monitor includes an OpenStreetMap/Leaflet live map and refreshes active sessions every 20 seconds; the permission table shows account, role, counter/region, independent Share/View switches, and last-change time.
 - Foreground service type `location`; declare `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_LOCATION`, `ACCESS_COARSE_LOCATION`, `ACCESS_FINE_LOCATION`, and `POST_NOTIFICATIONS` as appropriate.
 - Ask for runtime permissions with a clear explanation; start the foreground service from a visible user action.
 - Use a persistent notification with Stop action.
@@ -53,9 +55,10 @@
 - No driver/supervisor profile roles are added. Driver, supervisor, or manager on the bus uses an existing authorized BUSNEX ID.
 
 ## Test gates
-1. Confirm GitHub Actions Android debug build succeeds and inspect its APK artifact.
+1. Confirm GitHub Actions Android debug build succeeds and inspect its APK artifact. (Not yet verified.)
 2. Test on at least one real Android 10+ phone with screen locked and app backgrounded.
 3. Test permissions, notification Stop action, no network/reconnect, duplicate session prevention, and manual Stop.
 4. Test data authorization using test accounts from separate companies and regions.
 5. Only after staging and physical-device tests, prepare a reviewed PR for production migration and app release.
+6. The Android and Web map code is implemented on the feature branch, but neither the migration nor the web app has been deployed; no real-device GPS test has been performed.
 6. No automatic production deployment.
