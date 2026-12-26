@@ -28,7 +28,7 @@
 - Stop Trip explicitly ends tracking and records stopped_at.
 - One active tracker per trip; a second device must be blocked or explicitly take over through a server-validated action.
 - If internet drops, keep a bounded local queue of timestamped locations and sync when online.
-- Map status must distinguish LIVE, DELAYED, STALE, STOPPED, and OFFLINE. Never show old coordinates as live.
+- Map status must distinguish LIVE, DELAYED, STALE, WAITING GPS, and STOPPED. A missing or old coordinate must never be presented as live; temporary network loss is shown in the Android foreground notification.
 - Force Stop, reboot, disabled GPS, revoked permission, battery restrictions, and no network can interrupt tracking; communicate this clearly.
 
 ## Android implementation
