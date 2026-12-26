@@ -257,6 +257,22 @@ begin
 end;
 $$;
 
+create or replace function public.busnex_gps_admin_stop_session(p_session_id uuid)
+returns boolean
+language plpgsql security definer
+set search_path = ''
+as $
+begin
+  if not public.busnex_gps_is_super_admin() then
+    raise exception 'Only Super Admin may close another tracking session';
+  end if;
+  update public.busnex_live_tracking_sessions
+     set status='stopped',ended_at=now()
+   where id=p_session_id and status='active';
+  return found;
+end;
+$;
+
 create or replace function public.busnex_gps_list_authorized_trips()
 returns table (
   trip_id uuid, company_id uuid, company_name text, bus_id uuid,
@@ -351,6 +367,7 @@ revoke all on function public.busnex_gps_start_trip(uuid,text,text) from public,
 revoke all on function public.busnex_gps_update_location(uuid,double precision,double precision,double precision,double precision,double precision,timestamptz) from public, anon;
 revoke all on function public.busnex_gps_stop_trip(uuid) from public, anon;
 revoke all on function public.busnex_gps_list_authorized_trips() from public, anon;
+revoke all on function public.busnex_gps_admin_stop_session(uuid) from public, anon;
 grant execute on function public.busnex_gps_is_super_admin() to authenticated;
 grant execute on function public.busnex_gps_can_share_trip(uuid) to authenticated;
 grant execute on function public.busnex_gps_can_view_trip(uuid) to authenticated;
@@ -358,3 +375,4 @@ grant execute on function public.busnex_gps_start_trip(uuid,text,text) to authen
 grant execute on function public.busnex_gps_update_location(uuid,double precision,double precision,double precision,double precision,double precision,timestamptz) to authenticated;
 grant execute on function public.busnex_gps_stop_trip(uuid) to authenticated;
 grant execute on function public.busnex_gps_list_authorized_trips() to authenticated;
+grant execute on function public.busnex_gps_admin_stop_session(uuid) to authenticated;
