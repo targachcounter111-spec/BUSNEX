@@ -370,9 +370,9 @@ $;
 
 create or replace function public.busnex_gps_list_visible_locations()
 returns table(
-  session_id uuid,company_name text,coach_number text,route_name text,
+  session_id uuid,trip_id uuid,company_name text,coach_number text,route_name text,
   starting_point text,ending_point text,started_at timestamptz,
-  tracker_name text,captured_at timestamptz,latitude double precision,longitude double precision
+  tracker_name text,captured_at timestamptz,latitude double precision,longitude double precision,accuracy_m real
 )
 language plpgsql stable security definer
 set search_path = ''
@@ -380,8 +380,8 @@ as $
 begin
   if auth.uid() is null then raise exception 'Authentication required' using errcode='42501'; end if;
   return query
-  select s.id,c.name,t.coach_number,r.route_name,r.starting_point,r.ending_point,
-    s.started_at,p.full_name,l.captured_at,l.latitude,l.longitude
+  select s.id,s.trip_id,c.name,t.coach_number,r.route_name,r.starting_point,r.ending_point,
+    s.started_at,p.full_name,l.captured_at,l.latitude,l.longitude,l.accuracy_m
   from public.busnex_live_gps_sessions s
   join public.trips t on t.id=s.trip_id
   join public.companies c on c.id=s.company_id
@@ -402,6 +402,58 @@ grant execute on function public.busnex_gps_get_my_permissions() to authenticate
 grant execute on function public.busnex_gps_list_visible_locations() to authenticated;
 revoke all on function public.busnex_gps_get_my_permissions() from public,anon;
 revoke all on function public.busnex_gps_list_visible_locations() from public,anon;
+
+
+create or replace function public.busnex_gps_list_my_trips()
+returns table(
+  trip_id uuid,departure_time timestamptz,coach_number text,company_id uuid,bus_id uuid,
+  route_name text,starting_point text,ending_point text,
+  can_share boolean,can_view boolean,active_session_id uuid,
+  captured_at timestamptz,latitude double precision,longitude double precision,accuracy_m real
+)
+language plpgsql stable security definer
+set search_path = ''
+as $
+declare
+  v_share boolean := private.busnex_gps_can_share();
+  v_view boolean := private.busnex_gps_is_super_admin() or exists(
+    select 1 from public.busnex_live_gps_permissions gp
+    join public.profiles p on p.id=gp.profile_id
+    where gp.profile_id=auth.uid() and gp.can_view_live_location is true and p.is_active is true
+  );
+begin
+  if auth.uid() is null then raise exception 'Authentication required' using errcode='42501'; end if;
+  return query
+  select t.id,t.departure_time,t.coach_number,t.company_id,t.bus_id,r.route_name,
+    r.starting_point,r.ending_point,v_share,
+    (v_view and private.busnex_gps_can_view_trip(t.id)),
+    case when v_share or (v_view and private.busnex_gps_can_view_trip(t.id)) then s.id else null end,
+    case when v_view and private.busnex_gps_can_view_trip(t.id) then l.captured_at else null end,
+    case when v_view and private.busnex_gps_can_view_trip(t.id) then l.latitude else null end,
+    case when v_view and private.busnex_gps_can_view_trip(t.id) then l.longitude else null end,
+    case when v_view and private.busnex_gps_can_view_trip(t.id) then l.accuracy_m else null end
+  from public.trips t
+  join public.routes r on r.id=t.route_id and r.company_id=t.company_id
+  left join lateral (
+    select ss.id from public.busnex_live_gps_sessions ss
+    where ss.trip_id=t.id and ss.status='active'
+    order by ss.started_at desc limit 1
+  ) s on true
+  left join lateral (
+    select loc.captured_at,loc.latitude,loc.longitude,loc.accuracy_m
+    from public.busnex_live_gps_locations loc
+    where loc.session_id=s.id order by loc.captured_at desc limit 1
+  ) l on true
+  where t.is_active is true and t.archived_at is null
+    and t.departure_time >= now()-interval '1 day'
+    and public.busnex_can_access_trip_region(t.id)
+  order by t.departure_time asc
+  limit 150;
+end;
+$;
+
+grant execute on function public.busnex_gps_list_my_trips() to authenticated;
+revoke all on function public.busnex_gps_list_my_trips() from public,anon;
 
 -- Enable Postgres Changes for the GPS tables in the Supabase Dashboard only after review.
 -- RLS policies above filter every row by current permission and trip/region access.
