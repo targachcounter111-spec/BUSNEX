@@ -73,6 +73,9 @@ class LocationTrackingService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_STOP -> {
+                sessionId = intent.getStringExtra(EXTRA_SESSION_ID).orEmpty().ifBlank { sessionId }
+                accessToken = intent.getStringExtra(EXTRA_ACCESS_TOKEN).orEmpty().ifBlank { accessToken }
+                refreshToken = intent.getStringExtra(EXTRA_REFRESH_TOKEN).orEmpty().ifBlank { refreshToken }
                 stopTrackingAndCloseSession()
                 return START_NOT_STICKY
             }
