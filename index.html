@@ -4786,11 +4786,48 @@ const BUSNEX_SEAT_FORMATS = {
     addRow("N",["K-1","K-2","K-5","K-3","K-4"],[1,2,3,4,5]);
     return rows;
   })(),
-  sleeper: ["A","B","C","D","E"].flatMap((seatRow,r)=>[{seat_number:seatRow+"-1",row_label:seatRow,seat_position:1,seat_order:r*6+1},{seat_number:seatRow+"-2",row_label:seatRow,seat_position:3,seat_order:r*6+2},{seat_number:seatRow+"-3",row_label:seatRow,seat_position:4,seat_order:r*6+3},{seat_number:seatRow+"-4",row_label:"FGHIJ"[r],seat_position:1,seat_order:r*6+4},{seat_number:seatRow+"-5",row_label:"FGHIJ"[r],seat_position:3,seat_order:r*6+5},{seat_number:seatRow+"-6",row_label:"FGHIJ"[r],seat_position:4,seat_order:r*6+6}]),
+  sleeper: (() => {
+    const rows = [];
+    const addDeckRows = (rowLabels, seatPrefixes, suffixes, firstOrder) => rowLabels.forEach((rowLabel,rowIndex) => {
+      suffixes.forEach((suffix,index) => rows.push({
+        seat_number:seatPrefixes[rowIndex]+"-"+suffix,
+        row_label:rowLabel,
+        seat_position:[1,3,4][index],
+        seat_order:firstOrder+rowIndex*3+index
+      }));
+    });
+    // Preserve the original image-based seat numbers: A-E use 1-3 below,
+    // while the corresponding upper berths keep their original 4-6 numbers.
+    addDeckRows(["A","B","C","D","E"],["A","B","C","D","E"],[1,2,3],1);
+    addDeckRows(["F","G","H","I","J"],["A","B","C","D","E"],[4,5,6],16);
+    return rows;
+  })(),
   business: ["A","B","C","D","E","F","G","H"].flatMap((row,r)=>[1,3,4].map(n=>({seat_number:row+"-"+n,row_label:row,seat_position:n,seat_order:r*3+[1,3,4].indexOf(n)+1}))).concat([1,2,3,4].map(n=>({seat_number:"I-"+n,row_label:"I",seat_position:n,seat_order:25+n})))
 };
 function seatFormatLines(rows) {
   return rows.map(x=>[x.seat_number,x.row_label,x.seat_position,x.seat_order].join("|")).join("\n");
+}
+function isBusnexSleeperLayout(layout) {
+  if (!Array.isArray(layout) || layout.length !== 30) return false;
+  return "ABCDEFGHIJ".split("").every((rowLabel,rowIndex) => {
+    const rowSeats = layout.filter(item => String(item.row_label) === rowLabel);
+    if (rowSeats.length !== 3) return false;
+    const seatPrefix = rowIndex < 5 ? rowLabel : "ABCDE"[rowIndex-5];
+    const suffixes = rowIndex < 5 ? ["1","2","3"] : ["4","5","6"];
+    return suffixes.every((suffix,index) =>
+      rowSeats.some(item =>
+        String(item.seat_number) === seatPrefix+"-"+suffix &&
+        Number(item.seat_position) === [1,3,4][index]
+      )
+    );
+  });
+}
+function appendSleeperDeckDivider(grid) {
+  const divider = document.createElement("div");
+  divider.className = "sleeper-deck-divider";
+  divider.setAttribute("aria-hidden","true");
+  divider.style.cssText = "grid-column:1 / -1;grid-row:6;height:0;min-height:0;border-top:2px solid #cbd8ce;margin:8px 0;pointer-events:none;";
+  grid.appendChild(divider);
 }
 function initSeatFormatLibrary() {
   const select=$("seatFormatSelect"), input=$("tripSeatLayoutInput"), save=$("seatFormatSave");
@@ -7562,6 +7599,8 @@ async function loadSeatInventory(tripId) {
       return;
     }
 
+    const isSleeperLayout = isBusnexSleeperLayout(layout);
+    if (isSleeperLayout) appendSleeperDeckDivider($("seatLayout"));
     const inventoryBySeat = new Map(
       inventory.map(item => [item.seat_number,item])
     );
@@ -7614,9 +7653,12 @@ async function loadSeatInventory(tripId) {
         div.style.borderColor = "#8b5cf6";
       }
       const hasFrontR1 = layout.some(item => String(item.seat_number)==="R-1");
-      div.style.gridRow = String(seat.seat_number)==="R-1"
+      const baseGridRow = String(seat.seat_number)==="R-1"
         ? 1
         : "ABCDEFGHIJKLMN".indexOf(seat.row_label) + (hasFrontR1 ? 2 : 1);
+      div.style.gridRow = isSleeperLayout && ["F","G","H","I","J"].includes(String(seat.row_label))
+        ? baseGridRow + 1
+        : baseGridRow;
       // Four-seat rows leave the middle column empty for the aisle.
       // A five-seat end row (K on a 45-seat bus or J on a 41-seat bus)
       // fills all five columns: 1, 2, 5, 3, 4 in visual seat-number order.
@@ -8258,6 +8300,8 @@ async function appendBookingSeatPicker(trip,card,confirmPastDate,readOnly = fals
       return;
     }
 
+    const isSleeperLayout = isBusnexSleeperLayout(layout);
+    if (isSleeperLayout) appendSleeperDeckDivider(grid);
     const inventoryBySeat = new Map(
       inventory.map(item => [item.seat_number,item])
     );
@@ -9741,9 +9785,12 @@ selectedInfo.textContent="Reservation ID: "+data;
             ? "Reservation করা আছে"
             : "এই Seat নির্বাচন করা যাবে না";
       const hasFrontR1 = layout.some(item => String(item.seat_number)==="R-1");
-      div.style.gridRow = String(seat.seat_number)==="R-1"
+      const baseGridRow = String(seat.seat_number)==="R-1"
         ? 1
         : "ABCDEFGHIJKLMN".indexOf(seat.row_label) + (hasFrontR1 ? 2 : 1);
+      div.style.gridRow = isSleeperLayout && ["F","G","H","I","J"].includes(String(seat.row_label))
+        ? baseGridRow + 1
+        : baseGridRow;
 
       const rowHasFifthSeat = layout.some(item =>
         item.row_label === seat.row_label &&
