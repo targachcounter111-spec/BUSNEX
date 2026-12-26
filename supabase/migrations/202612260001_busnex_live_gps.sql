@@ -492,7 +492,6 @@ revoke all on function public.busnex_gps_list_my_trips() from public,anon;
 revoke all on function public.busnex_gps_list_authorized_trips() from public,anon;
 
 grant execute on function public.busnex_gps_is_super_admin() to authenticated;
-grant execute on function public.busnex_gps_can_share_trip(uuid) to authenticated;
 grant execute on function public.busnex_gps_can_view_trip(uuid) to authenticated;
 grant execute on function public.busnex_gps_set_permissions(uuid,boolean,boolean,text) to authenticated;
 grant execute on function public.busnex_gps_start_trip(uuid,text,text) to authenticated;
