@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover">
 <meta name="google-site-verification" content="PzagfIKOY83PoITKG1zVj4gN-9kLCC7CbWjl2y0X4IU" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <script>
 /* On phones, use a real desktop layout viewport instead of shrinking a mobile layout.
    Native browser pinch zoom remains enabled by the viewport meta settings. */
@@ -2080,6 +2081,13 @@ body.busnex-menu-lock{overflow:hidden!important;overscroll-behavior:none!importa
 .bus-off-schedule-row .counter-seat-stat{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.45)}
 @media(max-width:650px){.counter-coach-card{min-width:74px;padding:8px 5px}.counter-coach-card strong{font-size:14px}.counter-sold-seat-card{min-width:86px;padding:5px}.counter-seat-stat{font-size:8px;padding:4px 5px}.counter-seat-stat strong{font-size:12px}}
 </style>
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/>
+<style id="busnex-live-gps-map-style">
+#liveGpsMonitorMap{height:420px;min-height:320px;margin:14px 0 18px;border:1px solid #d7e3dc;border-radius:14px;overflow:hidden;background:#edf3ef;z-index:1}
+.live-gps-map-note{font-size:12px;color:#64756a;margin:4px 0 10px}
+@media(max-width:650px){#liveGpsMonitorMap{height:340px;min-height:280px}}
+</style>
 </head>
 
 <body>
@@ -2219,6 +2227,7 @@ body.busnex-menu-lock{overflow:hidden!important;overscroll-behavior:none!importa
         <button id="liveGpsMonitorRefresh" class="secondary" type="button">↻ Live Location Refresh</button>
       </div>
       <div id="liveGpsMonitorMessage" class="message" aria-live="polite">Refresh চাপলে Active GPS Session দেখাবে।</div>
+      <div class="live-gps-map-note">Map প্রতি ২০ সেকেন্ডে নতুন GPS অবস্থান অনুযায়ী আপডেট হবে। LIVE / DELAYED / STALE অবস্থা নিচের তালিকায় দেখুন।</div><div id="liveGpsMonitorMap" role="application" aria-label="BUSNEX Live GPS Map"><div class="empty">Map প্রস্তুত হচ্ছে...</div></div>
       <div id="liveGpsMonitorList" class="table-wrap"><div class="empty">এখনো Live GPS তথ্য লোড হয়নি।</div></div>
     </div>
     <div class="company-hub-section">
@@ -2887,6 +2896,52 @@ const supabase = supabaseLib.createClient(
 
 let currentProfile = null;
 let liveGpsMonitorRefreshTimer = null;
+let liveGpsMap = null;
+let liveGpsMapMarkers = new Map();
+let liveGpsMapHasFit = false;
+
+function ensureLiveGpsMap(){
+  const host=$("liveGpsMonitorMap");
+  if(!host)return null;
+  if(!window.L){
+    host.innerHTML='<div class="empty">Map library লোড হয়নি। Internet connection যাচাই করে Refresh দিন।</div>';
+    return null;
+  }
+  if(!liveGpsMap){
+    host.innerHTML="";
+    liveGpsMap=L.map(host,{scrollWheelZoom:true}).setView([23.8103,90.4125],7);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{
+      maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'
+    }).addTo(liveGpsMap);
+  }
+  return liveGpsMap;
+}
+
+function updateLiveGpsMap(rows){
+  const map=ensureLiveGpsMap();
+  if(!map)return;
+  const activeIds=new Set(),bounds=[];
+  (rows||[]).forEach(row=>{
+    const lat=Number(row.latitude),lon=Number(row.longitude);
+    if(!row.active_session_id||!Number.isFinite(lat)||!Number.isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180)return;
+    const id=String(row.active_session_id);activeIds.add(id);
+    const captured=row.captured_at?new Date(row.captured_at):null;
+    const age=captured?Math.max(0,Math.floor((Date.now()-captured.getTime())/1000)):Infinity;
+    const state=!captured?"WAITING GPS":age<=60?"LIVE":age<=180?"DELAYED":"STALE";
+    const color=state==="LIVE"?"#15803d":state==="DELAYED"?"#d97706":"#b91c1c";
+    const label=[row.company_name||"Company",row.coach_number||"Coach",row.route_name||((row.starting_point||"")+" → "+(row.ending_point||"")),state,captured?captured.toLocaleString("en-GB"):"Location অপেক্ষায়"].join(" · ");
+    let marker=liveGpsMapMarkers.get(id);
+    if(!marker){marker=L.circleMarker([lat,lon],{radius:9,color:"#fff",weight:3,fillColor:color,fillOpacity:.95}).addTo(map);liveGpsMapMarkers.set(id,marker);}
+    else{marker.setLatLng([lat,lon]);marker.setStyle({fillColor:color});}
+    marker.bindPopup("<strong>"+escapeHtml(row.company_name||"Company")+"</strong><br>"+escapeHtml(row.coach_number||"Coach")+"<br>"+escapeHtml(row.route_name||"")+"<br><b>"+state+"</b><br>"+escapeHtml(captured?captured.toLocaleString("en-GB"):"Location অপেক্ষায়"));
+    marker.options.title=label;
+    bounds.push([lat,lon]);
+  });
+  for(const [id,marker] of liveGpsMapMarkers){if(!activeIds.has(id)){map.removeLayer(marker);liveGpsMapMarkers.delete(id);}}
+  if(bounds.length&&!liveGpsMapHasFit){map.fitBounds(bounds,{padding:[28,28],maxZoom:13});liveGpsMapHasFit=true;}
+  if(!bounds.length&&!liveGpsMapMarkers.size){liveGpsMapHasFit=false;}
+  setTimeout(()=>map.invalidateSize(),80);
+}
 let agentFullInfoShared = false;
 async function refreshAgentFullInfoAccess(){
   if(currentProfile?.role!=="counter_operator"||String(currentProfile?.id_type||"").toUpperCase()!=="AGENT"){agentFullInfoShared=false;return false;}
@@ -3593,6 +3648,7 @@ async function loadAdminLiveGpsMonitor(){
     const {data,error}=await supabase.rpc("busnex_gps_list_authorized_trips");
     if(error)throw error;
     const active=(data||[]).filter(row=>row.active_session_id);
+    updateLiveGpsMap(active);
     if(!active.length){wrap.innerHTML='<div class="empty">এই মুহূর্তে কোনো Active GPS Session নেই।</div>';message.textContent="GPS Session তালিকা আপডেট হয়েছে।";message.className="message ok";return;}
     const rows=active.map(row=>{
       const captured=row.captured_at?new Date(row.captured_at):null;
@@ -3661,7 +3717,7 @@ async function loadLiveGpsPermissionDirectory(){
   wrap.innerHTML='<div class="empty">লোড হচ্ছে...</div>';
   try{
     const {data:profiles,error:profileError}=await supabase.from("profiles")
-      .select("id,login_id,full_name,role,id_type,region,schedule_regions,is_active")
+      .select("id,login_id,full_name,role,id_type,region,schedule_regions,is_active,counter:counters(name)")
       .eq("company_id",companyId).neq("role","super_admin").order("full_name");
     if(profileError)throw profileError;
     const ids=(profiles||[]).map(p=>p.id);
@@ -3678,12 +3734,14 @@ async function loadLiveGpsPermissionDirectory(){
       const region=(profile.schedule_regions||[]).join(", ")||profile.region||"—";
       return '<tr data-gps-profile="'+escapeHtml(profile.id)+'" data-gps-search="'+escapeHtml(((profile.login_id||"")+" "+(profile.full_name||"")+" "+liveGpsRoleLabel(profile.role)).toLowerCase())+'">'+
         '<td><strong>'+escapeHtml(profile.full_name||"—")+'</strong><br><small>'+escapeHtml(profile.login_id||"—")+'</small></td>'+
-        '<td>'+escapeHtml(liveGpsRoleLabel(profile.role))+'<br><small>'+escapeHtml(region)+'</small></td>'+
+        '<td>'+escapeHtml(liveGpsRoleLabel(profile.role))+'</td>'+
+        '<td>'+escapeHtml(profile.counter?.name||"—")+'<br><small>'+escapeHtml(region)+'</small></td>'+
         '<td><label style="display:flex;align-items:center;gap:7px"><input type="checkbox" data-gps-permission="share" '+(permission.can_share_location===true?"checked":"")+' '+(profile.is_active===false?"disabled":"")+' style="width:18px;height:18px"> Share Location</label></td>'+
         '<td><label style="display:flex;align-items:center;gap:7px"><input type="checkbox" data-gps-permission="view" '+(permission.can_view_live_location===true?"checked":"")+' '+(profile.is_active===false?"disabled":"")+' style="width:18px;height:18px"> View Live Location</label></td>'+
-        '<td><span class="status-badge" style="background:'+(profile.is_active===false?"#fee2e2":"#dcfce7")+';color:'+(profile.is_active===false?"#991b1b":"#166534")+'">'+(profile.is_active===false?"ACCOUNT OFF":"ACTIVE")+'</span></td></tr>';
+        '<td><span class="status-badge" style="background:'+(profile.is_active===false?"#fee2e2":"#dcfce7")+';color:'+(profile.is_active===false?"#991b1b":"#166534")+'">'+(profile.is_active===false?"ACCOUNT OFF":"ACTIVE")+'</span></td>'+
+        '<td><small>'+escapeHtml(permission.updated_at?new Date(permission.updated_at).toLocaleString("en-GB"):"কখনো পরিবর্তন হয়নি")+'</small></td></tr>';
     }).join("");
-    wrap.innerHTML=rows?'<table><thead><tr><th>ব্যবহারকারী / Login ID</th><th>Role / Region</th><th>Share Permission</th><th>View Permission</th><th>Account</th></tr></thead><tbody>'+rows+'</tbody></table>':'<div class="empty">এই Company-তে কোনো Login ID পাওয়া যায়নি।</div>';
+    wrap.innerHTML=rows?'<table><thead><tr><th>ব্যবহারকারী / Login ID</th><th>Role</th><th>Counter / Region</th><th>Share Permission</th><th>View Permission</th><th>Account</th><th>Last Changed</th></tr></thead><tbody>'+rows+'</tbody></table>':'<div class="empty">এই Company-তে কোনো Login ID পাওয়া যায়নি।</div>';
     const shareCount=(permissionResult.data||[]).filter(p=>p.can_share_location).length;
     const viewCount=(permissionResult.data||[]).filter(p=>p.can_view_live_location).length;
     $("liveGpsPermissionSummary").textContent="মোট ID: "+(profiles||[]).length+" · Share ON: "+shareCount+" · View ON: "+viewCount;
@@ -3708,6 +3766,7 @@ $("openLiveGpsPermissions")?.addEventListener("click",()=>{
 });
 $("openLiveGpsMonitor")?.addEventListener("click",()=>{
   $("liveGpsMonitorPanel")?.scrollIntoView({behavior:"smooth",block:"start"});
+  setTimeout(()=>{if(liveGpsMap)liveGpsMap.invalidateSize();},250);
   loadAdminLiveGpsMonitor();
 });
 $("liveGpsPermissionCompanySelect")?.addEventListener("change",loadLiveGpsPermissionDirectory);
