@@ -76,7 +76,12 @@ class MapActivity : Activity() {
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
             settings.cacheMode = WebSettings.LOAD_DEFAULT
-            webViewClient = WebViewClient()
+            webViewClient = object : WebViewClient() {
+                override fun onPageFinished(view: WebView?, url: String?) {
+                    pageReady = true
+                    refreshLocation()
+                }
+            }
         }
         root.addView(header, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
@@ -148,12 +153,6 @@ class MapActivity : Activity() {
                     if (pageReady) {
                         mapView.evaluateJavascript(
                             "window.updateBusMarker($lat,$lon,${JSONObject.quote(popup)});", null)
-                    } else {
-                        mapView.post {
-                            pageReady = true
-                            mapView.evaluateJavascript(
-                                "window.updateBusMarker($lat,$lon,${JSONObject.quote(popup)});", null)
-                        }
                     }
                 }
             } catch (error: Exception) {
