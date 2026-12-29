@@ -718,12 +718,14 @@ async function lookupPassengerNameByPhone() {
 }
 $("passengerPhone").addEventListener("blur",lookupPassengerNameByPhone);
 
-function getPassenger(allowOptionalNamePhone=false) {
+function getPassenger(allowOptionalFields=false) {
   const name=cleanText($("passengerName").value),phone=cleanText($("passengerPhone").value),gender=$("passengerGender").value;
   const boarding=$("boardingStop").value,dropping=$("droppingStop").value;
-  if((!allowOptionalNamePhone&&(!name||!phone))||!gender||!boarding||!dropping)throw new Error(allowOptionalNamePhone?"Gender, Boarding ও Dropping পূরণ করুন।":"Passenger Name, Phone, Gender, Boarding ও Dropping পূরণ করুন।");
-  const b=activeStops.find(x=>x.id===boarding),d=activeStops.find(x=>x.id===dropping);
-  if(!b||!d||b.stop_order>=d.stop_order)throw new Error("Boarding Stop অবশ্যই Dropping Stop-এর আগে হতে হবে।");
+  if(!allowOptionalFields&&(!name||!phone||!gender||!boarding||!dropping))throw new Error("Passenger Name, Phone, Gender, Boarding ও Dropping পূরণ করুন।");
+  if(boarding&&dropping){
+    const b=activeStops.find(x=>x.id===boarding),d=activeStops.find(x=>x.id===dropping);
+    if(!b||!d||b.stop_order>=d.stop_order)throw new Error("Boarding Stop অবশ্যই Dropping Stop-এর আগে হতে হবে।");
+  }
   return {name,phone,gender,boarding,dropping};
 }
 async function loadSaleCounters(){
@@ -747,7 +749,7 @@ async function loadSaleCounters(){
 async function sellSelected() {
   if(activeTrip?.is_active===false){message("actionMessage","এই Bus BUS OFF / OMIT করা আছে। Ticket বিক্রি বন্ধ।","error");return;}
   if(!selectedSeats.size)return;let passenger;
-  try{await lookupPassengerNameByPhone();passenger=getPassenger(profile?.role==="company_manager");}catch(e){message("actionMessage",e.message,"error");return;}
+  try{await lookupPassengerNameByPhone();passenger=getPassenger(true);}catch(e){message("actionMessage",e.message,"error");return;}
   if(!confirm("Seat "+[...selectedSeats].join(", ")+"-এর Ticket বিক্রি করবেন?"))return;
   $("sellButton").disabled=true;
   try{
@@ -757,9 +759,9 @@ async function sellSelected() {
     const discounts=seats.map(()=>discount);
     const saleRpc=["super_admin","company_manager","nb_sub_manager","dhaka_sub_manager"].includes(profile.role)?"busnex_sell_tickets_batch_with_counter":"busnex_sell_tickets_batch_with_discount";
     const saleArgs={p_trip_id:activeTrip.id,p_seat_numbers:seats,p_discount_amounts:discounts,
-      p_passenger_name:passenger.name,p_passenger_phone:passenger.phone,
-      p_boarding_stop_id:passenger.boarding,p_dropping_stop_id:passenger.dropping,
-      p_passenger_gender:passenger.gender,p_confirm_past_date:pastDateTripConfirmed};
+      p_passenger_name:passenger.name||null,p_passenger_phone:passenger.phone||null,
+      p_boarding_stop_id:passenger.boarding||null,p_dropping_stop_id:passenger.dropping||null,
+      p_passenger_gender:passenger.gender||null,p_confirm_past_date:pastDateTripConfirmed};
     if(saleRpc==="busnex_sell_tickets_batch_with_counter")saleArgs.p_target_counter_id=selectedSaleCounter||null;
     const {data,error}=await supabase.rpc(saleRpc,saleArgs);
     if(error)throw error;
