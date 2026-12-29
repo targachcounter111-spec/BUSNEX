@@ -1222,15 +1222,27 @@ async function restore(){
   }
 }
 restore();
-// PWA install + safe, user-confirmed app updates
+// PWA install + automatic, safe app updates for every installed Counter App.
 let deferredInstallPrompt=null;
 const updateBanner=$("appUpdateBanner"),upgradeButton=$("upgradeAppButton"),installButton=$("installAppButton");
 function showAppBanner(title,message){$("appUpdateTitle").textContent=title;$("appUpdateMessage").textContent=message;updateBanner.classList.remove("hidden");}
+let pendingAppUpdate=null;
+function applyUpdateWhenSafe(){
+ if(!pendingAppUpdate?.waiting)return;
+ const safeToReload=!$("tripView")||$("tripView").classList.contains("hidden");
+ if(!safeToReload){
+  showAppBanner("BUSNEX Update প্রস্তুত","চলমান Trip-এর কাজ নিরাপদ রাখতে শিডিউল স্ক্রিনে ফিরলেই App নিজে Update হবে।");
+  upgradeButton.classList.add("hidden");
+  return;
+ }
+ showAppBanner("BUSNEX App Update হচ্ছে","নতুন সংস্করণ স্বয়ংক্রিয়ভাবে চালু হচ্ছে…");
+ upgradeButton.classList.add("hidden");
+ pendingAppUpdate.waiting.postMessage({type:"SKIP_WAITING"});
+}
 function showUpgradeAvailable(registration){
  if(!registration.waiting)return;
- showAppBanner("BUSNEX-এর নতুন Update প্রস্তুত","নতুন সুবিধা পেতে Upgrade Now চাপুন।");
- upgradeButton.classList.remove("hidden");
- upgradeButton.onclick=()=>{upgradeButton.disabled=true;upgradeButton.textContent="Updating…";registration.waiting?.postMessage({type:"SKIP_WAITING"});};
+ pendingAppUpdate=registration;
+ applyUpdateWhenSafe();
 }
 if("serviceWorker" in navigator && location.protocol!=="file:"){
  navigator.serviceWorker.addEventListener("controllerchange",()=>{if(!window.__busnexUpdateReloaded){window.__busnexUpdateReloaded=true;location.reload();}});
@@ -1244,6 +1256,7 @@ if("serviceWorker" in navigator && location.protocol!=="file:"){
   });
   const checkForUpdate=()=>{
    if(!navigator.onLine)return;
+   applyUpdateWhenSafe();
    registration.update().then(()=>{
     if(registration.waiting)showUpgradeAvailable(registration);
    }).catch(error=>console.warn("BUSNEX update check failed",error));
@@ -1252,7 +1265,7 @@ if("serviceWorker" in navigator && location.protocol!=="file:"){
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkForUpdate();});
   window.addEventListener("online",checkForUpdate);
   checkForUpdate();
-  setInterval(checkForUpdate,60000);
+  setInterval(checkForUpdate,15000);
  }).catch(error=>console.warn("PWA shell cache unavailable",error));
 }
 window.addEventListener("beforeinstallprompt",event=>{
