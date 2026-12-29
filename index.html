@@ -9153,7 +9153,8 @@ async function appendBookingSeatPicker(trip,card,confirmPastDate,readOnly = fals
         label.textContent = config.label;
         const input = document.createElement("input");
         input.type = config.type;
-        input.required = !(currentProfile?.role === "company_manager" && (config.key === "name" || config.key === "phone"));
+        input.required = bookingMode === "reservation" && currentProfile?.role !== "company_manager";
+        if (bookingMode !== "reservation" || currentProfile?.role === "company_manager") label.textContent += " (ঐচ্ছিক)";
         input.maxLength = config.max;
         input.placeholder = config.placeholder;
         input.value = groupPassenger[config.key];
@@ -9202,7 +9203,8 @@ async function appendBookingSeatPicker(trip,card,confirmPastDate,readOnly = fals
       const genderLabel = document.createElement("label");
       genderLabel.textContent = "Gender / লিঙ্গ";
       const genderSelect = document.createElement("select");
-      genderSelect.required = true;
+      genderSelect.required = bookingMode === "reservation";
+      if (bookingMode !== "reservation") genderLabel.textContent += " (ঐচ্ছিক)";
       genderSelect.innerHTML =
         '<option value="">নির্বাচন করুন</option>' +
         '<option value="Male">Male / পুরুষ</option>' +
@@ -9224,7 +9226,8 @@ async function appendBookingSeatPicker(trip,card,confirmPastDate,readOnly = fals
         const label = document.createElement("label");
         label.textContent = labelText;
         const select = document.createElement("select");
-        select.required = true;
+        select.required = bookingMode === "reservation";
+        if (bookingMode !== "reservation") label.textContent += " (ঐচ্ছিক)";
         const placeholder = document.createElement("option");
         placeholder.value = "";
         placeholder.textContent = "স্টপ নির্বাচন করুন";
@@ -9284,7 +9287,7 @@ async function appendBookingSeatPicker(trip,card,confirmPastDate,readOnly = fals
 
       const note = document.createElement("p");
       note.className = "notice small";
-      note.textContent = bookingMode === "reservation" ? "একই নাম, মোবাইল, Gender, Boarding ও Dropping Stop সব নির্বাচিত Seat-এর Reservation-এ ব্যবহার হবে। সব তথ্য একবারই পূরণ করুন।" : currentProfile?.role === "company_manager" ? "Manager-এর জন্য Passenger Name ও Phone ঐচ্ছিক। Gender, Boarding ও Dropping আবশ্যক।" : "একই নাম, মোবাইল, Gender, Boarding ও Dropping Stop সব নির্বাচিত Seat-এর Ticket-এ ব্যবহার হবে। সব তথ্য একবারই পূরণ করুন।";
+      note.textContent = bookingMode === "reservation" ? "একই নাম, মোবাইল, Gender, Boarding ও Dropping Stop সব নির্বাচিত Seat-এর Reservation-এ ব্যবহার হবে। সব তথ্য একবারই পূরণ করুন।" : "Ticket Sell-এর জন্য Name, Phone, Gender, Boarding ও Dropping—কোনোটিই বাধ্যতামূলক নয়। চাইলে তথ্য দিন, না দিলেও Ticket Sold হবে।";
       passengerPanel.appendChild(note);
 
       if (bookingMode !== "reservation" && ["counter_operator","super_admin","company_manager"].includes(currentProfile?.role)) {
@@ -9338,15 +9341,9 @@ async function appendBookingSeatPicker(trip,card,confirmPastDate,readOnly = fals
       submit.textContent = "✓ Confirm Ticket";
       submit.addEventListener("click",async () => {
         if (submit.disabled) return;
-        if ((currentProfile?.role !== "company_manager" && (!groupPassenger.name.trim() || !groupPassenger.phone.trim())) ||
-            !groupPassenger.gender || !groupPassenger.boarding || !groupPassenger.dropping) {
-          alert("Gender, Boarding ও Dropping Stop পূরণ করুন। নাম ও মোবাইল Manager-এর জন্য ঐচ্ছিক।");
-          return;
-        }
-
-        const boarding = stops.find(x => x.id === groupPassenger.boarding);
-        const dropping = stops.find(x => x.id === groupPassenger.dropping);
-        if (!boarding || !dropping || boarding.stop_order >= dropping.stop_order) {
+        const boarding = groupPassenger.boarding ? stops.find(x => x.id === groupPassenger.boarding) : null;
+        const dropping = groupPassenger.dropping ? stops.find(x => x.id === groupPassenger.dropping) : null;
+        if (groupPassenger.boarding && groupPassenger.dropping && (!boarding || !dropping || boarding.stop_order >= dropping.stop_order)) {
           alert("Boarding Stop অবশ্যই Dropping Stop-এর আগে হতে হবে।");
           return;
         }
@@ -9370,9 +9367,9 @@ async function appendBookingSeatPicker(trip,card,confirmPastDate,readOnly = fals
           const privilegedSale=["super_admin","company_manager","nb_sub_manager","dhaka_sub_manager"].includes(currentProfile?.role);
           const saleArgs={
             p_trip_id:trip.id,p_seat_numbers:seatsToSell,p_discount_amounts:discountAmounts,
-            p_passenger_name:groupPassenger.name.trim(),p_passenger_phone:groupPassenger.phone.trim(),
-            p_boarding_stop_id:groupPassenger.boarding,p_dropping_stop_id:groupPassenger.dropping,
-            p_passenger_gender:groupPassenger.gender,p_confirm_past_date:confirmPastDate
+            p_passenger_name:groupPassenger.name.trim() || null,p_passenger_phone:groupPassenger.phone.trim() || null,
+            p_boarding_stop_id:groupPassenger.boarding || null,p_dropping_stop_id:groupPassenger.dropping || null,
+            p_passenger_gender:groupPassenger.gender || null,p_confirm_past_date:confirmPastDate
           };
           const selectedSaleCounter=saleCounterSelect?.value||null;
           if(privilegedSale)saleArgs.p_target_counter_id=selectedSaleCounter;
