@@ -718,10 +718,10 @@ async function lookupPassengerNameByPhone() {
 }
 $("passengerPhone").addEventListener("blur",lookupPassengerNameByPhone);
 
-function getPassenger() {
+function getPassenger(allowOptionalNamePhone=false) {
   const name=cleanText($("passengerName").value),phone=cleanText($("passengerPhone").value),gender=$("passengerGender").value;
   const boarding=$("boardingStop").value,dropping=$("droppingStop").value;
-  if(!name||!phone||!gender||!boarding||!dropping)throw new Error("Passenger Name, Phone, Gender, Boarding ও Dropping পূরণ করুন।");
+  if((!allowOptionalNamePhone&&(!name||!phone))||!gender||!boarding||!dropping)throw new Error(allowOptionalNamePhone?"Gender, Boarding ও Dropping পূরণ করুন।":"Passenger Name, Phone, Gender, Boarding ও Dropping পূরণ করুন।");
   const b=activeStops.find(x=>x.id===boarding),d=activeStops.find(x=>x.id===dropping);
   if(!b||!d||b.stop_order>=d.stop_order)throw new Error("Boarding Stop অবশ্যই Dropping Stop-এর আগে হতে হবে।");
   return {name,phone,gender,boarding,dropping};
@@ -747,7 +747,7 @@ async function loadSaleCounters(){
 async function sellSelected() {
   if(activeTrip?.is_active===false){message("actionMessage","এই Bus BUS OFF / OMIT করা আছে। Ticket বিক্রি বন্ধ।","error");return;}
   if(!selectedSeats.size)return;let passenger;
-  try{await lookupPassengerNameByPhone();passenger=getPassenger();}catch(e){message("actionMessage",e.message,"error");return;}
+  try{await lookupPassengerNameByPhone();passenger=getPassenger(profile?.role==="company_manager");}catch(e){message("actionMessage",e.message,"error");return;}
   if(!confirm("Seat "+[...selectedSeats].join(", ")+"-এর Ticket বিক্রি করবেন?"))return;
   $("sellButton").disabled=true;
   try{
