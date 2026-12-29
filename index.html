@@ -7677,7 +7677,7 @@ async function loadSeatInventory(tripId) {
           : seat.seat_position + 1;
       // Center the four engine-cover seats around the aisle.
       // Existing trips may carry older saved positions, so enforce the visual columns by seat number.
-      const engineVisualColumns = {"ENG-1":2,"ENG-2":4,"ENG-3":2,"ENG-4":4};
+      const engineVisualColumns = {"ENG-1":2,"ENG-2":3,"ENG-3":2,"ENG-4":3};
       const engineSeatName = String(seat.seat_number).trim().toUpperCase();
       if (Object.prototype.hasOwnProperty.call(engineVisualColumns, engineSeatName)) {
         div.style.setProperty("grid-column", String(engineVisualColumns[engineSeatName]), "important");
@@ -9814,7 +9814,7 @@ selectedInfo.textContent="Reservation ID: "+data;
           : seat.seat_position + 1;
       // Center the four engine-cover seats around the aisle.
       // Existing trips may carry older saved positions, so enforce the visual columns by seat number.
-      const engineVisualColumns = {"ENG-1":2,"ENG-2":4,"ENG-3":2,"ENG-4":4};
+      const engineVisualColumns = {"ENG-1":2,"ENG-2":3,"ENG-3":2,"ENG-4":3};
       const engineSeatName = String(seat.seat_number).trim().toUpperCase();
       if (Object.prototype.hasOwnProperty.call(engineVisualColumns, engineSeatName)) {
         div.style.setProperty("grid-column", String(engineVisualColumns[engineSeatName]), "important");
