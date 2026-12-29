@@ -4039,8 +4039,8 @@ const BUSNEX_SEAT_FORMATS = {
     const addRow = (rowLabel,seats,positions) => seats.forEach((seat,index) =>
       rows.push({seat_number:seat,row_label:rowLabel,seat_position:positions[index],seat_order:rows.length+1})
     );
-    addRow("A",["Eng-1","Eng-2"],[1,2]);
-    addRow("B",["Eng-3","Eng-4"],[1,2]);
+    addRow("A",["Eng-1","Eng-2"],[2,3]);
+    addRow("B",["Eng-3","Eng-4"],[2,3]);
     addRow("C",["Ex-1","Ex-2","Ex-3"],[1,3,4]);
     ["A","B","C","D","E","F","G","H","I","J"].forEach((seatRow,index) =>
       addRow("DEFGHIJKLM"[index],[1,2,3,4].map(n=>seatRow+"-"+n),[1,2,3,4])
@@ -6539,10 +6539,9 @@ async function loadSeatInventory(tripId) {
       // Four-seat rows leave the middle column empty for the aisle.
       // A five-seat end row (K on a 45-seat bus or J on a 41-seat bus)
       // fills all five columns: 1, 2, 5, 3, 4 in visual seat-number order.
-      const rowHasFifthSeat = layout.some(item =>
-        item.row_label === seat.row_label &&
-        item.seat_number === String(seat.row_label) + "-5"
-      );
+      const rowHasFifthSeat = layout.filter(item =>
+        item.row_label === seat.row_label
+      ).length === 5;
       // Five-seat end rows use the visual order 1, 2, 5, 3, 4.
       // Keep seat 5 in the center aisle-side column even if an older trip
       // snapshot contains a stale seat_position value.
@@ -8232,10 +8231,9 @@ async function appendBookingSeatPicker(trip,card,confirmPastDate) {
         ? 1
         : "ABCDEFGHIJKLMN".indexOf(seat.row_label) + (hasFrontR1 ? 2 : 1);
 
-      const rowHasFifthSeat = layout.some(item =>
-        item.row_label === seat.row_label &&
-        item.seat_number === String(seat.row_label) + "-5"
-      );
+      const rowHasFifthSeat = layout.filter(item =>
+        item.row_label === seat.row_label
+      ).length === 5;
       // Five-seat end rows use the visual order 1, 2, 5, 3, 4.
       // Keep seat 5 in the center aisle-side column even if an older trip
       // snapshot contains a stale seat_position value.
