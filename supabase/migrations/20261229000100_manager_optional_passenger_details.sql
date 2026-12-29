@@ -10,6 +10,7 @@ DECLARE
   v_new text;
 BEGIN
   v_def := pg_get_functiondef('public.busnex_sell_ticket(uuid,text,text,text,uuid,uuid,text,boolean)'::regprocedure);
+  v_def := replace(v_def, chr(13) || chr(10), chr(10));
 
   v_old := $old$
     IF p_trip_id IS NULL
