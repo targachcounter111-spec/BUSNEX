@@ -44,7 +44,7 @@ $gender$;
     v_def := replace(v_def, v_gender_old, '');
   END IF;
 
-  IF position('        NULLIF(btrim(p_passenger_gender), ''''),' in v_def) = 0 THEN
+  IF position($needle$        NULLIF(btrim(p_passenger_gender), ''),$needle$ in v_def) = 0 THEN
     IF position('        p_passenger_gender,' in v_def) = 0 THEN
       RAISE EXCEPTION 'Gender insert expression not found; aborting safely';
     END IF;
