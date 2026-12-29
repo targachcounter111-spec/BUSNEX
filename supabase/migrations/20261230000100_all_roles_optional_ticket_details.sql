@@ -44,10 +44,12 @@ $gender$;
     v_def := replace(v_def, v_gender_old, '');
   END IF;
 
-  IF position('        p_passenger_gender,' in v_def) = 0 THEN
-    RAISE EXCEPTION 'Gender insert expression not found; aborting safely';
+  IF position('        NULLIF(btrim(p_passenger_gender), ''''),' in v_def) = 0 THEN
+    IF position('        p_passenger_gender,' in v_def) = 0 THEN
+      RAISE EXCEPTION 'Gender insert expression not found; aborting safely';
+    END IF;
+    v_def := replace(v_def, '        p_passenger_gender,', $replacement$        NULLIF(btrim(p_passenger_gender), ''),$replacement$);
   END IF;
-  v_def := replace(v_def, '        p_passenger_gender,', $replacement$        NULLIF(btrim(p_passenger_gender), ''),$replacement$);
   EXECUTE v_def;
 END
 $migration$;
