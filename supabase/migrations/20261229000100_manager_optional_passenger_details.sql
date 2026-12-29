@@ -34,13 +34,13 @@ $old$;
         RAISE EXCEPTION 'যাত্রীর প্রয়োজনীয় তথ্য পূরণ করুন';
     END IF;
 $new$;
-  IF position(v_old in v_def) = 0 THEN
-    RAISE EXCEPTION 'Expected passenger validation block not found; aborting safely';
+  IF position(v_old in v_def) > 0 THEN
+    v_def := replace(v_def, v_old, v_new);
+    v_def := replace(v_def, 'btrim(p_passenger_name),', 'NULLIF(btrim(p_passenger_name), ''''),');
+    v_def := replace(v_def, 'btrim(p_passenger_phone),', 'NULLIF(btrim(p_passenger_phone), ''''),');
+    EXECUTE v_def;
+  ELSIF position(v_new in v_def) = 0 THEN
+    RAISE EXCEPTION 'Expected ticket-sale validation block not found; aborting safely';
   END IF;
-  v_def := replace(v_def, v_old, v_new);
-  v_def := replace(v_def, 'btrim(p_passenger_name),', 'NULLIF(btrim(p_passenger_name), ''''),');
-  v_def := replace(v_def, 'btrim(p_passenger_phone),', 'NULLIF(btrim(p_passenger_phone), ''''),');
-  v_def := replace(v_def, 'btrim(p_passenger_name),' || chr(10) || '        v_ticket_price', 'NULLIF(btrim(p_passenger_name), ''''),' || chr(10) || '        v_ticket_price');
-  EXECUTE v_def;
 END
 $migration$;
