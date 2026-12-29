@@ -9153,8 +9153,8 @@ async function appendBookingSeatPicker(trip,card,confirmPastDate,readOnly = fals
         label.textContent = config.label;
         const input = document.createElement("input");
         input.type = config.type;
-        input.required = bookingMode === "reservation";
-        if (bookingMode !== "reservation") label.textContent += " (ঐচ্ছিক)";
+        input.required = bookingMode === "reservation" && currentProfile?.role !== "company_manager";
+        if (bookingMode !== "reservation" || currentProfile?.role === "company_manager") label.textContent += " (ঐচ্ছিক)";
         input.maxLength = config.max;
         input.placeholder = config.placeholder;
         input.value = groupPassenger[config.key];
