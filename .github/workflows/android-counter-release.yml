@@ -58,6 +58,9 @@ jobs:
           test -n "$BUSNEX_KEY_ALIAS" || (echo "Missing BUSNEX_KEY_ALIAS repository secret" && exit 1)
           gradle --no-daemon assembleRelease -PversionCode=${{ inputs.version_code }} -PversionName="${{ inputs.version_name }}"
 
+      - name: Name APK for direct download
+        run: cp android-counter/app/build/outputs/apk/release/app-release.apk BUSNEX-Counter.apk
+
       - name: Publish direct APK download
         uses: softprops/action-gh-release@v2
         with:
@@ -68,5 +71,5 @@ jobs:
             BUSNEX_VERSION_CODE=${{ inputs.version_code }}
 
             Download BUSNEX-Counter.apk directly. No ZIP extraction is needed.
-          files: android-counter/app/build/outputs/apk/release/app-release.apk
+          files: BUSNEX-Counter.apk
           make_latest: true
