@@ -6,12 +6,31 @@ android {
     namespace 'com.busnex.counter'
     compileSdk 35
 
+    signingConfigs {
+        release {
+            def ksPath = System.getenv('BUSNEX_KEYSTORE_PATH')
+            if (ksPath) {
+                storeFile file(ksPath)
+                storePassword System.getenv('BUSNEX_STORE_PASSWORD')
+                keyAlias System.getenv('BUSNEX_KEY_ALIAS')
+                keyPassword System.getenv('BUSNEX_KEY_PASSWORD')
+            }
+        }
+    }
+
     defaultConfig {
         applicationId 'com.busnex.counter'
         minSdk 23
         targetSdk 34
-        versionCode 1
-        versionName '1.0.0'
+        versionCode (project.findProperty('versionCode') ?: '1').toInteger()
+        versionName (project.findProperty('versionName') ?: '1.0.0')
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release
+        }
     }
 
     compileOptions {
