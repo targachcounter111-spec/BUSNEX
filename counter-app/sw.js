@@ -1,5 +1,5 @@
-const CACHE="busnex-counter-shell-v72";
-const FILES=["./","./index.html","./styles.css?v=38","./light.css?v=2","./app.js?v=auto-update-20261230","./manifest.webmanifest","./icon.svg"];
+const CACHE="busnex-counter-shell-v73";
+const FILES=["./","./index.html","./styles.css?v=38","./light.css?v=2","./app.js?v=android-startup-fix-20261230","./manifest.webmanifest","./icon.svg"];
 
 self.addEventListener("install",event=>{
   event.waitUntil(
