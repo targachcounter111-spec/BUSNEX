@@ -56,7 +56,7 @@ jobs:
           test -n "$BUSNEX_STORE_PASSWORD" || (echo "Missing BUSNEX_STORE_PASSWORD repository secret" && exit 1)
           test -n "$BUSNEX_KEY_PASSWORD" || (echo "Missing BUSNEX_KEY_PASSWORD repository secret" && exit 1)
           test -n "$BUSNEX_KEY_ALIAS" || (echo "Missing BUSNEX_KEY_ALIAS repository secret" && exit 1)
-          gradle --no-daemon assembleRelease -PversionCode=${{ inputs.version_code }} -PversionName="${{ inputs.version_name }}"
+          gradle --no-daemon assembleRelease -PappVersionCode=${{ inputs.version_code }} -PappVersionName="${{ inputs.version_name }}"
 
       - name: Name APK for direct download
         run: cp android-counter/app/build/outputs/apk/release/app-release.apk BUSNEX-Counter.apk
