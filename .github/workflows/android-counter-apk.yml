@@ -14,7 +14,7 @@ permissions:
 
 jobs:
   build:
-    name: Build test APK
+    name: Build Android APKs
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -31,14 +31,39 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Build debug APK
+      - name: Prepare release signing key
+        env:
+          BUSNEX_KEYSTORE_BASE64: ${{ secrets.BUSNEX_KEYSTORE_BASE64 }}
+        run: |
+          test -n "$BUSNEX_KEYSTORE_BASE64" || { echo "Missing BUSNEX_KEYSTORE_BASE64 secret"; exit 1; }
+          test -n "${{ secrets.BUSNEX_STORE_PASSWORD }}" || { echo "Missing BUSNEX_STORE_PASSWORD secret"; exit 1; }
+          test -n "${{ secrets.BUSNEX_KEY_PASSWORD }}" || { echo "Missing BUSNEX_KEY_PASSWORD secret"; exit 1; }
+          test -n "${{ secrets.BUSNEX_KEY_ALIAS }}" || { echo "Missing BUSNEX_KEY_ALIAS secret"; exit 1; }
+          echo "$BUSNEX_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/busnex-release.jks"
+          test -s "$RUNNER_TEMP/busnex-release.jks" || { echo "Decoded keystore is empty"; exit 1; }
+          chmod 600 "$RUNNER_TEMP/busnex-release.jks"
+          echo "BUSNEX_KEYSTORE_PATH=$RUNNER_TEMP/busnex-release.jks" >> "$GITHUB_ENV"
+
+      - name: Build debug and signed release APKs
         working-directory: android-counter
-        run: gradle --no-daemon assembleDebug
+        env:
+          BUSNEX_STORE_PASSWORD: ${{ secrets.BUSNEX_STORE_PASSWORD }}
+          BUSNEX_KEY_PASSWORD: ${{ secrets.BUSNEX_KEY_PASSWORD }}
+          BUSNEX_KEY_ALIAS: ${{ secrets.BUSNEX_KEY_ALIAS }}
+        run: gradle --no-daemon assembleDebug assembleRelease
 
       - name: Upload test APK
         uses: actions/upload-artifact@v4
         with:
           name: BUSNEX-Counter-Android-test-APK
           path: android-counter/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload signed release APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: BUSNEX-Counter-Android-signed-release-APK
+          path: android-counter/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 30
