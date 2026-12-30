@@ -2,6 +2,9 @@ plugins {
     id 'com.android.application'
 }
 
+def appVersionCode = (project.findProperty('appVersionCode') ?: '1').toString().toInteger()
+def appVersionName = (project.findProperty('appVersionName') ?: '1.0.0').toString()
+
 android {
     namespace 'com.busnex.counter'
     compileSdk 35
@@ -22,8 +25,8 @@ android {
         applicationId 'com.busnex.counter'
         minSdk 23
         targetSdk 34
-        versionCode (project.findProperty('versionCode') ?: '1').toInteger()
-        versionName (project.findProperty('versionName') ?: '1.0.0')
+        versionCode appVersionCode
+        versionName appVersionName
     }
 
     buildTypes {
