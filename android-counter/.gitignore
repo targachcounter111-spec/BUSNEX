@@ -1,0 +1,13 @@
+# Local Android SDK configuration
+local.properties
+
+# Never commit release signing material
+*.jks
+*.keystore
+*.p12
+*.pfx
+
+# Gradle/build outputs
+.gradle/
+build/
+app/build/
