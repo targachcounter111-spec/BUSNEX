@@ -1,20 +1,13 @@
-// Load Supabase from a primary CDN with a fallback. A failed module import
-// previously prevented the login submit handler from being registered at all.
-let createClient;
-try {
-  ({ createClient } = await import("https://esm.sh/@supabase/supabase-js@2"));
-} catch (primaryImportError) {
-  console.warn("Primary Supabase CDN unavailable; trying fallback:", primaryImportError);
-  try {
-    ({ createClient } = await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm"));
-  } catch (fallbackImportError) {
-    const loginMessage = document.getElementById("loginMessage");
-    if (loginMessage) {
-      loginMessage.textContent = "Login service load হয়নি। Internet connection check করে App আবার খুলুন।";
-      loginMessage.className = "message error";
-    }
-    throw fallbackImportError;
+// Supabase is loaded as a pinned UMD script by index.html before this module.
+// This avoids mobile-browser ESM/CDN dependency failures during app startup.
+const createClient = window.supabase?.createClient;
+if (typeof createClient !== "function") {
+  const loginMessage = document.getElementById("loginMessage");
+  if (loginMessage) {
+    loginMessage.textContent = "Login service load হয়নি। Internet connection check করে App আবার খুলুন।";
+    loginMessage.className = "message error";
   }
+  throw new Error("Supabase library did not load from the configured CDN.");
 }
 
 const SUPABASE_URL = "https://ikjjmiddgpruufxtyqmd.supabase.co";
