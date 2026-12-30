@@ -9,7 +9,7 @@ android {
     defaultConfig {
         applicationId 'com.busnex.counter'
         minSdk 23
-        targetSdk 35
+        targetSdk 34
         versionCode 1
         versionName '1.0.0'
     }
