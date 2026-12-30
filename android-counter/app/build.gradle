@@ -6,10 +6,6 @@ android {
     namespace 'com.busnex.counter'
     compileSdk 35
 
-    dependencies {
-        implementation 'androidx.core:core:1.13.1'
-    }
-
     signingConfigs {
         release {
             def ksPath = System.getenv('BUSNEX_KEYSTORE_PATH')
@@ -41,4 +37,8 @@ android {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
+}
+
+dependencies {
+    implementation 'androidx.core:core:1.13.1'
 }
