@@ -10,7 +10,7 @@ on:
       - '.github/workflows/android-counter-apk.yml'
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -52,6 +52,12 @@ jobs:
           BUSNEX_KEY_ALIAS: ${{ secrets.BUSNEX_KEY_ALIAS }}
         run: gradle --no-daemon assembleDebug assembleRelease
 
+      - name: Verify release APK signature
+        run: |
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          test -n "$APKSIGNER" || { echo "apksigner not found"; exit 1; }
+          "$APKSIGNER" verify --verbose --print-certs android-counter/app/build/outputs/apk/release/app-release.apk
+
       - name: Upload test APK
         uses: actions/upload-artifact@v4
         with:
@@ -67,3 +73,13 @@ jobs:
           path: android-counter/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 30
+
+      - name: Publish permanent APK download
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: busnex-counter-v1.0.0
+          name: BUSNEX Counter Android v1.0.0
+          files: android-counter/app/build/outputs/apk/release/app-release.apk
+          draft: false
+          prerelease: false
+          make_latest: true
