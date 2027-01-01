@@ -9919,7 +9919,6 @@ div.title="";
         // This account is view-only: stop seat interactions locally, before
         // any delegated handler can trigger a Supabase request.
         div.setAttribute("aria-disabled","true");
-        div.setAttribute("title","এই Supervisor ID শুধু Seat-এর তথ্য দেখতে পারবে।");
         div.style.cursor = "not-allowed";
         const blockSupervisorSeatAction = event => {
           event.preventDefault();
