@@ -8219,10 +8219,12 @@ async function appendBookingSeatPicker(trip,card,confirmPastDate,readOnly = fals
 
     // On entering or refreshing this Trip, release only this logged-in user's
     // previous temporary holds. The RPC is scoped by auth.uid() and Trip company.
+    if (currentProfile?.login_id !== "01736334166" || currentProfile?.company_id !== "39b12c26-1d6b-41b3-bd95-4b29de995be5") {
     const {error:releaseOwnHoldsError} = await supabase.rpc("busnex_release_own_trip_seat_holds",{
       p_trip_id:trip.id
     });
     if (releaseOwnHoldsError) console.warn("Own seat-hold cleanup failed; continuing to load seat inventory:",releaseOwnHoldsError);
+    }
 
     const {error:expireHoldsError} = await supabase.rpc("busnex_expire_trip_seat_holds",{
       p_trip_id:trip.id
@@ -9121,6 +9123,15 @@ async function appendBookingSeatPicker(trip,card,confirmPastDate,readOnly = fals
 
     function renderPassengerFields() {
       passengerPanel.innerHTML = "";
+      if (currentProfile?.login_id === "01736334166" && currentProfile?.company_id === "39b12c26-1d6b-41b3-bd95-4b29de995be5") {
+        const heading = document.createElement("h4");
+        heading.textContent = "Supervisor View · শুধুমাত্র তথ্য দেখার অনুমতি";
+        const note = document.createElement("p");
+        note.className = "notice small";
+        note.textContent = "এই ID থেকে Seat Hold, Ticket Sell, Reservation বা Cancel করা যাবে না। Sold ও Reserved Seat-এ ক্লিক করে বিস্তারিত দেখা যাবে।";
+        passengerPanel.append(heading,note);
+        return;
+      }
       if (!selectedSeats.size) {
         passengerPanel.textContent = "Passenger-এর তথ্য দিতে প্রথমে Seat নির্বাচন করুন।";
         return;
@@ -9899,7 +9910,7 @@ div.title="";
         });
       }
 
-      if (isAvailable) {
+      if (isAvailable && !(currentProfile?.login_id === "01736334166" && currentProfile?.company_id === "39b12c26-1d6b-41b3-bd95-4b29de995be5")) {
         div.setAttribute("role","button");
         div.setAttribute("tabindex","0");
         let holdRequestRunning = false;
