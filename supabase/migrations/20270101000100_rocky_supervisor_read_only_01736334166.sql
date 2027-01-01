@@ -51,4 +51,9 @@ CREATE TRIGGER rocky_supervisor_read_only_cancellation_audit
 BEFORE INSERT OR UPDATE OR DELETE ON public.ticket_cancellation_audit
 FOR EACH ROW EXECUTE FUNCTION public.busnex_block_rocky_supervisor_writes();
 
+DROP TRIGGER IF EXISTS rocky_supervisor_read_only_reservation_seats ON public.ticket_reservation_seats;
+CREATE TRIGGER rocky_supervisor_read_only_reservation_seats
+BEFORE INSERT OR UPDATE OR DELETE ON public.ticket_reservation_seats
+FOR EACH ROW EXECUTE FUNCTION public.busnex_block_rocky_supervisor_writes();
+
 REVOKE ALL ON FUNCTION public.busnex_block_rocky_supervisor_writes() FROM PUBLIC;
