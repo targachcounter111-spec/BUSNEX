@@ -8226,10 +8226,12 @@ async function appendBookingSeatPicker(trip,card,confirmPastDate,readOnly = fals
     if (releaseOwnHoldsError) console.warn("Own seat-hold cleanup failed; continuing to load seat inventory:",releaseOwnHoldsError);
     }
 
-    const {error:expireHoldsError} = await supabase.rpc("busnex_expire_trip_seat_holds",{
-      p_trip_id:trip.id
-    });
-    if (expireHoldsError) console.warn("Expired seat-hold cleanup failed; continuing to load seat inventory:",expireHoldsError);
+    if (currentProfile?.login_id !== "01736334166" || currentProfile?.company_id !== "39b12c26-1d6b-41b3-bd95-4b29de995be5") {
+      const {error:expireHoldsError} = await supabase.rpc("busnex_expire_trip_seat_holds",{
+        p_trip_id:trip.id
+      });
+      if (expireHoldsError) console.warn("Expired seat-hold cleanup failed; continuing to load seat inventory:",expireHoldsError);
+    }
 
     if(currentProfile?.role==="counter_operator"&&String(currentProfile?.id_type||"").toUpperCase()==="AGENT") await refreshAgentFullInfoAccess();
     let ticketGenderQuery=supabase.from("tickets").select("seat_number,passenger_gender,counter_id,sold_by").eq("trip_id",trip.id).eq("status","sold");
